@@ -3,6 +3,7 @@ import { NFTCollection } from '@/lib/types';
 import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck } from 'lucide-react';
+import { formatPercent, formatFloor } from '@/lib/format';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
 const MIN_SPEED        = 0.15;   // px/frame floor
@@ -59,14 +60,7 @@ type BubbleHandlers = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmtChange = (v: number | null | undefined) => {
-  if (v == null) return '0.00%';
-  return `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
-};
-const fmtFloor = (c: NFTCollection) => {
-  if (c.floorPrice == null) return '';
-  return `${c.floorPrice} ${c.floorCurrency ?? 'ETH'}`;
-};
+// formatPercent / formatFloor imported from @/lib/format — handles null → 'N/A'
 
 const clampSpeed = (b: PhysicsBubble) => {
   const spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
@@ -92,8 +86,8 @@ const BubbleNode = React.memo(function BubbleNode({
   handlers: BubbleHandlers;
 }) {
   const { collection, radius, color, glowColor } = bubble;
-  const change = collection.floorChange24h ?? 0;
-  const changeColor = change > 0 ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
+  const change = collection.floorChange24h;
+  const changeColor = change == null ? '#6193ea' : change > 0 ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
   const r = radius;
 
   const showName     = r > 34;
@@ -182,7 +176,7 @@ const BubbleNode = React.memo(function BubbleNode({
               textShadow: `0 0 8px ${changeColor}90`,
             }}
           >
-            {fmtChange(change)}
+            {formatPercent(change)}
           </span>
         )}
         {showFloor && (
@@ -190,7 +184,7 @@ const BubbleNode = React.memo(function BubbleNode({
             className="text-white/55 leading-none mt-0.5"
             style={{ fontSize: Math.max(8, Math.min(10, r / 9)) }}
           >
-            {fmtFloor(collection)}
+            {formatFloor(collection.floorPrice, collection.floorCurrency)}
           </span>
         )}
       </div>

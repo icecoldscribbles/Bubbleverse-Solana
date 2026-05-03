@@ -3,17 +3,10 @@ import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck, Star, X, ExternalLink, Copy, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
-
-const fmt = (num: number | null | undefined, decimals = 2) => {
-  if (num == null) return '—';
-  if (num >= 1e9) return (num / 1e9).toFixed(decimals) + 'B';
-  if (num >= 1e6) return (num / 1e6).toFixed(decimals) + 'M';
-  if (num >= 1e3) return (num / 1e3).toFixed(decimals) + 'K';
-  return num.toFixed(decimals);
-};
+import { formatFloor, formatPercent, formatVolume, formatNumber, changeTextColor } from '@/lib/format';
 
 const fmtInt = (num: number | null | undefined) => {
-  if (num == null) return '—';
+  if (num == null) return 'N/A';
   return num.toLocaleString();
 };
 
@@ -36,9 +29,12 @@ export function CollectionDrawer() {
   if (!collection) return null;
 
   const watched = isWatched(collection.slug);
-  const change = collection.floorChange24h ?? 0;
-  const changeColor = change > 0 ? 'text-[#16ff9d]' : change < 0 ? 'text-[#f645de]' : 'text-white/50';
-  const ChangeIcon = change > 0 ? TrendingUp : change < 0 ? TrendingDown : Minus;
+
+  // Null-safe change handling — never fall back to 0 for null
+  const changeIsNull = collection.floorChange24h == null;
+  const changeVal    = collection.floorChange24h ?? 0;
+  const colorClass   = changeTextColor(collection.floorChange24h);
+  const ChangeIcon   = changeIsNull ? Minus : changeVal > 0 ? TrendingUp : changeVal < 0 ? TrendingDown : Minus;
 
   const openSeaUrl = collection.marketplaces?.openSea ?? collection.marketplaceUrl ?? `https://opensea.io/collection/${collection.slug}`;
 
@@ -134,44 +130,45 @@ export function CollectionDrawer() {
                 )}
               </div>
 
-              {/* Price + change highlight */}
+              {/* Floor price + 24h change */}
               <div className="flex items-center gap-3 mb-4 p-3 bg-[#0a1e40] rounded-xl border border-white/[0.06]">
                 <div>
                   <div className="text-[10px] text-white/40 uppercase tracking-wider mb-0.5">Floor Price</div>
                   <div className="text-lg font-black text-white">
-                    {collection.floorPrice != null ? `${collection.floorPrice} ${collection.floorCurrency ?? 'ETH'}` : '—'}
+                    {formatFloor(collection.floorPrice, collection.floorCurrency)}
                   </div>
                 </div>
-                <div className={`flex items-center gap-1.5 ml-auto px-3 py-1.5 rounded-lg ${change > 0 ? 'bg-[#16ff9d]/10' : change < 0 ? 'bg-[#f645de]/10' : 'bg-white/5'}`}>
-                  <ChangeIcon className={`w-4 h-4 ${changeColor}`} />
-                  <span className={`text-base font-black ${changeColor}`}>
-                    {change > 0 ? '+' : ''}{change.toFixed(2)}%
+                <div className={`flex items-center gap-1.5 ml-auto px-3 py-1.5 rounded-lg
+                  ${changeIsNull ? 'bg-white/5' : changeVal > 0 ? 'bg-[#16ff9d]/10' : changeVal < 0 ? 'bg-[#f645de]/10' : 'bg-white/5'}`}>
+                  <ChangeIcon className={`w-4 h-4 ${colorClass}`} />
+                  <span className={`text-base font-black ${colorClass}`}>
+                    {formatPercent(collection.floorChange24h)}
                   </span>
                 </div>
               </div>
 
               {/* Stats grid */}
               <div className="grid grid-cols-2 gap-2 mb-4">
-                <StatBox label="24h Volume" value={`${fmt(collection.volume24h)} ${collection.floorCurrency ?? 'ETH'}`} />
-                <StatBox label="7d Volume" value={`${fmt(collection.volume7d)} ${collection.floorCurrency ?? 'ETH'}`} />
-                <StatBox label="30d Volume" value={`${fmt(collection.volume30d)} ${collection.floorCurrency ?? 'ETH'}`} />
-                <StatBox label="24h Sales" value={fmtInt(collection.sales24h)} />
+                <StatBox label="24h Volume"   value={formatVolume(collection.volume24h,  collection.floorCurrency)} />
+                <StatBox label="7d Volume"    value={formatVolume(collection.volume7d,   collection.floorCurrency)} />
+                <StatBox label="30d Volume"   value={formatVolume(collection.volume30d,  collection.floorCurrency)} />
+                <StatBox label="24h Sales"    value={fmtInt(collection.sales24h)} />
                 <StatBox label="Listed / Supply" value={
                   <span>
                     <span className="text-white">{fmtInt(collection.listedCount)}</span>
                     <span className="text-white/40"> / {fmtInt(collection.totalSupply)}</span>
                   </span>
                 } />
-                <StatBox label="Holders" value={fmtInt(collection.holders)} />
+                <StatBox label="Holders"      value={formatNumber(collection.holders)} />
                 <StatBox label="Mkt Cap Est." value={
                   collection.marketCapEstimate != null
-                    ? `${fmt(collection.marketCapEstimate)} ${collection.floorCurrency ?? 'ETH'}`
-                    : '—'
+                    ? formatVolume(collection.marketCapEstimate, collection.floorCurrency)
+                    : 'N/A'
                 } />
                 <StatBox
                   label="Bubble Score"
-                  value={collection.bubbleScore ?? '—'}
-                  accent={collection.bubbleScore != null ? 'text-[#f5a623]' : undefined}
+                  value={collection.bubbleScore ?? 'N/A'}
+                  accent={collection.bubbleScore != null ? 'text-[#f5a623]' : 'text-white/40'}
                 />
               </div>
 

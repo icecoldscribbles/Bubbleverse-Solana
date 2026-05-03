@@ -3,6 +3,7 @@ import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
 import { Star } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { formatFloor, formatPercent, changeTextColor } from '@/lib/format';
 
 interface CollectionListProps {
   collections: NFTCollection[];
@@ -51,7 +52,6 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
 
       {collections.map((collection, idx) => {
         const isSelected = selectedCollection?.id === collection.id;
-        const change = collection.floorChange24h ?? 0;
         const watched = isWatched(collection.slug);
 
         return (
@@ -74,10 +74,10 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
               <div className="text-xs font-semibold text-white truncate leading-tight">{collection.name}</div>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="text-[10px] text-white/40">
-                  {collection.floorPrice != null ? `${collection.floorPrice} ${collection.floorCurrency ?? 'ETH'}` : '—'}
+                  {formatFloor(collection.floorPrice, collection.floorCurrency)}
                 </span>
-                <span className={`text-[10px] font-semibold ${change > 0 ? 'text-[#16ff9d]' : change < 0 ? 'text-[#f645de]' : 'text-white/40'}`}>
-                  {change > 0 ? '+' : ''}{change.toFixed(2)}%
+                <span className={`text-[10px] font-semibold ${changeTextColor(collection.floorChange24h)}`}>
+                  {formatPercent(collection.floorChange24h)}
                 </span>
               </div>
             </div>

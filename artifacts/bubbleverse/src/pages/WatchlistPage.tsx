@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Star } from "lucide-react";
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
+import { formatFloor, formatPercent, formatVolume, changeTextColor } from "@/lib/format";
 
 export default function WatchlistPage() {
   const { watchlist, isWatched, addToWatchlist, removeFromWatchlist } = useStore();
@@ -14,7 +15,6 @@ export default function WatchlistPage() {
   const { data, isLoading } = useQuery({
     queryKey: ['collections', 'watchlist', watchlist],
     queryFn: async () => {
-      // In a real app we'd pass an array of slugs, but here we just fetch trending and filter
       const res = await fetch(`/api/collections/trending?limit=100&sortBy=volume24h`);
       if (!res.ok) return { collections: [] };
       const json = await res.json();
@@ -83,7 +83,6 @@ export default function WatchlistPage() {
                     ))
                   ) : (
                     data?.collections.map((collection) => {
-                      const change = collection.floorChange24h || 0;
                       const watched = isWatched(collection.slug);
                       return (
                         <tr key={collection.id} className="hover:bg-white/5 transition-colors">
@@ -97,20 +96,20 @@ export default function WatchlistPage() {
                             </div>
                           </td>
                           <td className="px-6 py-4 font-medium text-white text-right">
-                            {collection.floorPrice} {collection.floorCurrency || 'ETH'}
+                            {formatFloor(collection.floorPrice, collection.floorCurrency)}
                           </td>
-                          <td className={`px-6 py-4 font-bold text-right ${change > 0 ? 'text-[#16ff9d]' : change < 0 ? 'text-[#f645de]' : 'text-white/50'}`}>
-                            {change > 0 ? '+' : ''}{change.toFixed(2)}%
+                          <td className={`px-6 py-4 font-bold text-right ${changeTextColor(collection.floorChange24h)}`}>
+                            {formatPercent(collection.floorChange24h)}
                           </td>
                           <td className="px-6 py-4 text-white text-right font-medium">
-                            {collection.volume24h?.toFixed(2) || '-'}
+                            {formatVolume(collection.volume24h, collection.floorCurrency)}
                           </td>
                           <td className="px-6 py-4 text-white/70 text-right">
-                            {collection.sales24h || '-'}
+                            {collection.sales24h ?? 'N/A'}
                           </td>
                           <td className="px-6 py-4 text-center">
                             <span className="inline-block px-2 py-1 bg-[#0f2245] text-[#f5a623] rounded-md font-bold text-xs border border-white/5">
-                              {collection.bubbleScore || '-'}
+                              {collection.bubbleScore ?? 'N/A'}
                             </span>
                           </td>
                           <td className="px-6 py-4 text-right">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 interface CollectionAvatarProps {
   src: string | null;
@@ -8,27 +8,27 @@ interface CollectionAvatarProps {
   style?: React.CSSProperties;
 }
 
-const sizeClasses = {
-  sm: 'w-[28px] h-[28px] text-[10px]',
-  md: 'w-[40px] h-[40px] text-xs',
-  lg: 'w-[56px] h-[56px] text-base',
-  xl: 'w-[80px] h-[80px] text-xl',
+const sizeMap = {
+  sm: { cls: 'w-[28px] h-[28px]', text: 'text-[10px]' },
+  md: { cls: 'w-[40px] h-[40px]', text: 'text-xs'     },
+  lg: { cls: 'w-[56px] h-[56px]', text: 'text-base'   },
+  xl: { cls: 'w-[80px] h-[80px]', text: 'text-xl'     },
 };
 
-function getInitials(name: string) {
+function getInitials(name: string): string {
   if (!name) return '??';
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
-function getGradient(name: string) {
+// Deterministic hue from collection name — stable across re-renders
+function nameToHue(name: string): number {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const h = Math.abs(hash) % 360;
-  return `linear-gradient(135deg, hsl(${h}, 70%, 50%), hsl(${(h + 40) % 360}, 70%, 40%))`;
+  return Math.abs(hash) % 360;
 }
 
 export const CollectionAvatar = React.memo(function CollectionAvatar({
@@ -40,25 +40,41 @@ export const CollectionAvatar = React.memo(function CollectionAvatar({
 }: CollectionAvatarProps) {
   const [error, setError] = useState(false);
 
-  const base = `rounded-full object-cover flex-shrink-0 ${sizeClasses[size]} ${className}`;
+  // Bug fix #6: reset error state when src changes so that if a transient
+  // failure occurred, a fresh src will be retried rather than showing fallback
+  // indefinitely. For null → null transitions this is a no-op.
+  useEffect(() => {
+    setError(false);
+  }, [src]);
+
+  const { cls, text } = sizeMap[size];
+  const base = `rounded-full flex-shrink-0 ${cls} ${className}`;
 
   if (src && !error) {
     return (
       <img
         src={src}
         alt={name}
-        className={base}
+        draggable={false}
+        // object-cover + rounded-full keep logos centred and clipped
+        className={`${base} object-cover`}
         style={style}
         onError={() => setError(true)}
-        draggable={false}
       />
     );
   }
 
+  // Gradient-initials fallback — always visible, no external requests
+  const hue = nameToHue(name);
+  const gradient = `linear-gradient(135deg,
+    hsl(${hue},70%,52%) 0%,
+    hsl(${(hue + 40) % 360},70%,38%) 100%)`;
+
   return (
     <div
-      className={`${base} flex items-center justify-center font-bold text-white`}
-      style={{ background: getGradient(name), ...style }}
+      className={`${base} ${text} flex items-center justify-center font-bold text-white`}
+      style={{ background: gradient, ...style }}
+      aria-label={name}
     >
       {getInitials(name)}
     </div>

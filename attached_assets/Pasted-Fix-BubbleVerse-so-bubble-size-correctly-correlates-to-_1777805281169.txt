@@ -1,0 +1,214 @@
+Fix BubbleVerse so bubble size correctly correlates to percentage movement when the selected metric is % change.
+
+Current issue:
+Bubble sizes do not match the % numbers shown.
+For example:
+- the NFT with the highest positive % gain should have one of the biggest bubbles
+- the NFT with the biggest % loss should also have one of the biggest bubbles
+- right now the visual size does not match the displayed % movement
+
+Important:
+Do not redesign the app.
+Only fix the bubble sizing logic and metric mapping.
+
+====================================================
+GOAL
+====================================================
+
+When the selected size/sort metric is percentage change:
+- bubble SIZE must be based on the absolute magnitude of the % change
+- bubble COLOUR must show direction
+
+Meaning:
+- +8.9% should be bigger than +3.2%
+- -12.4% should be bigger than -2.1%
+- +10% and -10% should be similar in size
+- green/teal = positive
+- pink/red/purple = negative
+
+So:
+- SIZE = strength of movement
+- COLOUR = direction of movement
+
+====================================================
+REQUIRED BEHAVIOUR
+====================================================
+
+1. Add a bubble size metric for percentage movement
+Add or fix a metric option in the controls:
+
+Bubble size metric options:
+- Vol 24h
+- Vol 7d
+- Floor Price
+- Sales 24h
+- % Change 24h
+- % Change 7d (optional)
+- Bubble Score
+
+Important:
+If the user selects “% Change 24h”, the bubble radii must be recalculated using % change magnitude.
+
+2. Size logic for % change
+When size metric = % Change 24h:
+
+Use:
+absPercent = Math.abs(collection.floorChange24h ?? 0)
+
+Then map radius from absPercent, not signed percent.
+
+Examples:
+- +12% => large bubble
+- -12% => large bubble
+- +1% => small bubble
+- -1% => small bubble
+
+Do NOT size based on the signed number itself.
+Otherwise losers may become tiny or inverted.
+Always use absolute value for radius.
+
+3. Direction logic remains separate
+Keep colour based on sign:
+
+- positive % => green/teal
+- negative % => pink/red/purple
+- zero or null => blue/cyan/neutral
+
+So:
+radius = abs(change)
+colour = sign(change)
+
+4. Rank/order correlation
+When the current view is % Change 24h:
+- the strongest mover up or down should visually stand out as one of the largest bubbles
+- biggest gainers and biggest losers should both be prominent
+- small-move collections should be smaller
+
+5. Add an optional mode toggle
+Add a toggle or clear label for the bubble sizing basis:
+
+“Bubble Size By”
+- Volume 24h
+- Floor Price
+- % Change 24h
+
+Default can stay whatever is currently used, but if the user selects % Change 24h, the bubble field must re-render accordingly.
+
+6. Sorting and sizing should align
+If sort = % Change 24h
+and size metric = % Change 24h
+then the top movers should also look like the biggest movers.
+
+Do not sort by one metric and size by another without making it clear in the UI.
+
+7. Make positive and negative movers both visible
+Do not make only gainers large.
+Largest losers should also have large bubbles.
+
+Example:
++15.0% => large green bubble
+-18.0% => even larger red/purple bubble
+
+8. Handle null values safely
+If collection.floorChange24h is null:
+- use a small default radius
+- or place it at the bottom of ranking
+- display N/A
+- do not let null values become giant bubbles
+
+====================================================
+IMPLEMENTATION DETAILS
+====================================================
+
+Create or fix a helper function:
+
+getBubbleRadius(collection, metric, viewportSettings)
+
+Logic:
+
+if metric === "percentChange24h":
+    value = Math.abs(collection.floorChange24h ?? 0)
+
+if metric === "percentChange7d":
+    value = Math.abs(collection.floorChange7d ?? 0)
+
+if metric === "volume24h":
+    value = collection.volume24h ?? 0
+
+if metric === "floorPrice":
+    value = collection.floorPrice ?? 0
+
+Then normalize value across the visible dataset.
+
+Recommended approach:
+1. collect all values for the selected metric
+2. find min/max or use quantile scaling
+3. map into radius range
+
+Suggested radius ranges:
+Desktop:
+- min radius: 18
+- max radius: 150
+
+Tablet:
+- min radius: 14
+- max radius: 110
+
+Mobile:
+- min radius: 12
+- max radius: 80
+
+Use a sqrt/log scale if needed so one outlier does not dominate everything.
+
+Example:
+normalized = (value - minValue) / (maxValue - minValue)
+radius = minRadius + Math.sqrt(normalized) * (maxRadius - minRadius)
+
+For % change:
+value = Math.abs(percentChange)
+
+9. Update labels/tooltips
+When metric = % Change 24h:
+Tooltip or drawer should clearly show:
+- actual signed % change
+- that bubble size is based on % move magnitude
+
+Example tooltip:
+Azuki
+24h Change: -2.10%
+Bubble size basis: 24h % move
+
+10. Optional advanced improvement
+Add a “Top Movers” visual mode:
+- bubble size by absolute % change
+- color by sign
+- sort by % change
+- quickly surfaces biggest gainers and losers like CryptoBubbles style momentum scanning
+
+====================================================
+ACCEPTANCE CRITERIA
+====================================================
+
+After fixing:
+
+1. If size metric = % Change 24h, the bubble with the highest absolute % move is one of the biggest bubbles.
+2. Largest gainers appear as large green bubbles.
+3. Largest losers appear as large pink/red/purple bubbles.
+4. Bubble size matches the displayed % movement magnitude.
+5. A +10% move and -10% move produce similar-sized bubbles.
+6. Small % movers remain smaller.
+7. Null/N/A values do not become large bubbles.
+8. Changing the metric updates bubble sizes correctly.
+9. UI makes it clear what metric is driving bubble size.
+10. The app still performs smoothly.
+
+====================================================
+IMPORTANT NOTE
+====================================================
+
+Right now the top-left dropdown appears to be something like “Vol 24h”.
+If that is selected, then bubble sizes will naturally be based on volume, not % change.
+
+So please ensure the app supports a separate selectable metric:
+“% Change 24h”
+and that when selected, the bubble radii are recalculated from absolute % movement.

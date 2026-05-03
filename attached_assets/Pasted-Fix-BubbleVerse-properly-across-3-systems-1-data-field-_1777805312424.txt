@@ -1,0 +1,374 @@
+Fix BubbleVerse properly across 3 systems:
+1. data field mapping
+2. bubble movement / anti-clumping
+3. bubble sizing by selected metric
+
+Do not redesign the app.
+Only fix the data pipeline, physics, and bubble metric logic.
+
+====================================================
+PART 1 — FIX DATA FIELD MAPPING
+====================================================
+
+Current issue:
+BubbleVerse is still calling and showing the wrong data fields.
+
+Problems:
+- some names/logos/stats do not match
+- some floor prices are wrong
+- some % changes are fake or from mock data
+- some UI components are reading old fields
+- app may be mixing mock and live OpenSea data
+
+Hard rule:
+Every UI component must render from one normalized NFTCollection object.
+
+Do not:
+- merge arrays by index
+- render raw OpenSea objects in UI
+- render raw mock objects in UI
+- mix OpenSea metadata with mock stats
+- use old fields like logo, icon, imageUrl, floor, change, volume directly in components
+
+Create one canonical type:
+
+type NFTCollection = {
+  id: string;
+  name: string;
+  slug: string;
+  chain: "ethereum" | "base" | "polygon" | "arbitrum" | "optimism" | "avalanche" | "solana" | "bitcoin" | "other";
+  image: string | null;
+  banner: string | null;
+  description: string | null;
+
+  floorPrice: number | null;
+  floorCurrency: string | null;
+
+  floorChange24h: number | null;
+  volumeChange24h: number | null;
+
+  volume24h: number | null;
+  volume7d: number | null;
+  volume30d: number | null;
+
+  sales24h: number | null;
+  sales7d: number | null;
+  listedCount: number | null;
+  totalSupply: number | null;
+  holders: number | null;
+
+  marketCapEstimate: number | null;
+  verified: boolean;
+
+  marketplaceUrl: string | null;
+  marketplaces: {
+    openSea: string | null;
+    magicEden?: string | null;
+    tensor?: string | null;
+    blur?: string | null;
+  };
+
+  bubbleScore: number | null;
+  dataSource: "opensea" | "mock";
+};
+
+All provider responses must pass through:
+- normalizeOpenSeaCollection(metadata, stats)
+- normalizeMockCollection(mock)
+
+Only normalized NFTCollection[] can reach:
+- BubbleUniverse
+- BubbleNode
+- CollectionList
+- CollectionListItem
+- CollectionDrawer
+- TrendingTable
+- Watchlist
+
+OpenSea metadata + stats merge:
+- merge by slug only
+- never merge by array index
+- if stats fail for one slug, set stats to null
+- never use another collection’s stats
+- never use mock stats in OpenSea live mode
+
+Search the whole codebase for wrong field usage:
+- floor
+- floor_price
+- change
+- change24h
+- percentChange
+- volume
+- volume_24h
+- logo
+- icon
+- imageUrl
+- image_url
+- openSeaUrl
+
+Only provider/normalizer files may touch raw OpenSea fields.
+
+UI components must only use:
+- collection.name
+- collection.slug
+- collection.image
+- collection.banner
+- collection.floorPrice
+- collection.floorCurrency
+- collection.floorChange24h
+- collection.volumeChange24h
+- collection.volume24h
+- collection.volume7d
+- collection.volume30d
+- collection.sales24h
+- collection.listedCount
+- collection.totalSupply
+- collection.holders
+- collection.marketplaceUrl
+- collection.marketplaces.openSea
+- collection.dataSource
+
+If a live OpenSea field is missing:
+- set it to null
+- display N/A
+- do not fake it
+
+Data modes:
+Mode 1: OpenSea live
+- all data comes from OpenSea
+- missing fields show N/A
+- badge says OpenSea live
+
+Mode 2: Demo data
+- all data comes from mock data
+- badge says Demo data
+
+No hidden mixed mode.
+
+====================================================
+PART 2 — FIX LOGOS
+====================================================
+
+Current issue:
+Not all logos are appearing.
+
+Fix:
+Use one reusable component everywhere:
+CollectionAvatar
+
+Use it in:
+- bubbles
+- sidebar
+- drawer
+- trending table
+- watchlist
+
+CollectionAvatar props:
+- src
+- name
+- size
+
+Behaviour:
+- if src exists, try loading image
+- if image loads, show it
+- if image fails, show initials fallback
+- if src is null, show initials fallback
+- no broken icons
+- no empty circles
+- no random placeholder icons
+
+Every collection must normalize all possible image fields into:
+collection.image
+
+Do not let components guess between:
+- logo
+- icon
+- imageUrl
+- image_url
+- avatar
+
+The UI should only use:
+collection.image
+
+====================================================
+PART 3 — FIX BUBBLE MOVEMENT / ANTI-CLUMPING
+====================================================
+
+Current issue:
+Bubbles are congregating, jamming, or settling instead of moving freely like CryptoBubbles.
+
+Target:
+Bubbles should constantly move, collide, separate, bounce, and spread across the screen.
+
+Implement:
+1. persistent ambient drift every frame
+2. minimum velocity floor
+3. soft neighbour repulsion before overlap
+4. strong overlap separation when collision occurs
+5. bounce impulse after collision
+6. anti-cluster spreading based on local neighbour count
+7. better random initial placement across full container
+8. wall bounce with enough retained energy
+9. subtle global stirring every few seconds
+
+Do not allow:
+- bubbles to stop moving
+- bubbles to stay overlapped
+- bubbles to jam in a dense cluster
+- bubbles to settle permanently
+- bubbles to pile up in the centre
+
+Each bubble physics object should track:
+- x
+- y
+- vx
+- vy
+- radius
+- mass
+
+Every animation frame:
+1. apply ambient drift
+2. enforce minimum speed
+3. apply soft repulsion for nearby bubbles
+4. apply density spreading / anti-cluster push
+5. update positions
+6. handle wall collisions
+7. resolve overlaps
+8. apply bounce impulse
+9. render using transform: translate3d
+
+Use requestAnimationFrame.
+Use refs for physics state.
+Do not update React state every frame.
+
+Acceptance:
+- bubbles keep moving indefinitely
+- bubbles spread across canvas
+- bubbles do not jam
+- bubbles do not freeze
+- bubbles collide and separate smoothly
+- performance remains smooth with 100+ bubbles
+
+====================================================
+PART 4 — FIX BUBBLE SIZING BY SELECTED METRIC
+====================================================
+
+Current issue:
+Bubble sizes do not correlate to the selected metric or the displayed % numbers.
+
+Fix:
+Add or fix a clear “Bubble Size By” selector.
+
+Options:
+- Volume 24h
+- Volume 7d
+- Floor Price
+- Sales 24h
+- % Change 24h
+- Bubble Score
+
+Important:
+If selected metric = “% Change 24h”:
+- bubble size must use absolute movement magnitude
+- bubble colour must use direction
+
+Logic:
+radius = abs(collection.floorChange24h)
+colour = sign(collection.floorChange24h)
+
+Examples:
++12% = large green bubble
+-12% = large pink/red/purple bubble
++2% = small green bubble
+-2% = small pink/red/purple bubble
+
+Do not size by signed % directly.
+Do not make losers tiny just because the number is negative.
+
+Create helper:
+getBubbleMetricValue(collection, metric)
+
+Rules:
+if metric === "percentChange24h":
+  return Math.abs(collection.floorChange24h ?? 0)
+
+if metric === "volume24h":
+  return collection.volume24h ?? 0
+
+if metric === "volume7d":
+  return collection.volume7d ?? 0
+
+if metric === "floorPrice":
+  return collection.floorPrice ?? 0
+
+if metric === "sales24h":
+  return collection.sales24h ?? 0
+
+if metric === "bubbleScore":
+  return collection.bubbleScore ?? 0
+
+Then normalize across visible collections.
+
+Use sqrt/log scaling so one outlier does not dominate.
+
+Desktop radius range:
+- min 18px
+- max 150px
+
+Tablet:
+- min 14px
+- max 110px
+
+Mobile:
+- min 12px
+- max 80px
+
+If value is null or zero:
+- use minimum radius
+- sort last where appropriate
+- display N/A if value is unavailable
+
+UI must make clear:
+- what metric controls bubble size
+- what metric controls sorting
+
+If selected metric is % Change 24h:
+- biggest gainers and biggest losers should both appear large
+- bubble colour shows whether it is up or down
+- bubble size shows how strong the move is
+
+====================================================
+PART 5 — QA ACCEPTANCE CRITERIA
+====================================================
+
+After fixing, verify:
+
+Data:
+1. names, logos, floor, and stats match the same collection
+2. no array-index matching
+3. no raw provider fields in UI
+4. OpenSea live mode does not show mock values
+5. missing live fields show N/A
+6. data badge says OpenSea live or Demo data
+
+Logos:
+7. every bubble shows real logo or initials fallback
+8. every sidebar row shows real logo or initials fallback
+9. drawer shows same logo as clicked bubble
+10. no broken image icons
+
+Physics:
+11. bubbles move continuously
+12. bubbles do not jam together
+13. bubbles do not freeze
+14. bubbles spread across the container
+15. collisions separate cleanly
+
+Sizing:
+16. when Bubble Size By = % Change 24h, largest absolute % movers are biggest
+17. +10% and -10% produce similar bubble sizes
+18. positive movers are green/teal
+19. negative movers are pink/red/purple
+20. changing metric recalculates sizes correctly
+
+Do not stop until all 20 acceptance criteria pass.

@@ -1,0 +1,385 @@
+Fix BubbleVerse data mapping. The app is still calling and showing the wrong data fields.
+
+Current issues:
+1. Some collections show incorrect floor prices.
+2. Some collections show incorrect percentage changes.
+3. Some collection labels do not match their logo/stats.
+4. Some fields appear to be pulled from the wrong object.
+5. The app may still be mixing mock data with live OpenSea data.
+6. The app may be using old mock fields like floor, change, volume, imageUrl, logo, etc instead of the normalized NFTCollection fields.
+
+Do not redesign the app.
+Only fix the data model, provider mapping, API responses, and UI field usage.
+
+Critical rule:
+Every UI component must render from the same normalized NFTCollection object.
+
+Do not render from raw OpenSea objects.
+Do not render from mock objects directly.
+Do not merge arrays by index.
+Do not use fallback mock stats in live mode.
+Do not use old field aliases in components.
+
+====================================================
+1. CREATE ONE CANONICAL NFTCollection TYPE
+====================================================
+
+Use this as the only frontend collection type:
+
+type NFTCollection = {
+  id: string;
+  name: string;
+  slug: string;
+  chain: "ethereum" | "base" | "polygon" | "arbitrum" | "optimism" | "avalanche" | "solana" | "bitcoin" | "other";
+  image: string | null;
+  banner: string | null;
+  description: string | null;
+
+  floorPrice: number | null;
+  floorCurrency: string | null;
+
+  floorChange24h: number | null;
+  volumeChange24h: number | null;
+
+  volume24h: number | null;
+  volume7d: number | null;
+  volume30d: number | null;
+
+  sales24h: number | null;
+  sales7d: number | null;
+  listedCount: number | null;
+  totalSupply: number | null;
+  holders: number | null;
+
+  marketCapEstimate: number | null;
+  verified: boolean;
+
+  marketplaceUrl: string | null;
+  marketplaces: {
+    openSea: string | null;
+    magicEden?: string | null;
+    tensor?: string | null;
+    blur?: string | null;
+  };
+
+  bubbleScore: number | null;
+  dataSource: "opensea" | "mock";
+};
+
+Delete or stop using any duplicate/legacy types such as:
+- Collection
+- BubbleCollection
+- OpenSeaCollection directly in UI
+- MockCollection directly in UI
+- TrendingCollection
+unless they are mapped into NFTCollection first.
+
+====================================================
+2. NORMALIZE ALL PROVIDER DATA BEFORE UI
+====================================================
+
+All provider responses must pass through one normalizer.
+
+Create or fix:
+lib/utils/normalizeCollection.ts
+
+It should expose:
+
+normalizeOpenSeaCollection(metadata, stats): NFTCollection
+normalizeMockCollection(mock): NFTCollection
+
+The UI must only receive NFTCollection[].
+
+No raw provider objects should reach:
+- BubbleUniverse
+- BubbleNode
+- CollectionList
+- CollectionListItem
+- CollectionDrawer
+- TrendingTable
+- Watchlist
+
+====================================================
+3. FIX OPENSEA METADATA + STATS MERGE
+====================================================
+
+OpenSea collection metadata and stats must be merged by slug only.
+
+Correct flow:
+1. Fetch collection metadata list.
+2. For each metadata collection, read slug.
+3. Fetch stats using that exact slug.
+4. Merge metadata + stats by slug.
+5. Normalize into NFTCollection.
+
+Never do:
+metadataArray[index] + statsArray[index]
+
+Use a map:
+statsBySlug[slug] = stats
+
+Then:
+collections.map(metadata => normalizeOpenSeaCollection(metadata, statsBySlug[metadata.collection || metadata.slug]))
+
+Important:
+If one stats request fails:
+- keep the collection
+- set missing stat fields to null
+- do not substitute stats from another collection
+- do not use mock values
+
+====================================================
+4. FIX EXACT FIELD MAPPING
+====================================================
+
+Audit OpenSea response fields and map carefully.
+
+Metadata fields should map like this where available:
+- name -> name
+- collection or slug -> slug
+- description -> description
+- image_url / imageUrl / image / logo -> image
+- banner_image_url / bannerImageUrl / banner -> banner
+- safelist_status / verification status -> verified if available
+- external_url optional
+- OpenSea URL should be constructed as:
+  https://opensea.io/collection/{slug}
+
+Stats fields should map only from the OpenSea stats response.
+
+Common possible stats paths to check:
+- stats.total.floor_price
+- stats.floor_price
+- total.floor_price
+- stats.one_day_volume
+- stats.seven_day_volume
+- stats.thirty_day_volume
+- stats.one_day_sales
+- stats.count
+- stats.num_owners
+- stats.total_supply
+
+Do not assume the path.
+Inspect actual returned JSON in the server console and map the real fields.
+
+If the field is not present:
+- set null
+- show N/A in UI
+
+Do not invent:
+- floorChange24h
+- volumeChange24h
+unless the API actually returns change fields.
+If not available, set to null or calculate only if you have previous-period data.
+
+====================================================
+5. STOP SHOWING FAKE CHANGE PERCENTAGES IN LIVE MODE
+====================================================
+
+If OpenSea does not provide 24h floor change percentage directly, do not show fake +5.80% / -2.10%.
+
+In live OpenSea mode:
+- If floorChange24h is null, show “N/A”
+- If volumeChange24h is null, show “N/A”
+- Do not use mock percentage values
+
+In demo mode:
+- mock percentage values are okay
+- badge must clearly say “Demo data”
+
+====================================================
+6. FIX UI COMPONENT FIELD USAGE
+====================================================
+
+Search the whole codebase for old/wrong field names and replace them.
+
+Remove UI usage of:
+- collection.floor
+- collection.floor_price
+- collection.floor_price_eth
+- collection.change
+- collection.change24h
+- collection.percentChange
+- collection.price
+- collection.volume
+- collection.volume_24h
+- collection.logo
+- collection.icon
+- collection.imageUrl
+- collection.image_url
+- collection.openSeaUrl
+
+Replace with canonical fields:
+- collection.floorPrice
+- collection.floorCurrency
+- collection.floorChange24h
+- collection.volumeChange24h
+- collection.volume24h
+- collection.volume7d
+- collection.volume30d
+- collection.sales24h
+- collection.image
+- collection.marketplaces.openSea
+- collection.marketplaceUrl
+
+Every displayed stat should come from NFTCollection only.
+
+====================================================
+7. FORMATTERS
+====================================================
+
+Create format helpers:
+- formatFloor(collection)
+- formatPercent(value)
+- formatVolume(value, currency)
+- formatNumber(value)
+
+Rules:
+- If value is null or undefined, show “N/A”
+- If floorPrice exists, show “{floorPrice} {floorCurrency}”
+- If floorCurrency is null, default to ETH only for mock ETH data
+- Do not display undefined, NaN, or blank values
+- Do not show fake percentages in live mode
+
+====================================================
+8. BUBBLE DISPLAY RULES
+====================================================
+
+Bubble text should use:
+
+Name:
+collection.name
+
+Logo:
+collection.image via CollectionAvatar
+
+Main percentage:
+- If selected metric is floorChange24h and value exists, show it
+- Else if volumeChange24h exists, show it
+- Else show “N/A”
+
+Floor:
+formatFloor(collection)
+
+Volume:
+formatVolume(collection.volume24h, collection.floorCurrency)
+
+Do not show mock changes if dataSource = "opensea".
+
+====================================================
+9. SIDEBAR DISPLAY RULES
+====================================================
+
+Sidebar rows should use:
+
+Logo:
+collection.image via CollectionAvatar
+
+Name:
+collection.name
+
+Floor:
+formatFloor(collection)
+
+Change:
+formatPercent(collection.floorChange24h)
+or N/A if null
+
+Do not pull any values from separate arrays.
+
+====================================================
+10. DRAWER DISPLAY RULES
+====================================================
+
+Drawer should use only the clicked NFTCollection object.
+
+Drawer fields:
+- collection.image
+- collection.banner
+- collection.name
+- collection.description
+- collection.floorPrice
+- collection.floorCurrency
+- collection.floorChange24h
+- collection.volume24h
+- collection.volume7d
+- collection.volume30d
+- collection.sales24h
+- collection.listedCount
+- collection.totalSupply
+- collection.holders
+- collection.marketCapEstimate
+- collection.marketplaces.openSea
+
+If a value is null, display N/A.
+
+====================================================
+11. ADD DATA DEBUG PANEL IN DEV MODE
+====================================================
+
+Add a temporary dev-only debug panel or console log.
+
+For each normalized collection log:
+{
+  slug,
+  name,
+  image,
+  floorPrice,
+  floorCurrency,
+  floorChange24h,
+  volume24h,
+  volume7d,
+  sales24h,
+  dataSource
+}
+
+Also log raw OpenSea metadata and stats for one collection:
+- boredapeyachtclub
+- azuki
+- pudgypenguins
+
+This is to verify the exact field paths.
+
+Do not log API keys.
+
+====================================================
+12. DATA SOURCE MODES MUST BE CLEAN
+====================================================
+
+There must be no hidden mixed mode.
+
+If OpenSea live succeeds:
+- dataSource = "opensea"
+- use only OpenSea fields
+- missing fields = null/N/A
+- badge = "OpenSea live"
+
+If OpenSea live fails or no key:
+- dataSource = "mock"
+- use only mock data
+- badge = "Demo data"
+
+Do not combine:
+- OpenSea images + mock stats
+- mock names + OpenSea stats
+- OpenSea list + mock percentages
+
+====================================================
+13. ACCEPTANCE CRITERIA
+====================================================
+
+After fixing:
+
+1. Every bubble’s name, logo, floor, and stats come from the same NFTCollection object.
+2. No arrays are merged by index.
+3. OpenSea metadata and stats are merged by slug.
+4. Live mode does not show fake mock values.
+5. If OpenSea does not provide a field, UI shows N/A.
+6. No old field aliases are used in UI components.
+7. Bored Ape image/stats/name all match Bored Ape.
+8. Azuki image/stats/name all match Azuki.
+9. Pudgy Penguins image/stats/name all match Pudgy Penguins.
+10. Sidebar and bubbles show the same values for the same collection.
+11. Drawer shows the same values as the clicked bubble.
+12. Data badge clearly shows OpenSea live or Demo data.
+13. No API failures crash the app.

@@ -1,8 +1,10 @@
 import type { NFTCollection, NFTProvider } from "./types.js";
 
 const cg = (url: string) => url;
-const av = (seed: string) =>
-  `https://api.dicebear.com/7.x/shapes/svg?seed=${seed}&backgroundColor=0a1e40,071d43&shapeColor=16ff9d,f645de,6193ea,f5a623`;
+// Collections without a hosted logo use null — CollectionAvatar renders
+// a deterministic gradient + initials fallback that is always visible.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const av = (_seed: string): null => null;
 
 function score(c: Omit<NFTCollection, "bubbleScore">): number {
   let s = 50;

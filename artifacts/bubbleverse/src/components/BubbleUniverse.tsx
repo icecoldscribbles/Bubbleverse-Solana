@@ -5,19 +5,25 @@ import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck } from 'lucide-react';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
-const MIN_SPEED       = 0.10;   // px/frame floor — bubbles never stop
-const MAX_SPEED       = 2.8;    // px/frame cap — calm drift
-const DAMPING         = 0.991;  // per-frame velocity retain
+const MIN_SPEED       = 0.15;   // px/frame floor — bubbles never fully stop
+const MAX_SPEED       = 2.5;    // px/frame cap
+const DAMPING         = 0.993;  // per-frame velocity retain
 const HOVER_DAMPING   = 0.88;   // stronger slow-down while hovering
-const WALL_BOUNCE     = 0.50;   // soft wall restitution for calmer bounce
-const ELASTICITY      = 0.60;   // softer collisions
-const DRIFT_RANDOM    = 0.016;  // random noise magnitude per axis per frame
-const DRIFT_SINE      = 0.009;  // sine-wave drift amplitude per frame
-const CENTER_PULL     = 0.000065; // weak gravity toward centre
-const ANTI_CLUMP_BUFF = 8;      // px separation buffer beyond contact
-const ANTI_CLUMP_K    = 0.022;  // repulsion spring constant
-const INJECT_MS       = 9_000;  // ms between global energy injections
-const INJECT_STR      = 0.20;   // strength of energy injection kick
+const WALL_BOUNCE     = 0.72;   // wall restitution — keeps energy alive
+const ELASTICITY      = 0.65;   // bubble-bubble restitution
+const DRIFT_RANDOM    = 0.024;  // random noise per axis per frame
+const DRIFT_SINE      = 0.010;  // Lissajous sine amplitude per frame
+// No CENTER_PULL — removed; was the #1 cause of central clumping
+const EDGE_BUFFER     = 60;     // px from edge where soft boundary activates
+const EDGE_K          = 0.0006; // soft boundary spring constant
+const ANTI_CLUMP_BUFF = 14;     // px buffer beyond contact radius
+const ANTI_CLUMP_K    = 0.055;  // strong separation spring constant
+const SPREAD_RADIUS_SQ = 160 * 160; // sq-px density scan radius
+const SPREAD_K        = 0.0022; // push away from dense neighbourhoods
+const SPREAD_THRESH   = 4;      // min neighbours to trigger spread
+const INJECT_MS       = 5_000;  // ms between global energy injections
+const INJECT_STR      = 0.28;   // injection kick magnitude
+const RELAX_PASSES    = 8;      // overlap relaxation before animation
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface BubbleUniverseProps { collections: NFTCollection[]; }
@@ -25,15 +31,13 @@ interface BubbleUniverseProps { collections: NFTCollection[]; }
 interface PhysicsBubble {
   id: string;
   collection: NFTCollection;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
+  x: number; y: number;
+  vx: number; vy: number;
   radius: number;
   color: string;
   glowColor: string;
   mass: number;
-  seed: number;        // unique per-bubble drift seed for sine wandering
+  seed: number;
   element: HTMLDivElement | null;
   dragging: boolean;
   dragOffsetX: number;
@@ -50,6 +54,7 @@ const fmtFloor = (c: NFTCollection) => {
   if (c.floorPrice == null) return '';
   return `${c.floorPrice} ${c.floorCurrency ?? 'ETH'}`;
 };
+
 const clampSpeed = (b: PhysicsBubble) => {
   const spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
   if (spd > MAX_SPEED) {
@@ -65,7 +70,7 @@ const clampSpeed = (b: PhysicsBubble) => {
   }
 };
 
-// ─── BubbleNode (render only — physics data lives in the ref) ─────────────────
+// ─── BubbleNode ───────────────────────────────────────────────────────────────
 const BubbleNode = React.memo(function BubbleNode({
   bubble,
   isSelected,
@@ -85,14 +90,16 @@ const BubbleNode = React.memo(function BubbleNode({
 }) {
   const { collection, radius, color, glowColor } = bubble;
   const change = collection.floorChange24h ?? 0;
-  const isPositive = change > 0;
-  const changeColor = isPositive ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
+  const changeColor = change > 0 ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
   const r = radius;
-  const showName    = r > 38;
-  const showChange  = r > 30;
-  const showFloor   = r > 58;
-  const showVerified = r > 52 && collection.verified;
-  const avatarSize  = r > 60 ? 'lg' : r > 44 ? 'md' : 'sm';
+
+  // Thresholds adjusted for smaller minimum radius (22px)
+  const showName    = r > 34;
+  const showChange  = r > 26;
+  const showFloor   = r > 52;
+  const showVerified = r > 48 && collection.verified;
+  // Avatar sizing: lg for big bubbles, md for medium, sm for small
+  const avatarSize  = r > 55 ? 'lg' : r > 36 ? 'md' : 'sm';
 
   return (
     <div
@@ -122,17 +129,24 @@ const BubbleNode = React.memo(function BubbleNode({
         backdropFilter: 'blur(6px)',
       }}
     >
+      {/* Inner glow overlay — behind content, pointer-events disabled */}
       <div
         className="absolute inset-0 rounded-full pointer-events-none"
-        style={{ background: `radial-gradient(circle at 50% 50%, ${glowColor}0a 0%, transparent 70%)` }}
+        style={{
+          background: `radial-gradient(circle at 50% 50%, ${glowColor}0a 0%, transparent 70%)`,
+          zIndex: 0,
+        }}
       />
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0 px-1">
+      {/* Content layer — always above the glow */}
+      <div
+        className="absolute inset-0 flex flex-col items-center justify-center gap-0 px-1"
+        style={{ zIndex: 1 }}
+      >
         <CollectionAvatar
           src={collection.image}
           name={collection.name}
           size={avatarSize}
-          className="shrink-0 shadow-lg"
-          style={{ filter: `drop-shadow(0 0 5px ${glowColor}70)` }}
+          className="shrink-0"
         />
         {showName && (
           <span
@@ -181,9 +195,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   const bubblesRef    = useRef<PhysicsBubble[]>([]);
   const animRef       = useRef<number | null>(null);
   const dimRef        = useRef({ w: 0, h: 0 });
-  const dragRef       = useRef<{
-    id: string; pvx: number; pvy: number;
-  } | null>(null);
+  const dragRef       = useRef<{ id: string; pvx: number; pvy: number } | null>(null);
   const lastInjectRef = useRef(0);
 
   const [renderedIds, setRenderedIds] = useState<string[]>([]);
@@ -192,7 +204,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   const selectedCollectionRef = useRef(selectedCollection);
   useEffect(() => { selectedCollectionRef.current = selectedCollection; }, [selectedCollection]);
 
-  // ── Container measurement ────────────────────────────────────────────────
+  // ── Container measurement ─────────────────────────────────────────────────
   const measure = useCallback(() => {
     const el = containerRef.current;
     if (el) dimRef.current = { w: el.clientWidth, h: el.clientHeight };
@@ -205,7 +217,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
     return () => ro.disconnect();
   }, [measure]);
 
-  // ── Build / rebuild bubbles on data or metric change ─────────────────────
+  // ── Build / rebuild bubbles ───────────────────────────────────────────────
   useEffect(() => {
     if (!collections.length) { bubblesRef.current = []; setRenderedIds([]); return; }
 
@@ -218,13 +230,24 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         (c) => Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0),
       );
       const maxVal = Math.max(...rawVals, 1);
-      const BASE   = Math.min(w, h) * 0.2;
+      // Smaller BASE so large bubbles don't dominate the canvas
+      const BASE   = Math.min(w, h) * 0.165;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
+
+      // Grid-based initial placement: spread bubbles across full canvas
+      const n = collections.length;
+      const aspectRatio = w / h;
+      const cols = Math.max(1, Math.ceil(Math.sqrt(n * aspectRatio)));
+      const rows = Math.max(1, Math.ceil(n / cols));
+      const cellW = w / cols;
+      const cellH = h / rows;
 
       const next: PhysicsBubble[] = collections.map((c, i) => {
         const val = rawVals[i];
-        let r = BASE * Math.sqrt(val / maxVal);
-        r = Math.max(30, Math.min(Math.min(w, h) * 0.22, r));
+        let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : 22;
+        // min 22px (reduced from 30px to lower packing density)
+        // max 15% of min dimension
+        r = Math.max(22, Math.min(Math.min(w, h) * 0.15, r));
 
         const chg   = c.floorChange24h ?? 0;
         const score = c.bubbleScore ?? 0;
@@ -237,41 +260,77 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         else if (chg < 0)     { glowColor = '#f645de'; color = 'rgba(246,69,222,0.28)'; }
         else                  { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.22)'; }
 
-        const prev   = prevMap.get(c.id);
-        const margin = r + 4;
-        // Spawn with a gentle initial velocity
-        const spawnSpd  = MIN_SPEED * 2.5 + Math.random() * 0.3;
+        const prev = prevMap.get(c.id);
+        const margin = r + 2;
+
+        // Grid cell position with jitter for fresh spawns
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const spawnX = cellW * (col + 0.5) + (Math.random() - 0.5) * cellW * 0.6;
+        const spawnY = cellH * (row + 0.5) + (Math.random() - 0.5) * cellH * 0.6;
+
+        const spawnSpd   = MIN_SPEED * 2 + Math.random() * 0.25;
         const spawnAngle = Math.random() * Math.PI * 2;
 
         return {
           id: c.id,
           collection: c,
-          x:    prev ? prev.x  : margin + Math.random() * (w - margin * 2),
-          y:    prev ? prev.y  : margin + Math.random() * (h - margin * 2),
-          vx:   prev ? prev.vx : Math.cos(spawnAngle) * spawnSpd,
-          vy:   prev ? prev.vy : Math.sin(spawnAngle) * spawnSpd,
+          x:  prev ? prev.x  : Math.max(margin, Math.min(w - margin, spawnX)),
+          y:  prev ? prev.y  : Math.max(margin, Math.min(h - margin, spawnY)),
+          vx: prev ? prev.vx : Math.cos(spawnAngle) * spawnSpd,
+          vy: prev ? prev.vy : Math.sin(spawnAngle) * spawnSpd,
           radius: r,
           color,
           glowColor,
-          mass:         r * r,
-          seed:         prev?.seed ?? i * 2.3999 + Math.random() * 0.5,
-          element:      prev?.element ?? null,
-          dragging:     false,
-          dragOffsetX:  0,
-          dragOffsetY:  0,
-          hovered:      false,
+          mass:        r * r,
+          seed:        prev?.seed ?? i * 2.3999 + Math.random() * 0.5,
+          element:     prev?.element ?? null,
+          dragging:    false,
+          dragOffsetX: 0,
+          dragOffsetY: 0,
+          hovered:     false,
         };
       });
+
+      // ── Pre-animation relaxation: push overlapping bubbles apart ──────────
+      // Only relax newly spawned bubbles (prev map = already placed)
+      for (let pass = 0; pass < RELAX_PASSES; pass++) {
+        for (let i = 0; i < next.length; i++) {
+          const a = next[i];
+          if (prevMap.has(a.id)) continue;
+          for (let j = i + 1; j < next.length; j++) {
+            const b = next[j];
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const distSq = dx * dx + dy * dy;
+            const minD = a.radius + b.radius + 3;
+            if (distSq < minD * minD && distSq > 0.001) {
+              const dist = Math.sqrt(distSq);
+              const nx = dx / dist, ny = dy / dist;
+              const push = (minD - dist) * 0.55;
+              a.x -= nx * push; a.y -= ny * push;
+              if (!prevMap.has(b.id)) {
+                b.x += nx * push; b.y += ny * push;
+                b.x = Math.max(b.radius, Math.min(w - b.radius, b.x));
+                b.y = Math.max(b.radius, Math.min(h - b.radius, b.y));
+              }
+              a.x = Math.max(a.radius, Math.min(w - a.radius, a.x));
+              a.y = Math.max(a.radius, Math.min(h - a.radius, a.y));
+            }
+          }
+        }
+      }
 
       bubblesRef.current = next;
       setRenderedIds(next.map((b) => b.id));
     });
   }, [collections, sizeMetric, measure]);
 
-  // ── Physics loop ────────────────────────────────────────────────────────
+  // ── Physics loop ──────────────────────────────────────────────────────────
   useEffect(() => {
     if (animRef.current) cancelAnimationFrame(animRef.current);
     let last = performance.now();
+    let spreadFrame = 0; // throttle the density-spread pass
 
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 16, 3);
@@ -280,77 +339,100 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       if (!W || !H) { animRef.current = requestAnimationFrame(tick); return; }
 
       const bs         = bubblesRef.current;
-      const t          = now * 0.001;   // seconds, for sine drift
+      const t          = now * 0.001;
       const selectedId = selectedCollectionRef.current?.id ?? '';
 
-      // ── 1. Periodic global energy injection (prevents long-term settling) ──
+      // ── 1. Periodic global energy injection ─────────────────────────────
       if (now - lastInjectRef.current > INJECT_MS) {
         lastInjectRef.current = now;
         for (let i = 0; i < bs.length; i++) {
           const b = bs[i];
           if (b.dragging || b.hovered) continue;
           const a = Math.random() * Math.PI * 2;
-          b.vx += Math.cos(a) * INJECT_STR * (0.7 + Math.random() * 0.6);
-          b.vy += Math.sin(a) * INJECT_STR * (0.7 + Math.random() * 0.6);
+          b.vx += Math.cos(a) * INJECT_STR * (0.6 + Math.random() * 0.8);
+          b.vy += Math.sin(a) * INJECT_STR * (0.6 + Math.random() * 0.8);
         }
       }
 
-      // ── 2. Per-bubble motion forces ────────────────────────────────────────
+      // ── 2. Per-bubble motion forces ─────────────────────────────────────
       for (let i = 0; i < bs.length; i++) {
         const b = bs[i];
         if (b.dragging) continue;
 
         if (b.hovered) {
-          // Slow down while hovering but NEVER below MIN_SPEED
           b.vx *= Math.pow(HOVER_DAMPING, dt);
           b.vy *= Math.pow(HOVER_DAMPING, dt);
           clampSpeed(b);
           b.x += b.vx * dt;
           b.y += b.vy * dt;
         } else {
-          // Sine-based wandering drift: each bubble follows its own Lissajous path
-          b.vx += Math.cos(t * 0.38 + b.seed)               * DRIFT_SINE * dt;
-          b.vy += Math.sin(t * 0.27 + b.seed * 1.618)       * DRIFT_SINE * dt;
-          // Additional random noise for organic feel
+          // Sine-based Lissajous wandering (unique per bubble via seed)
+          b.vx += Math.cos(t * 0.38 + b.seed)           * DRIFT_SINE * dt;
+          b.vy += Math.sin(t * 0.27 + b.seed * 1.618)   * DRIFT_SINE * dt;
+          // Random organic noise
           b.vx += (Math.random() - 0.5) * DRIFT_RANDOM * dt;
           b.vy += (Math.random() - 0.5) * DRIFT_RANDOM * dt;
-          // Weak centre pull — keeps bubbles in the viewport
-          b.vx += (W * 0.5 - b.x) * CENTER_PULL * dt;
-          b.vy += (H * 0.5 - b.y) * CENTER_PULL * dt;
-          // Light damping — just enough to smooth jitter
+          // Soft boundary push — activates near edges only, NO center pull
+          if (b.x < EDGE_BUFFER)           b.vx += (EDGE_BUFFER - b.x) * EDGE_K * dt;
+          else if (b.x > W - EDGE_BUFFER)  b.vx -= (b.x - (W - EDGE_BUFFER)) * EDGE_K * dt;
+          if (b.y < EDGE_BUFFER)           b.vy += (EDGE_BUFFER - b.y) * EDGE_K * dt;
+          else if (b.y > H - EDGE_BUFFER)  b.vy -= (b.y - (H - EDGE_BUFFER)) * EDGE_K * dt;
+          // Damping
           const d = Math.pow(DAMPING, dt);
-          b.vx *= d;
-          b.vy *= d;
-          // Enforce min/max speed
+          b.vx *= d; b.vy *= d;
           clampSpeed(b);
           b.x += b.vx * dt;
           b.y += b.vy * dt;
         }
 
-        // ── Wall bounce with good restitution ──────────────────────────────
+        // Hard wall bounce — preserve direction, guarantee min exit speed
         if (b.x - b.radius < 0) {
           b.x  = b.radius;
-          b.vx = Math.abs(b.vx) * WALL_BOUNCE;
-          if (b.vx < MIN_SPEED) b.vx = MIN_SPEED; // guarantee it leaves the wall
-        }
-        if (b.x + b.radius > W) {
+          b.vx = Math.max(MIN_SPEED * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
+        } else if (b.x + b.radius > W) {
           b.x  = W - b.radius;
-          b.vx = -Math.abs(b.vx) * WALL_BOUNCE;
-          if (-b.vx < MIN_SPEED) b.vx = -MIN_SPEED;
+          b.vx = -Math.max(MIN_SPEED * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
         }
         if (b.y - b.radius < 0) {
           b.y  = b.radius;
-          b.vy = Math.abs(b.vy) * WALL_BOUNCE;
-          if (b.vy < MIN_SPEED) b.vy = MIN_SPEED;
-        }
-        if (b.y + b.radius > H) {
+          b.vy = Math.max(MIN_SPEED * 1.5, Math.abs(b.vy) * WALL_BOUNCE);
+        } else if (b.y + b.radius > H) {
           b.y  = H - b.radius;
-          b.vy = -Math.abs(b.vy) * WALL_BOUNCE;
-          if (-b.vy < MIN_SPEED) b.vy = -MIN_SPEED;
+          b.vy = -Math.max(MIN_SPEED * 1.5, Math.abs(b.vy) * WALL_BOUNCE);
         }
       }
 
-      // ── 3. Bubble–bubble collision + anti-clump ────────────────────────────
+      // ── 3. Density spreading — push away from dense neighbourhoods ───────
+      // Runs every 3 frames to balance performance vs spreading quality
+      spreadFrame = (spreadFrame + 1) % 3;
+      if (spreadFrame === 0) {
+        for (let i = 0; i < bs.length; i++) {
+          const a = bs[i];
+          if (a.dragging || a.hovered) continue;
+          let cx = 0, cy = 0, count = 0;
+          for (let j = 0; j < bs.length; j++) {
+            if (i === j) continue;
+            const bj = bs[j];
+            const dx = bj.x - a.x;
+            const dy = bj.y - a.y;
+            if (dx * dx + dy * dy < SPREAD_RADIUS_SQ) {
+              cx += bj.x; cy += bj.y; count++;
+            }
+          }
+          if (count >= SPREAD_THRESH) {
+            cx /= count; cy /= count;
+            const dx = a.x - cx;
+            const dy = a.y - cy;
+            const d  = Math.sqrt(dx * dx + dy * dy);
+            if (d > 0.1) {
+              a.vx += (dx / d) * SPREAD_K * dt;
+              a.vy += (dy / d) * SPREAD_K * dt;
+            }
+          }
+        }
+      }
+
+      // ── 4. Bubble–bubble anti-clump + collision ──────────────────────────
       for (let i = 0; i < bs.length; i++) {
         for (let j = i + 1; j < bs.length; j++) {
           const a = bs[i], b = bs[j];
@@ -358,28 +440,25 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           const dy = b.y - a.y;
           const distSq = dx * dx + dy * dy;
           const minD   = a.radius + b.radius;
+          const buffD  = minD + ANTI_CLUMP_BUFF;
 
-          // Anti-clump soft repulsion: always active when within buffer zone
-          const buffD = minD + ANTI_CLUMP_BUFF;
+          // Soft repulsion within buffer zone (prevents tight packing)
           if (distSq < buffD * buffD && distSq > 0.0001) {
             const dist  = Math.sqrt(distSq);
-            const nx    = dx / dist;
-            const ny    = dy / dist;
-            const pen   = buffD - dist;  // penetration into buffer
+            const nx = dx / dist, ny = dy / dist;
+            const pen   = buffD - dist;
             const force = ANTI_CLUMP_K * pen * dt;
-
             if (!a.dragging) { a.vx -= nx * force; a.vy -= ny * force; }
             if (!b.dragging) { b.vx += nx * force; b.vy += ny * force; }
           }
 
-          // Hard collision: only when actually overlapping
+          // Hard collision — full positional separation + elastic impulse
           if (distSq < minD * minD && distSq > 0.0001) {
             const dist   = Math.sqrt(distSq);
-            const nx     = dx / dist;
-            const ny     = dy / dist;
+            const nx     = dx / dist, ny = dy / dist;
             const totalM = a.mass + b.mass;
 
-            // ── Full positional separation (resolve 100% of overlap) ────────
+            // Immediate full positional separation (no residual overlap)
             const overlap = minD - dist;
             if (!a.dragging) {
               a.x -= nx * overlap * (b.mass / totalM);
@@ -390,33 +469,25 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
               b.y += ny * overlap * (a.mass / totalM);
             }
 
-            // ── Elastic velocity impulse (proper physics formula) ───────────
+            // Velocity impulse — only when approaching
             const relVn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
             if (relVn < 0) {
-              // Only apply impulse when approaching (prevents double-applying)
-              const j = -(1 + ELASTICITY) * relVn / (1 / a.mass + 1 / b.mass);
-              if (!a.dragging) {
-                a.vx -= (j / a.mass) * nx;
-                a.vy -= (j / a.mass) * ny;
-              }
-              if (!b.dragging) {
-                b.vx += (j / b.mass) * nx;
-                b.vy += (j / b.mass) * ny;
-              }
+              const impulse = -(1 + ELASTICITY) * relVn / (1 / a.mass + 1 / b.mass);
+              if (!a.dragging) { a.vx -= (impulse / a.mass) * nx; a.vy -= (impulse / a.mass) * ny; }
+              if (!b.dragging) { b.vx += (impulse / b.mass) * nx; b.vy += (impulse / b.mass) * ny; }
             }
 
-            // ── Post-collision speed floor — guarantee both keep moving ──────
+            // Guarantee both keep moving after collision
             clampSpeed(a);
             clampSpeed(b);
           }
         }
       }
 
-      // ── 4. DOM update — transform + glow ────────────────────────────────────
+      // ── 5. DOM update ─────────────────────────────────────────────────────
       for (let i = 0; i < bs.length; i++) {
         const b = bs[i];
         if (!b.element) continue;
-
         const isSelected = b.id === selectedId;
         const scale = (b.hovered || isSelected) ? 1.08 : 1;
         b.element.style.transform =
@@ -445,7 +516,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
     return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
   }, []);
 
-  // ── Pointer events ──────────────────────────────────────────────────────────
+  // ── Pointer events ────────────────────────────────────────────────────────
   const handlePointerDown = useCallback((id: string) => (e: React.PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     const b = bubblesRef.current.find((x) => x.id === id);
@@ -463,29 +534,28 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
     if (!container) return;
 
     const onMove = (e: PointerEvent) => {
-      const d = dragRef.current;
-      if (!d) return;
-      const b = bubblesRef.current.find((x) => x.id === d.id);
+      const dr = dragRef.current;
+      if (!dr) return;
+      const b = bubblesRef.current.find((x) => x.id === dr.id);
       if (!b) return;
       const rect = container.getBoundingClientRect();
       const nx = e.clientX - rect.left - b.dragOffsetX;
       const ny = e.clientY - rect.top  - b.dragOffsetY;
-      d.pvx = nx - b.x;
-      d.pvy = ny - b.y;
+      dr.pvx = nx - b.x;
+      dr.pvy = ny - b.y;
       b.x = Math.max(b.radius, Math.min(dimRef.current.w - b.radius, nx));
       b.y = Math.max(b.radius, Math.min(dimRef.current.h - b.radius, ny));
     };
 
     const onUp = () => {
-      const d = dragRef.current;
-      if (!d) return;
-      const b = bubblesRef.current.find((x) => x.id === d.id);
+      const dr = dragRef.current;
+      if (!dr) return;
+      const b = bubblesRef.current.find((x) => x.id === dr.id);
       if (b) {
         b.dragging = false;
-        // Release with throw velocity, then clamp to valid range
-        b.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, d.pvx * 0.55));
-        b.vy = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, d.pvy * 0.55));
-        clampSpeed(b); // ensure at least MIN_SPEED after release
+        b.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, dr.pvx * 0.55));
+        b.vy = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, dr.pvy * 0.55));
+        clampSpeed(b);
       }
       dragRef.current = null;
     };
@@ -507,14 +577,10 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
   const handlePointerLeave = useCallback((id: string) => () => {
     const b = bubblesRef.current.find((x) => x.id === id);
-    if (b) {
-      b.hovered = false;
-      // Restore at least MIN_SPEED after hover damping
-      clampSpeed(b);
-    }
+    if (b) { b.hovered = false; clampSpeed(b); }
   }, []);
 
-  // ── Render ──────────────────────────────────────────────────────────────────
+  // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div className="w-full h-full relative overflow-hidden" ref={containerRef}>
       {renderedIds.map((id) => {

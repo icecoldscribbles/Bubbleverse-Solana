@@ -1,0 +1,253 @@
+Fix BubbleVerse so the bubbles move freely and do not jam up, and make sure all collection logos appear correctly.
+
+Current issues:
+1. Bubbles are still congregating, clumping, and jamming up instead of moving around freely.
+2. Not all logos are appearing.
+3. Some bubbles get trapped in dense clusters and stop behaving like CryptoBubbles.
+4. Missing logos should fall back gracefully instead of disappearing.
+
+Do not redesign the app.
+Only fix:
+- bubble motion physics
+- anti-clumping / anti-jamming
+- viewport distribution
+- logo/image loading
+- fallback rendering
+
+====================================================
+PART 1 — FIX BUBBLE PHYSICS / ANTI-CLUMPING
+====================================================
+
+Target behaviour:
+The bubble field should feel alive and constantly in motion like CryptoBubbles.
+Bubbles should:
+- keep moving
+- collide
+- separate
+- bounce
+- spread across the canvas
+- not cluster into one dense central blob
+- not stick together
+- not freeze or settle
+
+Main issue:
+The current physics is allowing too much local clustering and not enough separation / roaming.
+
+Fixes to implement:
+
+1. Persistent motion
+Every bubble must always have some motion.
+Add:
+- ambient drift force each frame
+- slight random wandering force
+- minimum velocity floor
+
+If a bubble’s speed drops below minSpeed, re-energize it:
+- normalize current velocity and set to minSpeed
+- or apply a small random nudge
+
+2. Stronger anti-clumping repulsion
+Add a soft repulsion force between nearby bubbles, not just when they overlap.
+
+Rules:
+- If distance < (radiusA + radiusB + buffer), apply repulsion
+- Buffer should be slightly larger than direct collision distance
+- This helps stop bubbles from forming dense packs
+
+This should be a soft field-based repulsion, not only hard collision resolution.
+
+3. Better overlap resolution
+When two bubbles overlap:
+- immediately separate them along the collision normal
+- push both apart proportionally to mass
+- then apply bounce impulse
+- do not allow them to remain partially overlapped
+
+4. Add center-avoidance / density spreading
+Right now too many bubbles are gathering in a single region.
+Add a spatial spreading force so the field fills the whole canvas.
+
+Possible approaches:
+- apply a weak force away from high-density regions
+- or apply slight attraction to underused open space
+- or use a grid-based occupancy map and nudge bubbles toward emptier areas
+
+Simple acceptable version:
+- compute local neighbour count
+- if a bubble has too many nearby neighbours, apply outward push away from the local cluster center
+
+5. Better initial distribution
+On load, do not spawn all bubbles close together.
+Instead:
+- place bubbles across the full container area
+- use random initial positions across full width and height
+- avoid placing large bubbles all in the same center zone
+- run several collision-relaxation passes before animation begins
+
+6. Edge / wall behaviour
+Bubbles must bounce off walls cleanly.
+They should not pile up near the center forever.
+Wall collisions should preserve enough energy to keep movement alive.
+
+7. Limit giant-bubble domination
+Large bubbles should not trap smaller bubbles too easily.
+Adjust mass and collision response so very large bubbles still move, but do not create dead zones.
+
+8. Keep motion smooth
+Use:
+- requestAnimationFrame
+- refs for positions/velocities
+- transforms for rendering
+- no heavy React state per frame
+
+Recommended logic for each animation frame:
+1. apply ambient drift
+2. apply min-speed correction
+3. apply soft repulsion for near neighbours
+4. update positions
+5. handle wall collisions
+6. resolve overlaps + bounce collisions
+7. apply density spreading / anti-clump force
+8. render
+
+9. Optional but helpful:
+Add subtle “global stirring”
+Every few seconds, apply a tiny random impulse to all bubbles so the field never settles into equilibrium.
+
+Acceptance criteria for physics:
+- bubbles move continuously
+- bubbles do not form one giant stuck cluster
+- bubbles spread across the available area
+- bubbles collide and separate cleanly
+- bubbles do not sit motionless
+- bubbles do not jam together for long
+- bubble field feels alive and fluid
+
+====================================================
+PART 2 — FIX MISSING LOGOS
+====================================================
+
+Target behaviour:
+Every collection bubble and every list row should show a correct logo if available.
+If the logo fails, show a clean initials fallback.
+
+Main likely issues:
+- broken URL mapping
+- image field not normalized
+- image load failures
+- no fallback state
+- logos hidden by CSS/z-index/opacity
+- too many external image hosts failing silently
+
+Fixes to implement:
+
+1. Use one normalized image field
+Every collection object must have:
+- image: string | null
+
+Do not let components guess between:
+- image
+- image_url
+- imageUrl
+- logo
+- icon
+- avatar
+
+Normalize upstream into:
+collection.image
+
+2. Use one reusable logo component everywhere
+Create / use:
+CollectionAvatar
+
+Use it in:
+- bubbles
+- sidebar list
+- drawer
+- trending table
+- watchlist
+
+3. CollectionAvatar behaviour
+Props:
+- src
+- name
+- size
+
+Logic:
+- if src exists, try loading image
+- if image loads, show it
+- if image fails, show initials fallback
+- if src is null, show initials fallback immediately
+
+4. Proper image fallback
+Fallback should be:
+- circular
+- clean background
+- initials from collection name
+Examples:
+- BAYC
+- PP
+- AZ
+- CP
+
+Do not show broken image icons.
+Do not render empty circles.
+
+5. Handle external image failures
+Some OpenSea image URLs may fail or be blocked.
+If so:
+- gracefully use initials fallback
+- optionally cache/load through a safe image proxy if needed
+- do not let the UI break
+
+6. Make logos visible inside bubbles
+Some logos may technically load but appear tiny or hidden.
+Ensure:
+- logo container has correct z-index
+- logo sits above bubble glow
+- logo is centered
+- object-fit is correct
+- opacity is full
+- not blurred by parent filters
+
+7. Bubble-specific logo display rules
+- large bubbles: full logo + text
+- medium bubbles: logo + short text
+- small bubbles: at least show logo or fallback initials
+- very tiny bubbles: initials/fallback acceptable if logo unreadable
+
+8. Debugging
+Temporarily log for each rendered collection:
+- name
+- slug
+- image
+- image load success/failure
+
+Do not log API keys.
+
+Acceptance criteria for logos:
+- all visible bubbles show either a real logo or initials fallback
+- no blank logo areas
+- no broken image icons
+- sidebar rows also show the same correct logo/fallback
+- clicked drawer uses the same logo/fallback
+
+====================================================
+PART 3 — QA CHECKLIST
+====================================================
+
+Please verify all of these after fixing:
+
+1. Bubble field fills the page well
+2. Bubbles move continuously
+3. Bubbles do not stay jammed together
+4. Bubbles separate after collision
+5. Bubbles spread across the container
+6. Every visible bubble shows a logo or initials fallback
+7. Sidebar rows show logos or initials fallback
+8. No broken image placeholders appear
+9. Clicking a bubble still opens the drawer
+10. Performance remains smooth with 100+ bubbles
+
+Do not stop at partial fixes.
+Please inspect the actual physics loop and actual avatar/image rendering logic and fix them properly.

@@ -1,0 +1,212 @@
+Update the BubbleVerse mock/demo collection list so it is Ethereum/OpenSea-first only.
+
+Current issue:
+Some mock NFT collections are Solana collections, but this MVP is supposed to be OpenSea/Ethereum-first.
+
+Do not include Solana collections in the default ETH/OpenSea mock dataset.
+
+Remove these from the Ethereum mock list:
+- Mad Lads
+- Claynosaurz
+- Solana Monkey Business
+- SMB
+- Tensorians
+- Ovols
+- Froganas
+- BoDoggos
+- Famous Fox Federation
+- Degenerate Ape Academy
+- y00ts
+- Okay Bears
+- Cets on Creck
+- any other Solana-first collections
+
+For the default Ethereum/OpenSea mock dataset, use only Ethereum/OpenSea collections.
+
+Create at least 100 Ethereum/OpenSea-style collections using this list:
+
+1. Bored Ape Yacht Club
+2. Mutant Ape Yacht Club
+3. Bored Ape Kennel Club
+4. CryptoPunks
+5. Pudgy Penguins
+6. Lil Pudgys
+7. Azuki
+8. Beanz Official
+9. Elementals
+10. Milady Maker
+11. Redacted Remilio Babies
+12. Remilio
+13. Doodles
+14. Dooplicator
+15. Doodles 2
+16. Clone X
+17. RTFKT MNLTH
+18. RTFKT Animus
+19. RTFKT Space Drip
+20. Moonbirds
+21. Moonbirds Oddities
+22. Proof Collective
+23. Meebits
+24. Otherdeed for Otherside
+25. Otherdeed Expanded
+26. HV-MTL
+27. Sewer Pass
+28. 10KTF
+29. 10KTF Combat Crates
+30. 10KTF Gucci Grail
+31. The Captainz
+32. Memeland MVP
+33. Potatoz
+34. You The Real MVP
+35. Cool Cats
+36. Cool Pets
+37. World of Women
+38. World of Women Galaxy
+39. Boss Beauties
+40. Women Rise
+41. Deadfellaz
+42. Deadfrenz
+43. CrypToadz
+44. Nouns
+45. Lil Nouns
+46. Blitmap
+47. Loot
+48. More Loot
+49. Forgotten Runes Wizards Cult
+50. Forgotten Runes Warriors Guild
+51. Forgotten Souls
+52. CyberKongz
+53. CyberKongz VX
+54. CyberKongz Genkai
+55. KaijuKingz
+56. OnChainMonkey
+57. OnChainMonkey Karma
+58. Treeverse
+59. Timeless Characters
+60. Pixelmon
+61. Neo Tokyo Citizens
+62. EtherOrcs
+63. Invisible Friends
+64. 3Landers
+65. Karafuru
+66. Alien Frens
+67. Party Degenerates
+68. Hashmasks
+69. CyberBrokers
+70. Robotos
+71. Gutter Cat Gang
+72. Gutter Dogs
+73. Gutter Rats
+74. Gutter Pigeons
+75. Lazy Lions
+76. HAPE Prime
+77. Akutar
+78. Adidas Originals Into the Metaverse
+79. DigiDaigaku
+80. DigiDaigaku Genesis
+81. Valhalla
+82. Creepz
+83. The Plague
+84. Project PXN
+85. Lives of Asuna
+86. Kitaro World
+87. Nakamigos
+88. Checks - VV Originals
+89. Checks - VV Edition
+90. Opepen Edition
+91. Jack Butcher Checks Elements
+92. Chromie Squiggle
+93. Fidenza
+94. Ringers
+95. Archetype
+96. Meridian
+97. Autoglyphs
+98. Terraforms by Mathcastles
+99. Art Blocks Curated
+100. Art Blocks Playground
+101. mfers
+102. Sartoshi
+103. Tubby Cats
+104. Sappy Seals
+105. Forgotten Runes Ponies
+106. Wolf Game
+107. Wolf Game Farmers
+108. Wolf Game Land
+109. SupDucks
+110. Creature World
+111. VeeFriends
+112. VeeFriends Series 2
+113. Gary Vee Book Games
+114. Goblintown
+115. IlluminatiNFT
+116. The Possessed
+117. Rektguy
+118. Impostors Genesis Aliens
+119. Murakami.Flowers
+120. Murakami Lucky Cat Coin Bank
+121. Flower Girls
+122. The Sevens
+123. The Doge Pound
+124. Rumble Kong League
+125. CyberKongz Babies
+126. Jenkins the Valet
+127. Genesis Box
+128. Ledger Market Pass Genesis Edition
+129. Porsche 911
+130. Mercedes-Benz NXT Icons
+
+Important:
+All default mock collections should use:
+chain: "ethereum"
+floorCurrency: "ETH"
+marketplaces.openSea: "https://opensea.io/collection/{slug}"
+
+Use Ethereum/OpenSea-style slugs.
+
+Example:
+Bored Ape Yacht Club:
+slug: "boredapeyachtclub"
+openSea: "https://opensea.io/collection/boredapeyachtclub"
+
+Pudgy Penguins:
+slug: "pudgypenguins"
+openSea: "https://opensea.io/collection/pudgypenguins"
+
+Azuki:
+slug: "azuki"
+openSea: "https://opensea.io/collection/azuki"
+
+Milady Maker:
+slug: "milady"
+openSea: "https://opensea.io/collection/milady"
+
+CryptoPunks:
+slug: "cryptopunks"
+openSea: "https://opensea.io/collection/cryptopunks"
+
+Data rule:
+If exact OpenSea slug is uncertain, create a reasonable slug from the collection name, but keep it consistent across:
+- id
+- slug
+- marketplaceUrl
+- marketplaces.openSea
+
+Do not mix Ethereum mock data with Solana mock collections.
+
+Later chains can be added separately through:
+- Solana/Magic Eden provider
+- Bitcoin/Ordinals/Magic Eden provider
+- Base/OpenSea provider
+- Polygon/OpenSea provider
+
+But for this MVP:
+Default dataset = Ethereum/OpenSea only.
+
+Acceptance criteria:
+- ETH tab only shows Ethereum/OpenSea collections
+- No Solana collections appear in the ETH mock dataset
+- All mock floor prices are denominated in ETH
+- All primary marketplace links point to OpenSea
+- The bubble universe can still render 100+ bubbles
+- The app still has generic architecture for future chains

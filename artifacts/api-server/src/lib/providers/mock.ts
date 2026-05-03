@@ -1,5 +1,6 @@
 import type { NFTCollection, NFTProvider } from "./types.js";
 
+const cg = (url: string) => url;
 const avatar = (seed: string) =>
   `https://api.dicebear.com/7.x/shapes/svg?seed=${seed}&backgroundColor=0a1e40,071d43&shapeColor=16ff9d,f645de,6193ea,f5a623`;
 
@@ -19,7 +20,9 @@ function m(partial: Omit<NFTCollection, "dataSource" | "bubbleScore">): NFTColle
 export const MOCK_COLLECTIONS: NFTCollection[] = [
   m({
     id: "boredapeyachtclub", name: "Bored Ape Yacht Club", slug: "boredapeyachtclub",
-    chain: "ethereum", image: avatar("boredapeyachtclub"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/20/small/bored-ape-yacht-club.png?1707287177"),
+    banner: null,
     description: "The Bored Ape Yacht Club is a collection of 10,000 unique Bored Ape NFTs.",
     floorPrice: 11.5, floorCurrency: "ETH", floorChange24h: 3.2,
     volume24h: 842, volume7d: 5210, volume30d: 21400, sales24h: 73, listedCount: 432,
@@ -29,7 +32,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "cryptopunks", name: "CryptoPunks", slug: "cryptopunks",
-    chain: "ethereum", image: avatar("cryptopunks"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/270/small/cryptopunks.png?1707287245"),
+    banner: null,
     description: "10,000 unique collectible characters with proof of ownership stored on the Ethereum blockchain.",
     floorPrice: 46.8, floorCurrency: "ETH", floorChange24h: -1.4,
     volume24h: 1240, volume7d: 8900, volume30d: 36000, sales24h: 26, listedCount: 192,
@@ -39,7 +44,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "pudgypenguins", name: "Pudgy Penguins", slug: "pudgypenguins",
-    chain: "ethereum", image: avatar("pudgypenguins"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/38/small/pudgy.jpg?1730778323"),
+    banner: null,
     description: "A collection of 8888 unique Pudgy Penguins NFTs living on the Ethereum blockchain.",
     floorPrice: 14.2, floorCurrency: "ETH", floorChange24h: 5.8,
     volume24h: 1870, volume7d: 11200, volume30d: 43000, sales24h: 131, listedCount: 310,
@@ -49,7 +56,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "azuki", name: "Azuki", slug: "azuki",
-    chain: "ethereum", image: avatar("azuki"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/246/small/azuki-ezgif.com-avif-to-webp-converter.webp?1719456493"),
+    banner: null,
     description: "Azuki starts with a collection of 10,000 avatars that give you membership access to The Garden.",
     floorPrice: 5.4, floorCurrency: "ETH", floorChange24h: -2.1,
     volume24h: 620, volume7d: 3800, volume30d: 15200, sales24h: 114, listedCount: 520,
@@ -59,7 +68,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "miladymaker", name: "Milady Maker", slug: "miladymaker",
-    chain: "ethereum", image: avatar("miladymaker"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/317/small/milady.webp?1719455785"),
+    banner: null,
     description: "Radically self-expressive aesthetic. 10,000 on-chain generated Milady NFTs.",
     floorPrice: 3.8, floorCurrency: "ETH", floorChange24h: 8.9,
     volume24h: 980, volume7d: 5600, volume30d: 22000, sales24h: 257, listedCount: 680,
@@ -69,7 +80,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "doodles-official", name: "Doodles", slug: "doodles-official",
-    chain: "ethereum", image: avatar("doodles-official"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/242/small/3R7s-ZV0_400x400.jpg?1707287234"),
+    banner: null,
     description: "A community-driven collectibles project featuring art by Burnt Toast.",
     floorPrice: 1.6, floorCurrency: "ETH", floorChange24h: -0.6,
     volume24h: 190, volume7d: 1140, volume30d: 4600, sales24h: 118, listedCount: 740,
@@ -79,7 +92,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "mutant-ape-yacht-club", name: "Mutant Ape Yacht Club", slug: "mutant-ape-yacht-club",
-    chain: "ethereum", image: avatar("mutant-ape-yacht-club"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/104/small/mayc.png?1707287200"),
+    banner: null,
     description: "The MUTANT APE YACHT CLUB is a collection of up to 20,000 Mutant Apes.",
     floorPrice: 2.8, floorCurrency: "ETH", floorChange24h: 1.2,
     volume24h: 430, volume7d: 2600, volume30d: 10400, sales24h: 153, listedCount: 890,
@@ -89,7 +104,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "clonex", name: "CloneX", slug: "clonex",
-    chain: "ethereum", image: avatar("clonex"), banner: null,
+    chain: "ethereum",
+    image: avatar("clonex"),
+    banner: null,
     description: "RTFKT CloneX — a next generation avatar collection by RTFKT and Takashi Murakami.",
     floorPrice: 1.2, floorCurrency: "ETH", floorChange24h: -3.8,
     volume24h: 165, volume7d: 990, volume30d: 3960, sales24h: 137, listedCount: 1040,
@@ -99,7 +116,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "proof-moonbirds", name: "Moonbirds", slug: "proof-moonbirds",
-    chain: "ethereum", image: avatar("proof-moonbirds"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/349/small/moobirds.webp?1719455973"),
+    banner: null,
     description: "A collection of 10,000 utility-enabled PFPs with richly diverse rarity-powered traits.",
     floorPrice: 0.9, floorCurrency: "ETH", floorChange24h: -5.2,
     volume24h: 82, volume7d: 490, volume30d: 1960, sales24h: 91, listedCount: 860,
@@ -109,7 +128,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "meebits", name: "Meebits", slug: "meebits",
-    chain: "ethereum", image: avatar("meebits"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/28/small/meebits.png?1707287182"),
+    banner: null,
     description: "Meebits are 20,000 unique 3D voxel characters, created by a custom generative algorithm.",
     floorPrice: 2.1, floorCurrency: "ETH", floorChange24h: 0.3,
     volume24h: 220, volume7d: 1320, volume30d: 5280, sales24h: 104, listedCount: 1180,
@@ -119,7 +140,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "world-of-women-nft", name: "World of Women", slug: "world-of-women-nft",
-    chain: "ethereum", image: avatar("world-of-women-nft"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/49/small/world-of-women.png?1707287188"),
+    banner: null,
     description: "A collection of 10,000 NFTs celebrating women in Web3.",
     floorPrice: 0.7, floorCurrency: "ETH", floorChange24h: 2.8,
     volume24h: 68, volume7d: 410, volume30d: 1640, sales24h: 97, listedCount: 920,
@@ -129,7 +152,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "art-blocks", name: "Art Blocks", slug: "art-blocks",
-    chain: "ethereum", image: avatar("art-blocks"), banner: null,
+    chain: "ethereum",
+    image: avatar("art-blocks"),
+    banner: null,
     description: "Art Blocks is a platform focused on genuinely programmable on demand generative content.",
     floorPrice: 0.15, floorCurrency: "ETH", floorChange24h: -1.0,
     volume24h: 45, volume7d: 270, volume30d: 1080, sales24h: 300, listedCount: 2100,
@@ -139,7 +164,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "otherdeed", name: "Otherdeed for Otherside", slug: "otherdeed",
-    chain: "ethereum", image: avatar("otherdeed"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/366/small/otherdeed-for-otherside.jpg?1707287287"),
+    banner: null,
     description: "Otherdeed is the key to claiming land in Otherside.",
     floorPrice: 0.6, floorCurrency: "ETH", floorChange24h: 4.1,
     volume24h: 320, volume7d: 1920, volume30d: 7680, sales24h: 533, listedCount: 4200,
@@ -149,7 +176,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "lil-pudgys", name: "Lil Pudgys", slug: "lil-pudgys",
-    chain: "ethereum", image: avatar("lil-pudgys"), banner: null,
+    chain: "ethereum",
+    image: avatar("lil-pudgys"),
+    banner: null,
     description: "Lil Pudgys are 22,222 cute little NFTs inspired by Pudgy Penguins.",
     floorPrice: 0.8, floorCurrency: "ETH", floorChange24h: 7.4,
     volume24h: 760, volume7d: 4560, volume30d: 18240, sales24h: 950, listedCount: 1680,
@@ -159,7 +188,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "nakamigos", name: "Nakamigos", slug: "nakamigos",
-    chain: "ethereum", image: avatar("nakamigos"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/3134/small/nakamigos.png?1707289851"),
+    banner: null,
     description: "20,000 pixel characters built on-chain using HiPo (High Potency Pixel Art).",
     floorPrice: 0.18, floorCurrency: "ETH", floorChange24h: -4.3,
     volume24h: 38, volume7d: 228, volume30d: 912, sales24h: 211, listedCount: 1800,
@@ -169,7 +200,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "checks-vv-originals", name: "Checks - VV Originals", slug: "checks-vv-originals",
-    chain: "ethereum", image: avatar("checks-vv-originals"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/3524/small/checks-vv-originals.png?1707290068"),
+    banner: null,
     description: "Checks are a fully on-chain artwork exploring the value of attention.",
     floorPrice: 0.35, floorCurrency: "ETH", floorChange24h: 6.3,
     volume24h: 120, volume7d: 720, volume30d: 2880, sales24h: 342, listedCount: 2100,
@@ -179,7 +212,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "the-captainz", name: "The Captainz", slug: "the-captainz",
-    chain: "ethereum", image: avatar("the-captainz"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/2510/small/the-captainz.png?1707288394"),
+    banner: null,
     description: "The Captainz is a PFP collection by Memeland.",
     floorPrice: 1.1, floorCurrency: "ETH", floorChange24h: 2.6,
     volume24h: 250, volume7d: 1500, volume30d: 6000, sales24h: 227, listedCount: 820,
@@ -189,7 +224,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "beanz-official", name: "Beanz Official", slug: "beanz-official",
-    chain: "ethereum", image: avatar("beanz-official"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/292/small/beanz-official.jpg?1707287256"),
+    banner: null,
     description: "Beanz are the companions to Azuki.",
     floorPrice: 0.55, floorCurrency: "ETH", floorChange24h: -1.9,
     volume24h: 145, volume7d: 870, volume30d: 3480, sales24h: 263, listedCount: 2800,
@@ -199,7 +236,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "cool-cats-nft", name: "Cool Cats", slug: "cool-cats-nft",
-    chain: "ethereum", image: avatar("cool-cats-nft"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/48/small/coolcats.png?1707287187"),
+    banner: null,
     description: "Cool Cats is a collection of 9,999 randomly generated and stylistically curated NFTs.",
     floorPrice: 0.45, floorCurrency: "ETH", floorChange24h: -0.2,
     volume24h: 58, volume7d: 348, volume30d: 1392, sales24h: 128, listedCount: 1100,
@@ -209,7 +248,9 @@ export const MOCK_COLLECTIONS: NFTCollection[] = [
   }),
   m({
     id: "degods", name: "DeGods", slug: "degods",
-    chain: "ethereum", image: avatar("degods"), banner: null,
+    chain: "ethereum",
+    image: cg("https://coin-images.coingecko.com/nft_contracts/images/3145/small/degods.jpg?1727054998"),
+    banner: null,
     description: "A collection of 10,000 DeGods — an exclusive group of degenerates, punks, and misfits.",
     floorPrice: 0.4, floorCurrency: "ETH", floorChange24h: 11.1,
     volume24h: 480, volume7d: 2880, volume30d: 11520, sales24h: 1200, listedCount: 2600,

@@ -5,19 +5,19 @@ import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck } from 'lucide-react';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
-const MIN_SPEED       = 0.28;   // px/frame floor — bubbles never stop
-const MAX_SPEED       = 7.0;    // px/frame cap — no explosions
-const DAMPING         = 0.9945; // per-frame velocity retain (much lighter than before)
-const HOVER_DAMPING   = 0.90;   // stronger slow-down while hovering
-const WALL_BOUNCE     = 0.78;   // restitution off walls
-const ELASTICITY      = 0.82;   // collision restitution (0=inelastic, 1=elastic)
-const DRIFT_RANDOM    = 0.044;  // random noise magnitude per axis per frame
-const DRIFT_SINE      = 0.020;  // sine-wave drift amplitude per frame
-const CENTER_PULL     = 0.000072; // weak gravity toward centre
+const MIN_SPEED       = 0.10;   // px/frame floor — bubbles never stop
+const MAX_SPEED       = 2.8;    // px/frame cap — calm drift
+const DAMPING         = 0.991;  // per-frame velocity retain
+const HOVER_DAMPING   = 0.88;   // stronger slow-down while hovering
+const WALL_BOUNCE     = 0.50;   // soft wall restitution for calmer bounce
+const ELASTICITY      = 0.60;   // softer collisions
+const DRIFT_RANDOM    = 0.016;  // random noise magnitude per axis per frame
+const DRIFT_SINE      = 0.009;  // sine-wave drift amplitude per frame
+const CENTER_PULL     = 0.000065; // weak gravity toward centre
 const ANTI_CLUMP_BUFF = 8;      // px separation buffer beyond contact
-const ANTI_CLUMP_K    = 0.055;  // repulsion spring constant
-const INJECT_MS       = 7_000;  // ms between global energy injections
-const INJECT_STR      = 0.55;   // strength of energy injection kick
+const ANTI_CLUMP_K    = 0.022;  // repulsion spring constant
+const INJECT_MS       = 9_000;  // ms between global energy injections
+const INJECT_STR      = 0.20;   // strength of energy injection kick
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface BubbleUniverseProps { collections: NFTCollection[]; }
@@ -239,8 +239,8 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
         const prev   = prevMap.get(c.id);
         const margin = r + 4;
-        // Spawn with a meaningful initial velocity so nothing starts stationary
-        const spawnSpd  = MIN_SPEED * 3 + Math.random() * 1.2;
+        // Spawn with a gentle initial velocity
+        const spawnSpd  = MIN_SPEED * 2.5 + Math.random() * 0.3;
         const spawnAngle = Math.random() * Math.PI * 2;
 
         return {

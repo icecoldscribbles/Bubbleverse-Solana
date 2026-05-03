@@ -1,0 +1,271 @@
+Fix BubbleVerse live OpenSea data integration.
+
+Current problems:
+1. Bubble images/logos do not match the correct collection labels.
+2. Floor prices and stats are incorrect.
+3. Some bubbles appear to be using mock data or wrong mapped data.
+4. Collection image/logo data is not correlating properly with the collection slug/name.
+5. The UI should not show fake or mismatched live data.
+
+Do not redesign the app.
+Only fix the data pipeline, image mapping, OpenSea API integration, and collection normalization.
+
+Critical requirement:
+Each bubble/list row/drawer must use one single normalized NFTCollection object.
+The image, name, slug, floor price, volume, and OpenSea URL must all come from the same collection object.
+Do not merge image data from one array with stats from another array by index.
+Never match collections by array position.
+Always match by slug or id.
+
+Root bug to check:
+The app may be doing something like:
+- collectionNames[index]
+- images[index]
+- stats[index]
+
+This is wrong.
+
+Fix it so every collection is keyed by:
+- slug first
+- id second
+- contract address if available
+
+Correct data flow:
+1. Fetch OpenSea collection metadata.
+2. For each collection, get its slug.
+3. Fetch collection stats using that exact slug.
+4. Merge metadata + stats by slug.
+5. Normalize into one NFTCollection object.
+6. Render bubbles, sidebar, drawer, and table from that same normalized object.
+
+OpenSea API usage:
+Use server-side API routes only.
+Do not call OpenSea directly from the browser.
+
+Use:
+GET https://api.opensea.io/api/v2/collections
+for collection metadata/list.
+
+Use:
+GET https://api.opensea.io/api/v2/collections/{slug}/stats
+for stats such as floor price, volume, and trading metrics.
+
+Environment variable:
+OPENSEA_API_KEY
+
+Headers:
+Include the OpenSea API key server-side only.
+
+API routes:
+Create or fix:
+- /api/collections/trending
+- /api/collections/search
+- /api/collections/[slug]
+- /api/collections/[slug]/stats
+- /api/status/data-source
+
+Provider files:
+Create or fix:
+- /lib/providers/opensea.ts
+- /lib/providers/mock.ts
+- /lib/providers/index.ts
+- /lib/utils/normalizeCollection.ts
+- /lib/types/nft.ts
+
+Normalized NFTCollection type:
+Make sure the final object looks like this:
+
+{
+  id: string;
+  name: string;
+  slug: string;
+  chain: string;
+  image: string | null;
+  banner: string | null;
+  description: string | null;
+  floorPrice: number | null;
+  floorCurrency: string | null;
+  floorChange24h: number | null;
+  volume24h: number | null;
+  volume7d: number | null;
+  volume30d: number | null;
+  sales24h: number | null;
+  listedCount: number | null;
+  totalSupply: number | null;
+  holders: number | null;
+  marketCapEstimate: number | null;
+  verified: boolean;
+  marketplaceUrl: string | null;
+  marketplaces: {
+    openSea: string | null;
+  };
+  bubbleScore: number | null;
+  dataSource: "opensea" | "mock";
+}
+
+Important image mapping:
+Normalize image fields carefully.
+
+Check OpenSea collection metadata for fields like:
+- image_url
+- imageUrl
+- image
+- logo
+- banner_image_url
+- bannerImageUrl
+
+Map them into:
+- collection.image
+- collection.banner
+
+Do not use initials fallback unless:
+- image is null
+- image is empty
+- image fails to load
+
+Image rendering:
+Use one reusable component everywhere:
+CollectionAvatar
+
+Use CollectionAvatar in:
+- bubbles
+- sidebar list
+- collection drawer
+- trending table
+- watchlist
+
+CollectionAvatar rules:
+- Receive src and name from the same collection object.
+- If src loads, show image.
+- If src fails, show initials.
+- Do not use random icons.
+- Do not use generated placeholder logos unless image fails.
+- Do not mix image from another collection.
+
+Stats mapping:
+Do not invent floor prices or volumes for live data.
+
+If OpenSea stats returns data:
+Map the real fields into:
+- floorPrice
+- floorCurrency
+- volume24h
+- volume7d
+- volume30d
+- sales24h
+
+If a stat is missing:
+Set it to null.
+Show “N/A” in the UI.
+Do not keep old mock values.
+
+Important:
+When live OpenSea mode is active, the app must not mix mock floor prices with live collection metadata.
+
+Data source modes:
+There should be only two clean modes:
+
+Mode 1: OpenSea live
+- All visible collection data comes from OpenSea.
+- If a field is missing, show N/A.
+- Badge says “OpenSea live”.
+
+Mode 2: Demo data
+- All visible collection data comes from mock data.
+- Badge says “Demo data”.
+
+Do not mix live metadata with mock floor prices unless clearly labelled as “Mixed demo”.
+Prefer not to mix at all.
+
+Fix /api/collections/trending:
+This endpoint should:
+1. Try OpenSea live data if OPENSEA_API_KEY exists.
+2. Fetch collections.
+3. For each collection slug, fetch stats.
+4. Merge metadata and stats by slug.
+5. Normalize all collections.
+6. Return an array of NFTCollection objects.
+7. If OpenSea fails completely, return mock data and source = mock.
+8. If one collection’s stats fail, keep that collection but set missing stats to null.
+
+Performance/rate-limit:
+Do not fetch stats for thousands of collections.
+Limit to 20–50 collections for now.
+Use Promise.allSettled so one failed stats request does not crash everything.
+Cache the result for a short period, e.g. 60 seconds.
+Add server-side console logs showing:
+- number of collections fetched
+- number of stats fetched
+- number of failed stats requests
+- data source used
+
+Important debugging:
+Add temporary server-side debug logs:
+- collection slug
+- collection name
+- image URL
+- floor price
+- volume24h
+- data source
+
+Do not log API keys.
+
+UI fixes:
+Every displayed stat must come from the normalized collection object.
+
+Bubble:
+- collection.image
+- collection.name
+- collection.floorChange24h
+- collection.floorPrice
+- collection.volume24h
+
+Sidebar row:
+- collection.image
+- collection.name
+- collection.floorPrice
+- collection.floorChange24h
+
+Drawer:
+- collection.image
+- collection.banner
+- collection.name
+- collection.floorPrice
+- collection.volume24h
+- collection.volume7d
+- collection.sales24h
+- collection.marketplaces.openSea
+
+Trending table:
+- same normalized object
+
+Sorting:
+Sort using the normalized data only.
+If value is null, sort it last.
+Do not use mock values as fallback during live mode.
+
+Search:
+Search by normalized collection.name and collection.slug.
+
+OpenSea URL:
+For every OpenSea collection, construct:
+https://opensea.io/collection/{slug}
+
+Set:
+marketplaceUrl = that URL
+marketplaces.openSea = that URL
+
+Acceptance criteria:
+1. Bored Ape Yacht Club bubble uses Bored Ape image and Bored Ape stats.
+2. Azuki bubble uses Azuki image and Azuki stats.
+3. Pudgy Penguins bubble uses Pudgy image and Pudgy stats.
+4. Sidebar logos match the same collections shown in bubbles.
+5. Drawer data matches the clicked bubble.
+6. No collection image is matched by array index.
+7. No live page shows fake mock floor prices.
+8. If stats are unavailable, UI shows N/A.
+9. App works with OPENSEA_API_KEY.
+10. App still works without OPENSEA_API_KEY using demo data only.
+11. Data badge clearly says “OpenSea live” or “Demo data”.
+12. No API key is exposed in frontend.
+13. No 502 error if OpenSea API fails.

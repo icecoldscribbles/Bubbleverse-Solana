@@ -64,8 +64,8 @@ router.get("/collections/:slug", async (req, res) => {
 });
 
 router.get("/status/data-source", (_req, res) => {
-  const apiKeyPresent = !!process.env.OPENSEA_API_KEY;
-  const source = apiKeyPresent ? "opensea" : "mock";
+  const { source } = createProvider();
+  const apiKeyPresent = !!(process.env.OPENSEA_API_KEY || process.env.RESERVOIR_API_KEY);
   res.json({ source, apiKeyPresent });
 });
 

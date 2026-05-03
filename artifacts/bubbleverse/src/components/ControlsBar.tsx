@@ -16,7 +16,7 @@ const PILL = (active: boolean) =>
       : "bg-transparent border-transparent text-white/50 hover:text-white/80"
   }`;
 
-export function ControlsBar({ source }: { source: "opensea" | "mock" | null }) {
+export function ControlsBar({ source }: { source: "opensea" | "reservoir" | "coingecko" | "mock" | null }) {
   const {
     timeframe, setTimeframe,
     sortBy, setSortBy,

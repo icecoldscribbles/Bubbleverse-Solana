@@ -22,22 +22,6 @@ const COLS: ColDef[] = [
   { key: 'floorChange24h',  label: 'Change',      align: 'right' },
 ];
 
-function seededRand(seed: number) {
-  let s = seed;
-  return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
-}
-function slugSeed(slug: string) {
-  let h = 5381;
-  for (let i = 0; i < slug.length; i++) h = ((h << 5) + h) ^ slug.charCodeAt(i);
-  return Math.abs(h);
-}
-function topOffer(floor: number | null, slug: string) {
-  if (!floor) return null;
-  const rng = seededRand(slugSeed(slug));
-  const pct = 0.84 + rng() * 0.1;
-  return Math.round(floor * pct * 1000) / 1000;
-}
-
 interface Props {
   collections: NFTCollection[];
   isLoading: boolean;
@@ -58,7 +42,7 @@ export function CollectionTable({ collections, isLoading }: Props) {
     return [...collections].sort((a, b) => {
       let av: number, bv: number;
       if (sortCol === 'marketCap') { av = a.marketCapEstimate ?? 0; bv = b.marketCapEstimate ?? 0; }
-      else if (sortCol === 'topOffer') { av = topOffer(a.floorPrice, a.slug) ?? 0; bv = topOffer(b.floorPrice, b.slug) ?? 0; }
+      else if (sortCol === 'topOffer') { av = a.topOffer ?? 0; bv = b.topOffer ?? 0; }
       else { av = (a as Record<string, unknown>)[sortCol] as number ?? 0; bv = (b as Record<string, unknown>)[sortCol] as number ?? 0; }
       return sortDir === 'desc' ? bv - av : av - bv;
     });
@@ -163,7 +147,7 @@ export function CollectionTable({ collections, isLoading }: Props) {
                           {col.marketCapEstimate ? formatVolume(col.marketCapEstimate, col.floorCurrency) : '—'}
                         </td>
                         <td className="px-3 py-2 text-right text-white/60 tabular-nums">
-                          {(() => { const to = topOffer(col.floorPrice, col.slug); return to ? formatFloor(to, col.floorCurrency) : '—'; })()}
+                          {col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}
                         </td>
                         <td className="px-3 py-2 text-right text-white/70 tabular-nums">
                           {formatVolume(col.volume24h, col.floorCurrency)}

@@ -10,6 +10,20 @@ import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection } from "@/lib/types";
 
+type DataSource = "opensea" | "reservoir" | "coingecko" | "mock";
+
+async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: DataSource }> {
+  try {
+    const res = await fetch(`/api/collections/trending?limit=${limit}`);
+    if (res.ok) {
+      return res.json() as Promise<{ collections: NFTCollection[]; source: DataSource }>;
+    }
+  } catch {
+    // fall through
+  }
+  return { collections: [], source: "mock" };
+}
+
 export default function AppPage() {
   const {
     sortBy, timeframe, viewMode,
@@ -19,12 +33,9 @@ export default function AppPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ["collections", "trending", sortBy, timeframe],
-    queryFn: async () => {
-      const res = await fetch(`/api/collections/trending?limit=150&sortBy=${sortBy}`);
-      if (!res.ok) return { collections: [], source: null };
-      return res.json() as Promise<{ collections: NFTCollection[]; source: "opensea" | "mock" }>;
-    },
-    refetchInterval: 30_000,
+    queryFn: () => fetchCollections(150),
+    refetchInterval: 5 * 60_000,
+    staleTime: 4 * 60_000,
   });
 
   const filtered = (data?.collections ?? []).filter((c) => {
@@ -75,7 +86,7 @@ export default function AppPage() {
               <CollectionTable collections={filtered} isLoading={isLoading} />
             </>
           ) : (
-            /* List-only mode: table fills remaining space */
+            /* List-only mode */
             <div className="flex-1 overflow-hidden flex flex-col">
               <CollectionTable collections={filtered} isLoading={isLoading} />
             </div>

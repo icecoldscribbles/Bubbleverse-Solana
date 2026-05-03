@@ -33,13 +33,6 @@ function slugSeed(slug: string) {
   return Math.abs(h);
 }
 
-function topOffer(floor: number | null, slug: string) {
-  if (!floor) return null;
-  const seed = slugSeed(slug);
-  const pct = 0.84 + (seed % 100) / 1000;
-  return Math.round(floor * pct * 1000) / 1000;
-}
-
 const StatBox = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex flex-col items-center justify-center bg-[#0a1c3e] rounded-lg p-3 gap-1 border border-white/[0.06]">
     <div className="text-[10px] text-white/40 uppercase tracking-widest font-medium text-center">{label}</div>
@@ -68,7 +61,7 @@ export function CollectionDrawer() {
   const ChangeIcon = changeIsNull ? Minus : changeVal > 0 ? TrendingUp : changeVal < 0 ? TrendingDown : Minus;
   const isPositive = changeVal >= 0;
   const openSeaUrl = collection.marketplaces?.openSea ?? collection.marketplaceUrl ?? `https://opensea.io/collection/${collection.slug}`;
-  const offer = topOffer(collection.floorPrice, collection.slug);
+  const offer = collection.topOffer ?? null;
   const chartColor = isPositive ? '#16ff9d' : '#f645de';
 
   return (

@@ -23,5 +23,6 @@ export interface NFTCollection {
   marketplaceUrl: string | null;
   marketplaces: { openSea: string | null; magicEden?: string | null; };
   bubbleScore: number | null;
-  dataSource: "opensea" | "mock";
+  topOffer?: number | null;
+  dataSource: "opensea" | "reservoir" | "coingecko" | "mock";
 }

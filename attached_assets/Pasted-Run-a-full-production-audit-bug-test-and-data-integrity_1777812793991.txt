@@ -1,0 +1,156 @@
+Run a full production audit, bug test, and data integrity review of the BubbleVerse app.
+
+The main issue: NFT collection bubbles are showing incorrect data compared to OpenSea. Example: Pudgy Penguins bubble shows 14.2 ETH, but OpenSea floor price is around 5.5 ETH. This means the app may be pulling the wrong API field, using stale cached data, using the wrong collection slug/contract, confusing floor price with average sale price/volume/market cap, or not refreshing API data correctly.
+
+Please audit and fix the following:
+
+1. API DATA MAPPING AUDIT
+- Find every API call used for NFT collection data.
+- Confirm which provider is being used: OpenSea, Reservoir, SimpleHash, Alchemy, Moralis, NFTGo, or custom source.
+- For each collection, verify the app is using the correct collection slug, contract address, and chain.
+- Check that Pudgy Penguins is mapped to the correct Ethereum collection and not a derivative/fake/old slug.
+- Confirm that the displayed “ETH” number on the bubble is actually the floor price.
+- Make sure the app is NOT accidentally using:
+  - total volume
+  - 24h volume
+  - average sale price
+  - market cap
+  - top bid
+  - best offer
+  - previous cached floor
+  - listing price from one NFT
+  - stale database value
+
+2. FIX FLOOR PRICE LOGIC
+- The main floor price displayed on each bubble should match the latest verified marketplace/API floor price.
+- If multiple APIs are used, create a clear priority order:
+  1. Reservoir/OpenSea floor price
+  2. OpenSea collection stats
+  3. fallback provider
+  4. cached value only if live API fails
+- If cached data is used, clearly store `lastUpdated`.
+- Never show cached floor price as live data unless it is recent.
+- Add a “last updated” field internally for debugging.
+
+3. TIMEFRAME / REFRESH AUDIT
+- Check whether the API needs a timeframe parameter for % change, volume, or floor movement.
+- Floor price should be current/latest, not based on a 24h/7d average unless clearly labelled.
+- % change should use the correct timeframe, for example:
+  - 1h change
+  - 24h change
+  - 7d change
+- Make sure the selected timeframe is passed correctly into API calls.
+- Do not mix 24h % change with 7d floor data.
+- Add a default timeframe setting, preferably 24h, and make it consistent across all bubbles.
+
+4. BUBBLE SIZE LOGIC
+- Bubble size must correlate directly to the selected performance metric.
+- If sorting by positive % gain, the highest positive % change should be the largest bubble.
+- If sorting by floor price, the highest floor should be largest.
+- If sorting by volume, highest volume should be largest.
+- Add a clear normalization function so bubble sizes scale smoothly without one bubble becoming ridiculously large.
+- Make sure negative movers are sized correctly if using absolute movement.
+- Add debug logs showing:
+  collection name
+  floor price
+  % change
+  selected metric
+  calculated bubble radius
+
+5. LOGO / IMAGE AUDIT
+- Check why some logos are missing.
+- Confirm the image URL field is correct.
+- Add fallback logic:
+  - collection image
+  - banner image cropped
+  - marketplace image
+  - initials placeholder
+- Prevent broken image icons.
+- Cache images properly but do not cache failed image responses forever.
+
+6. COLLECTION LIST AUDIT
+- Ensure the app is only pulling Ethereum NFT collections from OpenSea/ETH if that is the current scope.
+- Remove Solana collections unless explicitly supported.
+- Confirm every collection has:
+  - name
+  - slug
+  - chain
+  - contract address
+  - image
+  - floor price
+  - volume
+  - % change
+  - marketplace URL
+- Add a validation check that rejects collections with missing or suspicious fields.
+
+7. MARKETPLACE LINK AUDIT
+- When a user clicks a bubble, it should open the correct OpenSea collection page.
+- The collection shown on BubbleVerse must match the linked OpenSea collection.
+- Add test cases for Pudgy Penguins, Azuki, BAYC, MAYC, Doodles, Milady, Moonbirds, and other Ethereum collections.
+
+8. VISUAL / MOTION BUGS
+- Fix bubbles jamming, sticking, freezing, or congregating.
+- Bubbles should continuously move around the screen like CryptoBubbles.
+- Collisions should bounce, not stick.
+- Add slight random velocity changes over time so the layout stays alive.
+- Prevent bubbles from getting trapped on edges or overlapping permanently.
+- Make sure the screen stays visually full with bubbles and only a small amount of negative space.
+- Automatically calculate how many bubbles are needed to fill the viewport based on screen size.
+
+9. RESPONSIVE QA
+- Test the layout on:
+  - desktop
+  - laptop
+  - tablet
+  - mobile
+- Make sure bubbles scale correctly on all screens.
+- Make sure labels remain readable.
+- Prevent bubbles from overflowing or clipping badly.
+
+10. ERROR HANDLING
+- Add proper API error handling.
+- If an API request fails, show fallback data only if it is recent.
+- Log the failed API source and reason.
+- Add loading states.
+- Add empty states.
+- Add rate-limit handling.
+- Add retry with backoff for failed API calls.
+
+11. TESTING
+- Add unit tests for:
+  - floor price extraction
+  - percentage change extraction
+  - bubble size calculation
+  - collection URL generation
+  - image fallback logic
+  - timeframe filtering
+- Add integration tests for live/fake API responses.
+- Add a mocked response test where Pudgy Penguins floor price is 5.533 ETH and confirm the bubble shows 5.533 ETH, not another field.
+
+12. DEBUG PANEL
+- Add a hidden developer/debug mode that can be toggled with a keyboard shortcut or query param like `?debug=true`.
+- In debug mode, each bubble should expose:
+  - collection name
+  - slug
+  - contract address
+  - API source
+  - floor price
+  - volume
+  - % change
+  - image URL
+  - last updated
+  - raw API field used
+  - bubble radius
+
+13. FINAL OUTPUT
+After completing the audit:
+- List all bugs found.
+- List all files changed.
+- Explain exactly why Pudgy Penguins was showing 14.2 ETH instead of the correct floor.
+- Confirm which API field is now used for floor price.
+- Confirm the refresh interval.
+- Confirm fallback/cache behavior.
+- Confirm bubble sizing logic.
+- Confirm that collection links match the correct OpenSea pages.
+
+Do not redesign the whole app. Keep the current visual style, but fix data correctness, movement, sizing, API mapping, image loading, responsiveness, and general polish.

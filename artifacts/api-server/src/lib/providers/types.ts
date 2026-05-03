@@ -37,7 +37,8 @@ export interface NFTCollection {
     blur?: string | null;
   };
   bubbleScore: number | null;
-  dataSource: "opensea" | "mock";
+  topOffer?: number | null;
+  dataSource: "opensea" | "reservoir" | "coingecko" | "mock";
 }
 
 export interface NFTProvider {

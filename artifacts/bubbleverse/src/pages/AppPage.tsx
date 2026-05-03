@@ -2,8 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Navbar } from "@/components/Navbar";
 import { ControlsBar } from "@/components/ControlsBar";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
-import { CollectionList } from "@/components/CollectionList";
 import { CollectionDrawer } from "@/components/CollectionDrawer";
+import { CollectionTable } from "@/components/CollectionTable";
+import { AppFooter } from "@/components/AppFooter";
+import { SettingsPanel } from "@/components/SettingsPanel";
+import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection } from "@/lib/types";
 
@@ -11,6 +14,7 @@ export default function AppPage() {
   const {
     sortBy, timeframe, viewMode,
     searchQuery, verifiedOnly, watchlistOnly, watchlist,
+    hideZeroMovements,
   } = useStore();
 
   const { data, isLoading } = useQuery({
@@ -28,6 +32,7 @@ export default function AppPage() {
         !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
     if (verifiedOnly && !c.verified) return false;
     if (watchlistOnly && !watchlist.includes(c.slug)) return false;
+    if (hideZeroMovements && c.floorChange24h === 0) return false;
     return true;
   });
 
@@ -38,50 +43,52 @@ export default function AppPage() {
       <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
         <ControlsBar source={data?.source ?? null} />
 
-        <div className="flex-1 flex relative overflow-hidden">
-          {/* Sidebar list — always visible on desktop in bubble mode */}
-          {viewMode === "bubbles" && (
-            <CollectionList collections={filtered} isLoading={isLoading} />
+        {/* Body: bubbles + table + footer */}
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {viewMode === "bubbles" ? (
+            <>
+              {/* Full-width bubble canvas */}
+              <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)] min-h-0">
+                {isLoading ? (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex flex-col items-center gap-4">
+                      <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
+                      <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
+                        Loading Universe
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <BubbleUniverse collections={filtered} />
+                )}
+                {!isLoading && filtered.length === 0 && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="text-center">
+                      <div className="text-4xl mb-3">🔭</div>
+                      <div className="text-white/50 text-sm">No collections match your filters.</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Bottom data table */}
+              <CollectionTable collections={filtered} isLoading={isLoading} />
+            </>
+          ) : (
+            /* List-only mode: table fills remaining space */
+            <div className="flex-1 overflow-hidden flex flex-col">
+              <CollectionTable collections={filtered} isLoading={isLoading} />
+            </div>
           )}
 
-          {/* Main area */}
-          <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)]">
-            {isLoading ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
-                  <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
-                    Loading Universe
-                  </div>
-                </div>
-              </div>
-            ) : viewMode === "bubbles" ? (
-              <BubbleUniverse collections={filtered} />
-            ) : (
-              /* Full-width list view */
-              <div className="h-full overflow-y-auto">
-                <CollectionList
-                  collections={filtered}
-                  isLoading={isLoading}
-                  fullWidth
-                />
-              </div>
-            )}
-
-            {/* Empty state */}
-            {!isLoading && filtered.length === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                <div className="text-center">
-                  <div className="text-4xl mb-3">🔭</div>
-                  <div className="text-white/50 text-sm">No collections match your filters.</div>
-                </div>
-              </div>
-            )}
-          </div>
+          <AppFooter />
         </div>
       </div>
 
+      {/* Overlays */}
       <CollectionDrawer />
+      <SettingsPanel />
+      <MenuPanel />
     </div>
   );
 }

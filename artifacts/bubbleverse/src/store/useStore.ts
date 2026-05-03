@@ -31,6 +31,21 @@ interface StoreState {
 
   watchlistOnly: boolean;
   setWatchlistOnly: (v: boolean) => void;
+
+  settingsOpen: boolean;
+  setSettingsOpen: (v: boolean) => void;
+
+  menuOpen: boolean;
+  setMenuOpen: (v: boolean) => void;
+
+  showAsCurrency: boolean;
+  setShowAsCurrency: (v: boolean) => void;
+
+  hideZeroMovements: boolean;
+  setHideZeroMovements: (v: boolean) => void;
+
+  tableCollapsed: boolean;
+  setTableCollapsed: (v: boolean) => void;
 }
 
 export const useStore = create<StoreState>()(
@@ -66,10 +81,30 @@ export const useStore = create<StoreState>()(
 
       watchlistOnly: false,
       setWatchlistOnly: (watchlistOnly) => set({ watchlistOnly }),
+
+      settingsOpen: false,
+      setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+
+      menuOpen: false,
+      setMenuOpen: (menuOpen) => set({ menuOpen }),
+
+      showAsCurrency: true,
+      setShowAsCurrency: (showAsCurrency) => set({ showAsCurrency }),
+
+      hideZeroMovements: true,
+      setHideZeroMovements: (hideZeroMovements) => set({ hideZeroMovements }),
+
+      tableCollapsed: false,
+      setTableCollapsed: (tableCollapsed) => set({ tableCollapsed }),
     }),
     {
       name: 'bubbleverse-storage',
-      partialize: (state) => ({ watchlist: state.watchlist }),
+      partialize: (state) => ({
+        watchlist: state.watchlist,
+        showAsCurrency: state.showAsCurrency,
+        hideZeroMovements: state.hideZeroMovements,
+        tableCollapsed: state.tableCollapsed,
+      }),
     }
   )
 );

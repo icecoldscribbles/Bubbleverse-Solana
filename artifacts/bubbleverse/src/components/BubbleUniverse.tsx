@@ -237,9 +237,14 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const { w, h } = dimRef.current;
       if (!w || !h) return;
 
-      const rawVals = collections.map(
-        (c) => Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0),
-      );
+      // For percent-change metrics, SIZE = absolute magnitude so both gainers
+      // and losers of equal magnitude appear equally large. The signed value
+      // still drives colour separately (computed per-bubble below).
+      const isPercentMetric = sizeMetric === 'floorChange24h';
+      const rawVals = collections.map((c) => {
+        if (isPercentMetric) return Math.abs(c.floorChange24h ?? 0);
+        return Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0);
+      });
       const maxVal = Math.max(...rawVals, 1);
       const BASE   = Math.min(w, h) * 0.165;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));

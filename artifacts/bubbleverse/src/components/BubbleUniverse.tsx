@@ -20,11 +20,9 @@ interface PhysicsBubble {
   glowColor: string;
   mass: number;
   element: HTMLDivElement | null;
-  // drag state
   dragging: boolean;
   dragOffsetX: number;
   dragOffsetY: number;
-  // hover state
   hovered: boolean;
 }
 
@@ -86,27 +84,23 @@ const BubbleNode = React.memo(function BubbleNode({
         cursor: 'grab',
         willChange: 'transform',
         zIndex: isSelected ? 40 : 10,
-        /* layered background: dark glass core + subtle radial highlight */
         background: `
-          radial-gradient(circle at 38% 32%, rgba(255,255,255,0.10) 0%, transparent 55%),
-          radial-gradient(circle at 65% 70%, ${color} 0%, transparent 60%),
-          rgba(6,18,40,0.72)
+          radial-gradient(circle at 36% 30%, rgba(255,255,255,0.14) 0%, transparent 48%),
+          radial-gradient(circle at 55% 65%, ${color} 0%, transparent 72%),
+          rgba(6,18,40,0.68)
         `,
-        border: isSelected
-          ? `1.5px solid ${glowColor}`
-          : `1px solid ${glowColor}40`,
+        border: `1px solid ${glowColor}50`,
         boxShadow: isSelected
-          ? `0 0 0 3px ${glowColor}30, 0 0 32px ${glowColor}70, inset 0 0 20px ${glowColor}18`
-          : `0 0 16px ${glowColor}50, inset 0 0 12px ${glowColor}10`,
+          ? `0 0 0 3px ${glowColor}40, 0 0 36px ${glowColor}80, inset 0 0 22px ${glowColor}20`
+          : `0 0 20px ${glowColor}60, inset 0 0 14px ${glowColor}12`,
         backdropFilter: 'blur(6px)',
-        transition: 'box-shadow 0.15s ease, border-color 0.15s ease',
       }}
     >
       {/* Inner glow ring */}
       <div
         className="absolute inset-0 rounded-full pointer-events-none"
         style={{
-          background: `radial-gradient(circle at 50% 50%, ${glowColor}08 0%, transparent 70%)`,
+          background: `radial-gradient(circle at 50% 50%, ${glowColor}0a 0%, transparent 70%)`,
         }}
       />
 
@@ -117,7 +111,7 @@ const BubbleNode = React.memo(function BubbleNode({
           name={collection.name}
           size={avatarSize}
           className="shrink-0 shadow-lg"
-          style={{ filter: `drop-shadow(0 0 4px ${glowColor}60)` }}
+          style={{ filter: `drop-shadow(0 0 5px ${glowColor}70)` }}
         />
 
         {showName && (
@@ -143,7 +137,7 @@ const BubbleNode = React.memo(function BubbleNode({
             style={{
               fontSize: Math.max(9, Math.min(13, r / 6.5)),
               color: changeColor,
-              textShadow: `0 0 8px ${changeColor}80`,
+              textShadow: `0 0 8px ${changeColor}90`,
             }}
           >
             {fmtChange(change)}
@@ -152,7 +146,7 @@ const BubbleNode = React.memo(function BubbleNode({
 
         {showFloor && (
           <span
-            className="text-white/50 leading-none mt-0.5"
+            className="text-white/55 leading-none mt-0.5"
             style={{ fontSize: Math.max(8, Math.min(10, r / 9)) }}
           >
             {fmtFloor(collection)}
@@ -174,6 +168,10 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
   const [renderedIds, setRenderedIds] = useState<string[]>([]);
   const { sizeMetric, selectedCollection, setSelectedCollection } = useStore();
+
+  // Keep a ref to selectedCollection so the RAF loop always sees the latest value
+  const selectedCollectionRef = useRef(selectedCollection);
+  useEffect(() => { selectedCollectionRef.current = selectedCollection; }, [selectedCollection]);
 
   // ── Measure container ──────────────────────────────────────────────────────
   const measure = useCallback(() => {
@@ -218,14 +216,15 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         const chg = c.floorChange24h ?? 0;
         const score = c.bubbleScore ?? 0;
 
+        // Vivid colour coding: clearly green for up, pink/red for down
         let glowColor: string;
         let color: string;
-        if (score > 85)       { glowColor = '#f5a623'; color = 'rgba(245,166,35,0.18)'; }
-        else if (chg > 3)     { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.20)'; }
-        else if (chg > 0)     { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.12)'; }
-        else if (chg < -3)    { glowColor = '#f645de'; color = 'rgba(246,69,222,0.20)'; }
-        else if (chg < 0)     { glowColor = '#f645de'; color = 'rgba(246,69,222,0.12)'; }
-        else                  { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.14)'; }
+        if (score > 85)      { glowColor = '#f5a623'; color = 'rgba(245,166,35,0.38)'; }
+        else if (chg > 5)    { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.48)'; }
+        else if (chg > 0)    { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.28)'; }
+        else if (chg < -5)   { glowColor = '#f645de'; color = 'rgba(246,69,222,0.48)'; }
+        else if (chg < 0)    { glowColor = '#f645de'; color = 'rgba(246,69,222,0.28)'; }
+        else                 { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.22)'; }
 
         const prev = prevMap.get(c.id);
         const margin = r + 4;
@@ -266,22 +265,22 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       if (!W || !H) { animRef.current = requestAnimationFrame(tick); return; }
 
       const bs = bubblesRef.current;
+      const selectedId = selectedCollectionRef.current?.id ?? '';
 
       for (let i = 0; i < bs.length; i++) {
         const b = bs[i];
         if (b.dragging) continue;
 
         if (b.hovered) {
-          // slow to a near stop while hovered
           b.vx *= Math.pow(0.88, dt);
           b.vy *= Math.pow(0.88, dt);
         } else {
           // gentle random drift
           b.vx += (Math.random() - 0.5) * 0.035 * dt;
           b.vy += (Math.random() - 0.5) * 0.035 * dt;
-          // centre pull
-          b.vx += (W / 2 - b.x) * 0.00006 * dt;
-          b.vy += (H / 2 - b.y) * 0.00006 * dt;
+          // centre pull — slightly stronger for natural clustering
+          b.vx += (W / 2 - b.x) * 0.00009 * dt;
+          b.vy += (H / 2 - b.y) * 0.00009 * dt;
           // damping
           const d = Math.pow(0.988, dt);
           b.vx *= d;
@@ -291,7 +290,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
 
-        // walls
+        // wall bounce
         if (b.x - b.radius < 0)  { b.x = b.radius;      b.vx = Math.abs(b.vx) * 0.65; }
         if (b.x + b.radius > W)  { b.x = W - b.radius;  b.vx = -Math.abs(b.vx) * 0.65; }
         if (b.y - b.radius < 0)  { b.y = b.radius;      b.vy = Math.abs(b.vy) * 0.65; }
@@ -330,13 +329,26 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         }
       }
 
-      // DOM update
+      // DOM update — transform + dynamic glow
       for (let i = 0; i < bs.length; i++) {
         const b = bs[i];
-        if (b.element) {
-          const scale = b.hovered || b.id === (selectedCollection?.id ?? '') ? 1.08 : 1;
-          b.element.style.transform = `translate3d(${b.x - b.radius}px,${b.y - b.radius}px,0) scale(${scale})`;
-          b.element.style.zIndex = (b.hovered || b.id === selectedCollection?.id) ? '40' : '10';
+        if (!b.element) continue;
+
+        const isSelected = b.id === selectedId;
+        const scale = (b.hovered || isSelected) ? 1.08 : 1;
+        b.element.style.transform = `translate3d(${b.x - b.radius}px,${b.y - b.radius}px,0) scale(${scale})`;
+        b.element.style.zIndex = (b.hovered || isSelected) ? '40' : '10';
+
+        // Hover glow enhancement — stronger outer and inner glow on hover
+        if (b.hovered) {
+          b.element.style.boxShadow = `0 0 0 2px ${b.glowColor}90, 0 0 44px ${b.glowColor}cc, 0 0 80px ${b.glowColor}55, inset 0 0 28px ${b.glowColor}22`;
+          b.element.style.borderColor = b.glowColor;
+        } else if (isSelected) {
+          b.element.style.boxShadow = `0 0 0 3px ${b.glowColor}40, 0 0 36px ${b.glowColor}80, inset 0 0 22px ${b.glowColor}20`;
+          b.element.style.borderColor = b.glowColor;
+        } else {
+          b.element.style.boxShadow = `0 0 20px ${b.glowColor}60, inset 0 0 14px ${b.glowColor}12`;
+          b.element.style.borderColor = `${b.glowColor}50`;
         }
       }
 
@@ -345,7 +357,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
     animRef.current = requestAnimationFrame(tick);
     return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── Pointer events (drag) ──────────────────────────────────────────────────
@@ -388,7 +399,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const b = bubblesRef.current.find((x) => x.id === d.id);
       if (b) {
         b.dragging = false;
-        // throw with the velocity from the last drag move
         b.vx = Math.max(-8, Math.min(8, d.pvx * 0.5));
         b.vy = Math.max(-8, Math.min(8, d.pvy * 0.5));
       }

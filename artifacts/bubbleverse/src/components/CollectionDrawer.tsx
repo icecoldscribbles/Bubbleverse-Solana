@@ -65,7 +65,7 @@ export function CollectionDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 240, mass: 0.8 }}
-            className="fixed top-16 right-0 bottom-0 w-full md:w-[400px] bg-[#06182e] border-l border-white/[0.07] shadow-2xl z-50 overflow-y-auto flex flex-col"
+            className="fixed top-[57px] right-0 bottom-0 w-full md:w-[400px] bg-[#06182e] border-l border-white/[0.07] shadow-2xl z-50 overflow-y-auto flex flex-col"
             style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' }}
             data-testid="collection-drawer"
           >

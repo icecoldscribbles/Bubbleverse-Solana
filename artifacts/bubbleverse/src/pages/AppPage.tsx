@@ -35,7 +35,7 @@ export default function AppPage() {
     <div className="h-[100dvh] flex flex-col bg-[#041128] overflow-hidden">
       <Navbar />
 
-      <div className="flex-1 flex flex-col mt-16 overflow-hidden">
+      <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
         <ControlsBar source={data?.source ?? null} />
 
         <div className="flex-1 flex relative overflow-hidden">

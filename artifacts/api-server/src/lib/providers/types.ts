@@ -1,0 +1,51 @@
+export type NFTChain =
+  | "ethereum"
+  | "base"
+  | "polygon"
+  | "arbitrum"
+  | "optimism"
+  | "avalanche"
+  | "solana"
+  | "bitcoin"
+  | "other";
+
+export interface NFTCollection {
+  id: string;
+  name: string;
+  slug: string;
+  chain: NFTChain;
+  image: string | null;
+  banner?: string | null;
+  description?: string | null;
+  floorPrice?: number | null;
+  floorCurrency?: string | null;
+  floorChange24h?: number | null;
+  volume24h?: number | null;
+  volume7d?: number | null;
+  volume30d?: number | null;
+  sales24h?: number | null;
+  listedCount?: number | null;
+  totalSupply?: number | null;
+  holders?: number | null;
+  marketCapEstimate?: number | null;
+  verified?: boolean;
+  marketplaceUrl?: string | null;
+  marketplaces: {
+    openSea?: string | null;
+    magicEden?: string | null;
+    tensor?: string | null;
+    blur?: string | null;
+  };
+  bubbleScore?: number | null;
+}
+
+export interface NFTProvider {
+  getTrendingCollections(params?: {
+    limit?: number;
+    chain?: NFTChain;
+    timeframe?: "1h" | "6h" | "24h" | "7d" | "30d";
+    sortBy?: string;
+  }): Promise<NFTCollection[]>;
+  searchCollections(query: string): Promise<NFTCollection[]>;
+  getCollection(slug: string): Promise<NFTCollection | null>;
+}

@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Maven+Pro:wght@400;500;600;700;800;900&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
@@ -45,73 +46,78 @@
 }
 
 :root {
-  --background: 230 40% 4%;
+  --background: 218 82% 9%; /* #041128 */
   --foreground: 210 40% 98%;
 
-  --card: 230 40% 6%;
+  --card: 218 82% 15%; /* #071d43 */
   --card-foreground: 210 40% 98%;
-  --card-border: 230 30% 12%;
+  --card-border: 218 82% 20%;
 
-  --popover: 230 40% 5%;
+  --popover: 218 82% 15%;
   --popover-foreground: 210 40% 98%;
-  --popover-border: 230 30% 15%;
+  --popover-border: 218 82% 20%;
 
-  --primary: 280 80% 60%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 155 100% 55%; /* #16ff9d */
+  --primary-foreground: 0 0% 10%;
 
-  --secondary: 230 30% 15%;
+  --secondary: 218 82% 20%;
   --secondary-foreground: 210 40% 98%;
 
-  --muted: 230 30% 12%;
+  --muted: 218 82% 20%;
   --muted-foreground: 215 20% 65%;
 
-  --accent: 280 80% 60%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 312 92% 62%; /* #f645de */
+  --accent-foreground: 210 40% 98%;
 
-  --destructive: 0 62% 30%;
+  --destructive: 348 83% 47%; /* #ff4d6d */
   --destructive-foreground: 210 40% 98%;
 
-  --border: 230 30% 15%;
-  --input: 230 30% 15%;
-  --ring: 280 80% 60%;
+  --border: 218 82% 20%;
+  --input: 219 64% 17%; /* #0f2245 */
+  --ring: 155 100% 55%;
 
   --radius: 0.75rem;
 
-  --app-font-sans: "Space Grotesk", "Inter", sans-serif;
+  --app-font-sans: "Maven Pro", sans-serif;
   --app-font-serif: Georgia, serif;
   --app-font-mono: "Space Mono", monospace;
+  
+  --bubble-positive: #16ff9d;
+  --bubble-negative: #f645de;
+  --bubble-neutral: #6193ea;
+  --bubble-top: #f5a623;
 }
 
 .dark {
-  --background: 230 40% 4%;
+  --background: 218 82% 9%;
   --foreground: 210 40% 98%;
 
-  --card: 230 40% 6%;
+  --card: 218 82% 15%;
   --card-foreground: 210 40% 98%;
-  --card-border: 230 30% 12%;
+  --card-border: 218 82% 20%;
 
-  --popover: 230 40% 5%;
+  --popover: 218 82% 15%;
   --popover-foreground: 210 40% 98%;
-  --popover-border: 230 30% 15%;
+  --popover-border: 218 82% 20%;
 
-  --primary: 280 80% 60%;
-  --primary-foreground: 0 0% 100%;
+  --primary: 155 100% 55%;
+  --primary-foreground: 0 0% 10%;
 
-  --secondary: 230 30% 15%;
+  --secondary: 218 82% 20%;
   --secondary-foreground: 210 40% 98%;
 
-  --muted: 230 30% 12%;
+  --muted: 218 82% 20%;
   --muted-foreground: 215 20% 65%;
 
-  --accent: 280 80% 60%;
-  --accent-foreground: 0 0% 100%;
+  --accent: 312 92% 62%;
+  --accent-foreground: 210 40% 98%;
 
-  --destructive: 0 62% 30%;
+  --destructive: 348 83% 47%;
   --destructive-foreground: 210 40% 98%;
 
-  --border: 230 30% 15%;
-  --input: 230 30% 15%;
-  --ring: 280 80% 60%;
+  --border: 218 82% 20%;
+  --input: 219 64% 17%;
+  --ring: 155 100% 55%;
 }
 
 @layer base {
@@ -121,12 +127,4 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }
-}
-
-.bubble-hover {
-  transition: box-shadow 0.3s ease;
-}
-
-.bubble-hover:hover {
-  box-shadow: 0 0 30px var(--bubble-color, rgba(255,255,255,0.5));
 }

@@ -118,7 +118,10 @@ function normalize(r: RCollection): NFTCollection {
     chain: "ethereum" as const,
     floorPrice,
     floorCurrency,
+    floorChange1h:  null,   // not available from Reservoir
     floorChange24h,
+    floorChange7d:  null,
+    floorChange30d: null,
     volume24h,
     volume7d,
     volume30d,

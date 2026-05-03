@@ -64,7 +64,7 @@ export function ControlsBar({ source }: { source: "opensea" | "reservoir" | "coi
             <SelectItem value="volume24h">Vol 24h</SelectItem>
             <SelectItem value="volume7d">Vol 7d</SelectItem>
             <SelectItem value="floorPrice">Floor Price</SelectItem>
-            <SelectItem value="floorChange24h">% Change 24h</SelectItem>
+            <SelectItem value="floorChange24h">% Change (timeframe)</SelectItem>
             <SelectItem value="sales24h">Sales 24h</SelectItem>
             <SelectItem value="bubbleScore">Bubble Score</SelectItem>
             <SelectItem value="marketCapEstimate">Mkt Cap</SelectItem>

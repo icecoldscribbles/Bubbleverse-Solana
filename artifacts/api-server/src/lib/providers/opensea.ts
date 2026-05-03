@@ -113,7 +113,10 @@ function normalizeCollection(
     description: meta.description ?? null,
     floorPrice,
     floorCurrency,
+    floorChange1h:  null,   // not available from OpenSea v2
     floorChange24h,
+    floorChange7d:  null,
+    floorChange30d: null,
     volume24h,
     volume7d,
     volume30d,

@@ -31,8 +31,12 @@ export default function AppPage() {
     hideZeroMovements,
   } = useStore();
 
+  // Floor price is a current collection-level value — never timeframe-scoped.
+  // Only the displayed % change and volume label vary by timeframe, which is
+  // handled entirely in the frontend. Removing `timeframe` from the query key
+  // prevents unnecessary re-fetches when the user switches timeframes.
   const { data, isLoading } = useQuery({
-    queryKey: ["collections", "trending", sortBy, timeframe],
+    queryKey: ["collections", "trending", sortBy],
     queryFn: () => fetchCollections(150),
     refetchInterval: 5 * 60_000,
     staleTime: 4 * 60_000,

@@ -3,30 +3,31 @@ import { NFTCollection } from '@/lib/types';
 import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck } from 'lucide-react';
-import { formatPercent, formatFloor } from '@/lib/format';
+import { formatPercent, formatFloor, getChangeForTimeframe } from '@/lib/format';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
-// Tuned for slow, gentle float — CryptoBubbles-style calm drift.
-// Equilibrium speed ≈ DRIFT_RANDOM / (1 - DAMPING) ≈ 0.005/0.012 ≈ 0.42 px/frame
-// At 60 fps that is ~25 px/s — a leisurely cross of 1280 px takes ~51 s.
-const MIN_SPEED        = 0.06;   // px/frame floor — keeps every bubble drifting
-const MAX_SPEED        = 0.9;    // px/frame cap  — no more racing across screen
-const DAMPING          = 0.988;  // velocity retain per frame (more dissipation)
-const HOVER_DAMPING    = 0.82;   // aggressive slow-down while hovered
-const WALL_BOUNCE      = 0.50;   // soft wall restitution — muted bounce
-const ELASTICITY       = 0.40;   // soft bubble-bubble restitution
-const DRIFT_RANDOM     = 0.005;  // gentle random noise per axis per frame
-const DRIFT_SINE       = 0.004;  // very subtle Lissajous sine wandering
-const EDGE_BUFFER      = 60;     // px — soft boundary activation zone
-const EDGE_K           = 0.0006; // soft boundary spring
-const ANTI_CLUMP_BUFF  = 12;     // px buffer beyond contact radius
-const ANTI_CLUMP_K     = 0.025;  // gentle separation spring
-const SPREAD_RADIUS_SQ = 160 * 160; // sq-px local density scan radius
-const SPREAD_K         = 0.003;  // gentle density-spread force
-const SPREAD_THRESH    = 4;      // min neighbours before spreading kicks in
-const INJECT_MS        = 8_000;  // ms between global energy injections (less often)
-const INJECT_STR       = 0.10;   // lighter energy kick magnitude
-const RELAX_PASSES     = 8;      // overlap relaxation passes before animation
+const MIN_SPEED        = 0.06;
+const MAX_SPEED        = 0.9;
+const DAMPING          = 0.988;
+const HOVER_DAMPING    = 0.82;
+const WALL_BOUNCE      = 0.50;
+const ELASTICITY       = 0.40;
+const DRIFT_RANDOM     = 0.005;
+const DRIFT_SINE       = 0.004;
+const EDGE_BUFFER      = 60;
+const EDGE_K           = 0.0006;
+const ANTI_CLUMP_BUFF  = 12;
+const ANTI_CLUMP_K     = 0.025;
+const SPREAD_RADIUS_SQ = 160 * 160;
+const SPREAD_K         = 0.003;
+const SPREAD_THRESH    = 4;
+const INJECT_MS        = 8_000;
+const INJECT_STR       = 0.10;
+const RELAX_PASSES     = 8;
+
+// ─── Debug mode — enabled via ?debug=true in the URL ─────────────────────────
+const IS_DEBUG = typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('debug') === 'true';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface BubbleUniverseProps { collections: NFTCollection[]; }
@@ -39,7 +40,7 @@ interface PhysicsBubble {
   radius: number;
   color: string;
   glowColor: string;
-  mass: number;   // linear (r), not quadratic (r²) — see Bug fix #4
+  mass: number;
   seed: number;
   element: HTMLDivElement | null;
   dragging: boolean;
@@ -48,10 +49,6 @@ interface PhysicsBubble {
   hovered: boolean;
 }
 
-// Stable per-bubble event handlers stored in a Map ref.
-// Created once per bubble in the init effect — never recreated on re-render.
-// This is the fix for Bug #2: calling handlePointerDown(id) in render created
-// a new closure every render, defeating React.memo on BubbleNode.
 type BubbleHandlers = {
   pointerDown: (e: React.PointerEvent) => void;
   pointerEnter: () => void;
@@ -61,8 +58,6 @@ type BubbleHandlers = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-// formatPercent / formatFloor imported from @/lib/format — handles null → 'N/A'
-
 const clampSpeed = (b: PhysicsBubble) => {
   const spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
   if (spd > MAX_SPEED) {
@@ -76,18 +71,54 @@ const clampSpeed = (b: PhysicsBubble) => {
   }
 };
 
+// ─── Debug Overlay ────────────────────────────────────────────────────────────
+const DebugOverlay = React.memo(function DebugOverlay({
+  collection,
+  radius,
+  timeframe,
+}: {
+  collection: NFTCollection;
+  radius: number;
+  timeframe: string;
+}) {
+  const change = getChangeForTimeframe(collection, timeframe);
+  return (
+    <div
+      className="absolute inset-0 rounded-full overflow-hidden pointer-events-none"
+      style={{ zIndex: 50 }}
+    >
+      <div
+        className="absolute bottom-0 left-0 right-0 bg-black/80 text-[6px] text-green-400 font-mono leading-tight px-1 py-0.5 text-left"
+        style={{ fontSize: Math.max(5, Math.min(8, radius / 9)) }}
+      >
+        <div className="text-yellow-300 font-bold truncate">{collection.slug}</div>
+        <div>floor: {collection.floorPrice ?? 'N/A'} {collection.floorCurrency ?? 'ETH'}</div>
+        <div>chg {timeframe}: {change?.toFixed(2) ?? 'N/A'}%</div>
+        <div>vol24h: {collection.volume24h ?? 'N/A'}</div>
+        <div>r: {Math.round(radius)}px</div>
+        <div className="text-cyan-300">src: {collection.dataSource}</div>
+      </div>
+    </div>
+  );
+});
+
 // ─── BubbleNode ───────────────────────────────────────────────────────────────
 const BubbleNode = React.memo(function BubbleNode({
   bubble,
   isSelected,
   handlers,
+  timeframe,
 }: {
   bubble: PhysicsBubble;
   isSelected: boolean;
   handlers: BubbleHandlers;
+  timeframe: string;
 }) {
   const { collection, radius, color, glowColor } = bubble;
-  const change = collection.floorChange24h;
+
+  // Floor price is current — never timeframe-scoped.
+  // Only the displayed % change varies by timeframe.
+  const change = getChangeForTimeframe(collection, timeframe);
   const changeColor = change == null ? '#6193ea' : change > 0 ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
   const r = radius;
 
@@ -112,9 +143,6 @@ const BubbleNode = React.memo(function BubbleNode({
         height: r * 2,
         cursor: 'grab',
         willChange: 'transform',
-        // Bug fix #1: set initial transform so bubbles appear at their spawn
-        // positions immediately. Without this, all 126 elements pile at (0,0)
-        // for one frame until the first physics tick fires.
         transform: `translate3d(${bubble.x - r}px,${bubble.y - r}px,0)`,
         zIndex: isSelected ? 40 : 10,
         background: `
@@ -129,7 +157,6 @@ const BubbleNode = React.memo(function BubbleNode({
         backdropFilter: 'blur(6px)',
       }}
     >
-      {/* Glow overlay — z:0, pointer-events:none */}
       <div
         className="absolute inset-0 rounded-full pointer-events-none"
         style={{
@@ -137,7 +164,6 @@ const BubbleNode = React.memo(function BubbleNode({
           zIndex: 0,
         }}
       />
-      {/* Content — z:1, always above glow */}
       <div
         className="absolute inset-0 flex flex-col items-center justify-center gap-0 px-1"
         style={{ zIndex: 1 }}
@@ -189,6 +215,11 @@ const BubbleNode = React.memo(function BubbleNode({
           </span>
         )}
       </div>
+
+      {/* Debug overlay — only when ?debug=true */}
+      {IS_DEBUG && (
+        <DebugOverlay collection={collection} radius={r} timeframe={timeframe} />
+      )}
     </div>
   );
 });
@@ -201,13 +232,10 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   const dimRef       = useRef({ w: 0, h: 0 });
   const dragRef      = useRef<{ id: string; pvx: number; pvy: number } | null>(null);
   const lastInjectRef = useRef(0);
-
-  // Bug fix #2: stable handlers map — populated once per bubble in init effect,
-  // never re-created on parent renders.
   const handlersRef = useRef<Map<string, BubbleHandlers>>(new Map());
 
   const [renderedIds, setRenderedIds] = useState<string[]>([]);
-  const { sizeMetric, selectedCollection, setSelectedCollection } = useStore();
+  const { sizeMetric, timeframe, selectedCollection, setSelectedCollection } = useStore();
 
   const selectedCollectionRef = useRef(selectedCollection);
   useEffect(() => { selectedCollectionRef.current = selectedCollection; }, [selectedCollection]);
@@ -238,19 +266,21 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const { w, h } = dimRef.current;
       if (!w || !h) return;
 
-      // For percent-change metrics, SIZE = absolute magnitude so both gainers
-      // and losers of equal magnitude appear equally large. The signed value
-      // still drives colour separately (computed per-bubble below).
-      const isPercentMetric = sizeMetric === 'floorChange24h';
+      // Floor price is NEVER used for sizing — only the selected sizeMetric.
+      // When sizeMetric is the virtual 'floorChange' key (or legacy 'floorChange24h'),
+      // use the active timeframe's change magnitude for bubble size.
+      const isPercentMetric = sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h';
       const rawVals = collections.map((c) => {
-        if (isPercentMetric) return Math.abs(c.floorChange24h ?? 0);
+        if (isPercentMetric) {
+          // Size by absolute magnitude of the timeframe-selected % change
+          return Math.abs(getChangeForTimeframe(c, timeframe) ?? 0);
+        }
         return Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0);
       });
       const maxVal = Math.max(...rawVals, 1);
       const BASE   = Math.min(w, h) * 0.165;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
-      // Grid layout
       const n = collections.length;
       const aspect = w / h;
       const cols = Math.max(1, Math.ceil(Math.sqrt(n * aspect)));
@@ -258,9 +288,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const cellW = w / cols;
       const cellH = h / rows;
 
-      // Bug fix #5: shuffle grid-cell assignments with Fisher-Yates so large
-      // bubbles (sorted first by metric) are scattered across the canvas rather
-      // than all landing in the top-left corner.
       const cells = Array.from({ length: n }, (_, i) => i);
       for (let i = cells.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -272,7 +299,8 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : 22;
         r = Math.max(22, Math.min(Math.min(w, h) * 0.15, r));
 
-        const chg   = c.floorChange24h ?? 0;
+        // Color is driven by the active-timeframe % change, not the metric used for sizing
+        const chg   = getChangeForTimeframe(c, timeframe) ?? 0;
         const score = c.bubbleScore ?? 0;
         let glowColor: string; let color: string;
         if      (score > 85)  { glowColor = '#f5a623'; color = 'rgba(245,166,35,0.38)'; }
@@ -285,7 +313,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         const prev   = prevMap.get(c.id);
         const margin = r + 2;
 
-        // Spawn at shuffled grid cell centre ± 60% jitter
         const cellIdx = cells[i];
         const col = cellIdx % cols;
         const row = Math.floor(cellIdx / cols);
@@ -305,10 +332,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           radius: r,
           color,
           glowColor,
-          // Bug fix #4: use linear mass (r) instead of quadratic (r²).
-          // r² gives CryptoPunks (r≈95) a mass 18.6× a small bubble (r=22),
-          // making large bubbles immovable walls. Linear mass brings ratio to
-          // 4.3× — still heavier but no longer a physics deadlock.
           mass:        r,
           seed:        prev?.seed ?? i * 2.3999 + Math.random() * 0.5,
           element:     prev?.element ?? null,
@@ -319,7 +342,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         };
       });
 
-      // Pre-animation overlap relaxation (new bubbles only)
+      // Pre-animation overlap relaxation
       for (let pass = 0; pass < RELAX_PASSES; pass++) {
         for (let i = 0; i < next.length; i++) {
           const a = next[i];
@@ -348,7 +371,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
       bubblesRef.current = next;
 
-      // Build stable handlers for any new bubble IDs
       const nextIds = new Set(next.map((b) => b.id));
       for (const b of next) {
         if (handlersRef.current.has(b.id)) continue;
@@ -388,14 +410,13 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           },
         });
       }
-      // Remove handlers for collections no longer in the list
       for (const hid of handlersRef.current.keys()) {
         if (!nextIds.has(hid)) handlersRef.current.delete(hid);
       }
 
       setRenderedIds(next.map((b) => b.id));
     });
-  }, [collections, sizeMetric, measure, setSelectedCollection]);
+  }, [collections, sizeMetric, timeframe, measure, setSelectedCollection]);
 
   // ── Physics loop ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -433,18 +454,14 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           b.vx *= Math.pow(HOVER_DAMPING, dt);
           b.vy *= Math.pow(HOVER_DAMPING, dt);
         } else {
-          // Sine Lissajous wandering (unique per-bubble seed)
           b.vx += Math.cos(t * 0.38 + b.seed)         * DRIFT_SINE * dt;
           b.vy += Math.sin(t * 0.27 + b.seed * 1.618) * DRIFT_SINE * dt;
-          // Random organic noise
           b.vx += (Math.random() - 0.5) * DRIFT_RANDOM * dt;
           b.vy += (Math.random() - 0.5) * DRIFT_RANDOM * dt;
-          // Soft boundary — only pushes back near edges, no center pull
           if (b.x < EDGE_BUFFER)           b.vx += (EDGE_BUFFER - b.x)           * EDGE_K * dt;
           else if (b.x > W - EDGE_BUFFER)  b.vx -= (b.x - (W - EDGE_BUFFER))     * EDGE_K * dt;
           if (b.y < EDGE_BUFFER)           b.vy += (EDGE_BUFFER - b.y)           * EDGE_K * dt;
           else if (b.y > H - EDGE_BUFFER)  b.vy -= (b.y - (H - EDGE_BUFFER))     * EDGE_K * dt;
-          // Damping
           const d = Math.pow(DAMPING, dt);
           b.vx *= d; b.vy *= d;
         }
@@ -453,7 +470,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
 
-        // Hard wall bounce — guarantee exit velocity
         if (b.x - b.radius < 0) {
           b.x  = b.radius;
           b.vx = Math.max(MIN_SPEED * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
@@ -470,10 +486,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         }
       }
 
-      // ── 3. Density spreading — every frame, no throttle ─────────────────
-      // Bug fix #3: removed the every-3-frames throttle. SPREAD_K was only
-      // 0.00073 effective per frame vs DRIFT_RANDOM=0.024 — essentially zero.
-      // Now 0.008/frame — genuinely participates in breaking up clusters.
+      // ── 3. Density spreading ─────────────────────────────────────────────
       for (let i = 0; i < bs.length; i++) {
         const a = bs[i];
         if (a.dragging || a.hovered) continue;
@@ -497,7 +510,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         }
       }
 
-      // ── 4. Bubble–bubble: soft anti-clump + hard collision ───────────────
+      // ── 4. Bubble–bubble collision ───────────────────────────────────────
       for (let i = 0; i < bs.length; i++) {
         for (let j = i + 1; j < bs.length; j++) {
           const a = bs[i], b = bs[j];
@@ -511,13 +524,11 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           const dist = Math.sqrt(distSq);
           const nx = dx / dist, ny = dy / dist;
 
-          // Soft repulsion within buffer zone
           const pen   = buffD - dist;
           const force = ANTI_CLUMP_K * pen * dt;
           if (!a.dragging) { a.vx -= nx * force; a.vy -= ny * force; }
           if (!b.dragging) { b.vx += nx * force; b.vy += ny * force; }
 
-          // Hard collision — full positional separation + elastic impulse
           if (dist < minD) {
             const totalM = a.mass + b.mass;
             const overlap = minD - dist;
@@ -531,7 +542,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
               b.y += ny * overlap * (a.mass / totalM);
             }
 
-            // Impulse — only when approaching (relVn < 0)
             const relVn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
             if (relVn < 0) {
               const impulse = -(1 + ELASTICITY) * relVn / (1 / a.mass + 1 / b.mass);
@@ -577,7 +587,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
     return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
   }, []);
 
-  // ── Drag: pointermove + pointerup on container ────────────────────────────
+  // ── Drag ──────────────────────────────────────────────────────────────────
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -620,8 +630,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   }, []);
 
   // ── Render ────────────────────────────────────────────────────────────────
-  // Bug fix #7: use Map for O(1) lookup — previously bubblesRef.current.find()
-  // made each render O(n²) across 126 bubbles.
   const bubbleMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
   return (
@@ -636,6 +644,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
             bubble={b}
             isSelected={selectedCollection?.id === b.id}
             handlers={handlers}
+            timeframe={timeframe}
           />
         );
       })}

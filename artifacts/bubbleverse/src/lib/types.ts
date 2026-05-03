@@ -8,9 +8,12 @@ export interface NFTCollection {
   image: string | null;
   banner: string | null;
   description: string | null;
-  floorPrice: number | null;
+  floorPrice: number | null;          // current floor — never timeframe-scoped
   floorCurrency: string | null;
-  floorChange24h: number | null;
+  floorChange1h: number | null;       // % change over 1 h
+  floorChange24h: number | null;      // % change over 24 h
+  floorChange7d: number | null;       // % change over 7 d
+  floorChange30d: number | null;      // % change over 30 d
   volume24h: number | null;
   volume7d: number | null;
   volume30d: number | null;

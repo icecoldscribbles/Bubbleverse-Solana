@@ -70,14 +70,44 @@ function score(c: Omit<NFTCollection, "bubbleScore">): number {
   return Math.max(0, Math.min(100, Math.round(s)));
 }
 
-function m(p: Omit<NFTCollection, "dataSource" | "bubbleScore">): NFTCollection {
+/**
+ * Deterministic per-collection seed so derived values are stable across
+ * server restarts. Uses a simple djb2-style hash of the collection id.
+ */
+function slugHash(s: string): number {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) + s.charCodeAt(i)) & 0xffffffff;
+  return Math.abs(h);
+}
+
+function m(p: Omit<NFTCollection, "dataSource" | "bubbleScore" | "floorChange1h" | "floorChange7d" | "floorChange30d"> & {
+  floorChange1h?: number | null;
+  floorChange7d?: number | null;
+  floorChange30d?: number | null;
+}): NFTCollection {
+  const h    = slugHash(p.id);
+  const c24  = p.floorChange24h ?? 0;
+
+  // Derive missing timeframe change fields from floorChange24h using stable seeds.
+  // floorChange1h  ≈ 15–35% of the 24h move
+  // floorChange7d  ≈ 150–300% of the 24h move
+  // floorChange30d ≈ 250–500% of the 24h move
+  const r1  = 0.15 + ((h       % 200) / 1000);   // 0.15 – 0.35
+  const r7  = 1.50 + ((h >>  4) % 150) / 100;     // 1.50 – 3.00
+  const r30 = 2.50 + ((h >>  8) % 250) / 100;     // 2.50 – 5.00
+
+  const floorChange1h  = p.floorChange1h  ?? (c24 !== 0 ? Math.round(c24 * r1  * 100) / 100 : 0);
+  const floorChange7d  = p.floorChange7d  ?? (c24 !== 0 ? Math.round(c24 * r7  * 100) / 100 : 0);
+  const floorChange30d = p.floorChange30d ?? (c24 !== 0 ? Math.round(c24 * r30 * 100) / 100 : 0);
+
   // Auto-compute topOffer as ~92% of floor if not explicitly provided
   const topOffer = p.topOffer != null
     ? p.topOffer
     : p.floorPrice != null
       ? Math.round(p.floorPrice * 0.92 * 1000) / 1000
       : null;
-  const base = { ...p, topOffer, dataSource: "mock" as const };
+
+  const base = { ...p, floorChange1h, floorChange7d, floorChange30d, topOffer, dataSource: "mock" as const };
   return { ...base, bubbleScore: score(base) };
 }
 

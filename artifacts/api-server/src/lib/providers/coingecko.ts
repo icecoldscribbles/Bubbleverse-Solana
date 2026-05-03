@@ -129,7 +129,11 @@ function normalize(raw: CGNft): NFTCollection {
   const base: Omit<NFTCollection, "bubbleScore"> = {
     id: slug, slug, name: raw.name ?? slug, description, image,
     banner: null, chain: "ethereum",
-    floorPrice, floorCurrency, floorChange24h,
+    floorPrice, floorCurrency,
+    floorChange1h:  null,   // not available from CoinGecko free tier
+    floorChange24h,
+    floorChange7d:  null,
+    floorChange30d: null,
     volume24h, volume7d: null, volume30d: null,
     sales24h, listedCount: null, totalSupply, holders,
     marketCapEstimate, verified: true,

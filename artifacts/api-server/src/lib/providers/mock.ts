@@ -1,10 +1,66 @@
 import type { NFTCollection, NFTProvider } from "./types.js";
 
 const cg = (url: string) => url;
-// Collections without a hosted logo use null — CollectionAvatar renders
-// a deterministic gradient + initials fallback that is always visible.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const av = (_seed: string): null => null;
+// Real collection logo URLs fetched from OpenSea API / CoinGecko CDN.
+// CollectionAvatar renders a gradient+initials fallback for any null entry.
+const AV_IMAGES: Record<string, string> = {
+  "proof-collective":            "https://coin-images.coingecko.com/nft_contracts/images/329/small/proof-collective.png?1707287271",
+  "bored-ape-kennel-club":       "https://i2c.seadn.io/admin-uploads/c4d5c95d036dca096cf5a3aa62cbb6/7bc4d5c95d036dca096cf5a3aa62cbb6.jpeg",
+  "clonex":                      "https://i2c.seadn.io/ethereum/75db99053ab444cfa0d8fb55d1f60547/2a98bfb35de339b49f3a4f0c4696c4/5c2a98bfb35de339b49f3a4f0c4696c4.png",
+  "remilio-babies":              "https://i2c.seadn.io/collection/remilio-babies/image/6168e731afd02d5e878eb03876cfd4/9d6168e731afd02d5e878eb03876cfd4.gif",
+  "rtfkt-mnlth":                 "https://i2c.seadn.io/ethereum/1049e9c84cf84a918a5fad99ba17b347/3820f622fe9d594982ad5f25dd90e9/f63820f622fe9d594982ad5f25dd90e9.jpeg",
+  "moonbirds-oddities":          "https://i2c.seadn.io/ethereum/0b743d3088294e2b88b2c003004c3044/3330b4c99d2ae712ae1e1930a6fb58/663330b4c99d2ae712ae1e1930a6fb58.png",
+  "otherdeed-expanded":          "https://i2c.seadn.io/collection/otherdeed-expanded/image/83ab4792a83cd81d5075b59514a34a/9583ab4792a83cd81d5075b59514a34a.png",
+  "hv-mtl":                      "https://i2c.seadn.io/ethereum/7f4c400e4679406d88a4a07b821c030e/a7f92df6d60e41327b69cdafea8831/82a7f92df6d60e41327b69cdafea8831.jpeg",
+  "10ktf-gucci-grail":           "https://i2c.seadn.io/ethereum/2cbda42db1d0426da70403f8d18b7a68/ce1d5c4ceea4448a0bf63465ba1f7a/2ace1d5c4ceea4448a0bf63465ba1f7a.png",
+  "world-of-women-galaxy":       "https://i2c.seadn.io/collection/world-of-women-galaxy/image_type_logo/20e55f17e6d30cc82f8fcd35347339/e320e55f17e6d30cc82f8fcd35347339.png",
+  "deadfellaz":                  "https://i2c.seadn.io/ethereum/c71431e52dd14ad1804cd13c554e88f2/709d3828d8c42007c6712d4655f16b/21709d3828d8c42007c6712d4655f16b.png",
+  "cryptoadz-by-gremplin":       "https://i2c.seadn.io/ethereum/017770c7600c4a9aa235e7a10f49e092/5527bc461fe26e3820635ec950826c/1f5527bc461fe26e3820635ec950826c.gif",
+  "nouns":                       "https://i2c.seadn.io/ethereum/45bee2f49bf744628270ed7e17da9b99/578c5892a0e584cef7a9c54b031395/cc578c5892a0e584cef7a9c54b031395.png",
+  "lil-nouns":                   "https://i2c.seadn.io/ethereum/3003497ddb614881b6f18495de4a2a16/029963dd22f541e1a09d72745a0503/a6029963dd22f541e1a09d72745a0503.png",
+  "blitmap":                     "https://i2c.seadn.io/ethereum/640ca0429ea14a88beddd592ad47b210/6229d303a4ee2ed9ccf83fe755ed57/b66229d303a4ee2ed9ccf83fe755ed57.gif",
+  "lootproject":                 "https://i2c.seadn.io/ethereum/778aa4ffe5c54067b64b21202c6cbfd5/5239cd491b4f5059e514c88304fd3a/b75239cd491b4f5059e514c88304fd3a.png",
+  "more-loot":                   "https://i2c.seadn.io/ethereum/778aa4ffe5c54067b64b21202c6cbfd5/5239cd491b4f5059e514c88304fd3a/b75239cd491b4f5059e514c88304fd3a.png",
+  "forgottenruneswizardscult":   "https://i2c.seadn.io/ethereum/5c1e776de37f42508da92ed914f65016/883bc556002107aacbbac7f65a1169/95883bc556002107aacbbac7f65a1169.png",
+  "forgottenruneswarriorsguild": "https://i2c.seadn.io/ethereum/ecb377cba5244307b29b5e1eee7d671d/9879b2e0c28980d25258556fa4b6ff/709879b2e0c28980d25258556fa4b6ff.png",
+  "forgottensouls":              "https://i2c.seadn.io/ethereum/c5922afe3e2b45d3b0c2906636d7221f/f34c6b823f629a244d7c15c42992c8/92f34c6b823f629a244d7c15c42992c8.png",
+  "cyberkongz":                  "https://i2c.seadn.io/admin-uploads/ea1f86c5f21a021529352fbbdf710d/a6ea1f86c5f21a021529352fbbdf710d.jpeg",
+  "cyberkongz-vx":               "https://i2c.seadn.io/collection/cyberkongz-vx/image/1e37ba0f1aa703aa27704162e597e8/011e37ba0f1aa703aa27704162e597e8.png",
+  "onchainmonkey":               "https://i2c.seadn.io/ethereum/d234442b5eb547b798e5ed50631f5e1f/95b0ff4591b3bc5da1a0bf78d03088/9e95b0ff4591b3bc5da1a0bf78d03088.gif",
+  "hapeprime":                   "https://i2c.seadn.io/ethereum/01760078c47e4c5190f499783221d175/76da086f4bbd07d8e6cdac14e3c02f/3f76da086f4bbd07d8e6cdac14e3c02f.png",
+  "guttercatgang":               "https://i2c.seadn.io/ethereum/7c442c218591431abaa1c80f0bd6fe62/cebbcc2bd41350da9eb2122c553c9b/cccebbcc2bd41350da9eb2122c553c9b.png",
+  "lazy-lions":                  "https://i2c.seadn.io/ethereum/5baba2c55f724962b7bd617069a2a84d/eb9880330f77bfb91178fbd47b6172/a6eb9880330f77bfb91178fbd47b6172.png",
+  "akutars":                     "https://i2c.seadn.io/ethereum/d63418d62e414e37bd3989c3835adc13/de76f5308074c066cb31ac504835c0/adde76f5308074c066cb31ac504835c0.png",
+  "digidaigaku":                 "https://i2c.seadn.io/ethereum/47bd251ceb354a7f8a10d32dd8114920/93ea8b5aed4dfcebd9feadc13a8574/fe93ea8b5aed4dfcebd9feadc13a8574.png",
+  "checks-vv-edition":           "https://i2c.seadn.io/collection/opepen-edition/image/c9ed2e584b4f6e418bf1ca15311844/b1c9ed2e584b4f6e418bf1ca15311844.jpeg",
+  "opepen-edition":              "https://i2c.seadn.io/collection/opepen-edition/image/c9ed2e584b4f6e418bf1ca15311844/b1c9ed2e584b4f6e418bf1ca15311844.jpeg",
+  "chromie-squiggle-by-snowfro": "https://i2c.seadn.io/ethereum/f171aeee4d65341191a1de574affab53/33026283124b2200c938c7a3395107/f233026283124b2200c938c7a3395107.png",
+  "fidenza-by-tyler-hobbs":      "https://i2c.seadn.io/collection/fidenza-by-tyler-hobbs/image/70936496054650faf8ee38a7cab5e8/ae70936496054650faf8ee38a7cab5e8.png",
+  "ringers-by-dmitri-cherniak":  "https://i2c.seadn.io/ethereum/f6776134bd793d94902009066eab83ef/981d19fbc6e5f0aef7768057a9b510/1c981d19fbc6e5f0aef7768057a9b510.png",
+  "terraforms-by-mathcastles":   "https://i2c.seadn.io/collection/terraforms-by-mathcastles/image/5fadab3d0f1f25bfc40f23ad06c1f6/d65fadab3d0f1f25bfc40f23ad06c1f6.png",
+  "mfers":                       "https://i2c.seadn.io/collection/mfers/image/bc27b08502e1d686f1c220d302494d/01bc27b08502e1d686f1c220d302494d.png",
+  "tubby-cats":                  "https://i2c.seadn.io/ethereum/0fe83a70c1634f83bbb3fe8f877a9635/2823d61f3b99c8e45340a9c3df2f34/982823d61f3b99c8e45340a9c3df2f34.png",
+  "sappy-seals":                 "https://i2c.seadn.io/collection/sappy-seals/image/570389cac190891fea96fe285cbf01/11570389cac190891fea96fe285cbf01.png",
+  "supducks":                    "https://i2c.seadn.io/ethereum/a6f949c7441e494cb0e3bd501de87d72/8b52c0f67c10d595e8057c37ba9e95/fd8b52c0f67c10d595e8057c37ba9e95.jpeg",
+  "veefriends":                  "https://i2c.seadn.io/collection/veefriends/image_type_logo/14dac63ac55553de06c5690fca2583/c214dac63ac55553de06c5690fca2583.png",
+  "veefriends-series-2":         "https://i2c.seadn.io/collection/veefriends-series-2/image_type_logo/d51cdf9418d18ed7b12ae299e4f96a/b9d51cdf9418d18ed7b12ae299e4f96a.png",
+  "rektguy":                     "https://i2c.seadn.io/collection/rektguy/image/5f1b200a067938f507cbe12bbbabc2/0d5f1b200a067938f507cbe12bbbabc2.jpeg",
+  "impostors-genesis-aliens":    "https://i2c.seadn.io/collection/impostors-genesis-aliens/image_type_logo/01873648d5875fcd93252ab04d213d/3301873648d5875fcd93252ab04d213d.png",
+  "murakami-lucky-cat-coin-bank":"https://i2c.seadn.io/ethereum/0fcf0a15db154c9e967e86bea8ba1a0d/92ecea708e21830467981633152379/fb92ecea708e21830467981633152379.png",
+  "the-doge-pound":              "https://i2c.seadn.io/ethereum/eed8f4ffc71d4e189dd8f3e5e0aeefda/209a47c8e80d9876a7ea31c4e9c434/88209a47c8e80d9876a7ea31c4e9c434.gif",
+  "rumble-kong-league":          "https://i2c.seadn.io/ethereum/16f7d822f555407c9aa5718804f1f5e2/6ed37820afd3d81fd2d942edbe5c0d/866ed37820afd3d81fd2d942edbe5c0d.jpeg",
+  "porsche-911":                 "https://i2c.seadn.io/ethereum/d095813a8e774576b22751de8bb73747/104c37d3649416ff628ec0a0518493/52104c37d3649416ff628ec0a0518493.png",
+  "ether-orcs":                  "https://i2c.seadn.io/ethereum/82e0d425a48848ec9b2241b72f05850d/6d6e47e335d824c7c4475ead6b9e0e/986d6e47e335d824c7c4475ead6b9e0e.png",
+  "smol-brains":                 "https://i2c.seadn.io/arbitrum/77cf28295af5456099f1e0d9353425d1/d916c202a01555dc5f6ae23bec48c2/74d916c202a01555dc5f6ae23bec48c2.png",
+  "psychedelics-anonymous-genesis": "https://i2c.seadn.io/collection/psychedelics-anonymous-genesis/image_type_logo/001bae135f49015c922c0acd5b280f/98001bae135f49015c922c0acd5b280f.jpeg",
+  "wolf-game":                   "https://i2c.seadn.io/abstract/0x43c6458efebb368b78b8b71280b3cfbe73d531b9/4cc26b1cf0373af69069cfefdafe46/a14cc26b1cf0373af69069cfefdafe46.png",
+  "neotokyo-citizens":           "https://i2c.seadn.io/collection/neotokyo-citizens/image/7bae7c89a17abddfd7b831461a3213/827bae7c89a17abddfd7b831461a3213.png",
+  "karafuru":                    "https://i2c.seadn.io/ethereum/9c11a7206b004b758d4a5f132fdf4ddd/efbc84e23fc760649775717cf63c14/a9efbc84e23fc760649775717cf63c14.jpeg",
+  "alienfrensnft":               "https://i2c.seadn.io/ethereum/a83703b5a4d943e3a4d6de021e9d6402/713e69e3a3a3e304ea7f0cd5d379ac/c8713e69e3a3a3e304ea7f0cd5d379ac.png",
+  "hashmasks":                   "https://i2c.seadn.io/ethereum/f0cdf725b16f4c9886e712a16dfaed87/94640b4fabf4edc4982ef594386c7f/8d94640b4fabf4edc4982ef594386c7f.jpeg",
+  "cyberbrokers":                "https://i2c.seadn.io/ethereum/d1839286b596401a83a5b77901677529/1263ee327373d92346ff44c129dc40/571263ee327373d92346ff44c129dc40.png",
+};
+const av = (seed: string): string | null => AV_IMAGES[seed] ?? null;
 
 function score(c: Omit<NFTCollection, "bubbleScore">): number {
   let s = 50;

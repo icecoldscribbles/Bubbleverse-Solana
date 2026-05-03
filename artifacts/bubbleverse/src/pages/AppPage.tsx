@@ -16,7 +16,7 @@ export default function AppPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["collections", "trending", sortBy, timeframe],
     queryFn: async () => {
-      const res = await fetch(`/api/collections/trending?limit=50&sortBy=${sortBy}`);
+      const res = await fetch(`/api/collections/trending?limit=150&sortBy=${sortBy}`);
       if (!res.ok) return { collections: [], source: null };
       return res.json() as Promise<{ collections: NFTCollection[]; source: "opensea" | "mock" }>;
     },

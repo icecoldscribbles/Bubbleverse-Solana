@@ -29,7 +29,7 @@ export function ControlsBar({ source }: { source: "opensea" | "mock" | null }) {
   const timeframes = ["1h", "6h", "24h", "7d", "30d"];
 
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#041128] border-b border-white/[0.06] overflow-x-auto shrink-0 min-h-[52px]">
+    <div className="flex items-center gap-2 px-3 py-2 bg-[#041128] border-b border-white/[0.06] overflow-x-auto shrink-0 min-h-[52px] md:justify-between [&::-webkit-scrollbar]:hidden" style={{ scrollbarWidth: 'none' }}>
       {/* ── Left cluster ── */}
       <div className="flex items-center gap-2 shrink-0">
         {/* Timeframe pills */}

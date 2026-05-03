@@ -6,25 +6,26 @@ import { BadgeCheck } from 'lucide-react';
 import { formatPercent, formatFloor } from '@/lib/format';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
-const MIN_SPEED        = 0.15;   // px/frame floor
-const MAX_SPEED        = 2.5;    // px/frame cap
-const DAMPING          = 0.993;  // velocity retain per frame
-const HOVER_DAMPING    = 0.88;   // slower while hovered
-const WALL_BOUNCE      = 0.72;   // wall restitution
-const ELASTICITY       = 0.65;   // bubble-bubble restitution
-const DRIFT_RANDOM     = 0.024;  // random noise per axis per frame
-const DRIFT_SINE       = 0.010;  // Lissajous sine amplitude
+// Tuned for slow, gentle float — CryptoBubbles-style calm drift.
+// Equilibrium speed ≈ DRIFT_RANDOM / (1 - DAMPING) ≈ 0.005/0.012 ≈ 0.42 px/frame
+// At 60 fps that is ~25 px/s — a leisurely cross of 1280 px takes ~51 s.
+const MIN_SPEED        = 0.06;   // px/frame floor — keeps every bubble drifting
+const MAX_SPEED        = 0.9;    // px/frame cap  — no more racing across screen
+const DAMPING          = 0.988;  // velocity retain per frame (more dissipation)
+const HOVER_DAMPING    = 0.82;   // aggressive slow-down while hovered
+const WALL_BOUNCE      = 0.50;   // soft wall restitution — muted bounce
+const ELASTICITY       = 0.40;   // soft bubble-bubble restitution
+const DRIFT_RANDOM     = 0.005;  // gentle random noise per axis per frame
+const DRIFT_SINE       = 0.004;  // very subtle Lissajous sine wandering
 const EDGE_BUFFER      = 60;     // px — soft boundary activation zone
 const EDGE_K           = 0.0006; // soft boundary spring
-const ANTI_CLUMP_BUFF  = 14;     // px buffer beyond contact radius
-const ANTI_CLUMP_K     = 0.055;  // separation spring constant
+const ANTI_CLUMP_BUFF  = 12;     // px buffer beyond contact radius
+const ANTI_CLUMP_K     = 0.025;  // gentle separation spring
 const SPREAD_RADIUS_SQ = 160 * 160; // sq-px local density scan radius
-// Bug fix #3: was 0.0022 every 3 frames (≈0.00073/frame) — now 0.008 every
-// frame. Spread force is now 11× stronger; actually participates in physics.
-const SPREAD_K         = 0.008;
+const SPREAD_K         = 0.003;  // gentle density-spread force
 const SPREAD_THRESH    = 4;      // min neighbours before spreading kicks in
-const INJECT_MS        = 5_000;  // ms between global energy injections
-const INJECT_STR       = 0.28;   // injection kick magnitude
+const INJECT_MS        = 8_000;  // ms between global energy injections (less often)
+const INJECT_STR       = 0.10;   // lighter energy kick magnitude
 const RELAX_PASSES     = 8;      // overlap relaxation passes before animation
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -291,7 +292,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         const spawnX = cellW * (col + 0.5) + (Math.random() - 0.5) * cellW * 0.6;
         const spawnY = cellH * (row + 0.5) + (Math.random() - 0.5) * cellH * 0.6;
 
-        const spawnSpd   = MIN_SPEED * 2 + Math.random() * 0.25;
+        const spawnSpd   = MIN_SPEED * 1.5 + Math.random() * 0.10;
         const spawnAngle = Math.random() * Math.PI * 2;
 
         return {

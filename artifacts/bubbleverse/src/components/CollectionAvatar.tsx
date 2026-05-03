@@ -5,6 +5,7 @@ interface CollectionAvatarProps {
   name: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
+  style?: React.CSSProperties;
 }
 
 const sizeClasses = {
@@ -26,41 +27,40 @@ function getGradient(name: string) {
   for (let i = 0; i < name.length; i++) {
     hash = name.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const h = hash % 360;
+  const h = Math.abs(hash) % 360;
   return `linear-gradient(135deg, hsl(${h}, 70%, 50%), hsl(${(h + 40) % 360}, 70%, 40%))`;
 }
 
-export const CollectionAvatar = React.memo(function CollectionAvatar({ 
-  src, 
-  name, 
+export const CollectionAvatar = React.memo(function CollectionAvatar({
+  src,
+  name,
   size = 'md',
-  className = ''
+  className = '',
+  style,
 }: CollectionAvatarProps) {
   const [error, setError] = useState(false);
 
-  const classes = `rounded-full object-cover flex-shrink-0 ${sizeClasses[size]} ${className}`;
+  const base = `rounded-full object-cover flex-shrink-0 ${sizeClasses[size]} ${className}`;
 
   if (src && !error) {
     return (
       <img
         src={src}
         alt={name}
-        className={classes}
+        className={base}
+        style={style}
         onError={() => setError(true)}
         draggable={false}
       />
     );
   }
 
-  const initials = getInitials(name);
-  const background = getGradient(name);
-
   return (
     <div
-      className={`${classes} flex items-center justify-center font-bold text-white`}
-      style={{ background }}
+      className={`${base} flex items-center justify-center font-bold text-white`}
+      style={{ background: getGradient(name), ...style }}
     >
-      {initials}
+      {getInitials(name)}
     </div>
   );
 });

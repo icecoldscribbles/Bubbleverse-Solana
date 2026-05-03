@@ -1,0 +1,119 @@
+Take strong product and interaction inspiration from https://cryptobubbles.net/ for BubbleVerse, but do not copy their branding, logo, code, exact layout, or protected assets.
+
+BubbleVerse should feel like:
+“CryptoBubbles for NFT collections.”
+
+Use CryptoBubbles as inspiration for:
+- Full-screen bubble market map
+- Floating circular bubbles
+- Bubbles sized by market activity
+- Green/red bubble colouring based on performance
+- Bubble collision and bounce physics
+- Compact data labels inside bubbles
+- Top filter/control bar
+- Sort and timeframe controls
+- Search/filter behaviour
+- Smooth hover and click interactions
+- A fun visual way to scan market movement quickly
+
+Do not copy:
+- CryptoBubbles logo
+- Exact colour palette
+- Exact icons
+- Exact fonts
+- Exact spacing
+- Exact UI layout
+- Their code
+- Their data structure
+- Any copyrighted assets
+
+BubbleVerse visual identity:
+- Dark Web3/NFT-native theme
+- Neon glass bubbles
+- NFT collection logos inside bubbles
+- Collection name inside bubble
+- Floor/volume movement %
+- Floor price or 24h volume
+- Premium NFT discovery app feel
+- More polished and Web3-native than CryptoBubbles
+- Use the attached BubbleVerse Figma as the design source of truth
+
+Main UX goal:
+When someone lands on /app, they should instantly understand:
+“This is like CryptoBubbles, but for NFTs.”
+
+Functional inspiration:
+Build the bubble dashboard so:
+1. NFT collections are represented as circular bubbles.
+2. Bubble size changes based on selected metric:
+   - 24h volume
+   - 7d volume
+   - floor price
+   - sales count
+   - market cap estimate
+   - holder count
+3. Bubble colour changes based on performance:
+   - green/teal for positive movement
+   - red/pink/purple for negative movement
+   - blue/cyan for neutral movement
+4. Bubbles gently move around.
+5. Bubbles collide with each other.
+6. Bubbles bounce off each other.
+7. Bubbles bounce off the edge of the container.
+8. Bubbles can be clicked to open collection details.
+9. Bubbles can be dragged.
+10. Hovering a bubble enlarges it slightly and shows stronger glow.
+
+Inside each NFT bubble show:
+- NFT project logo/image
+- Short collection name
+- 24h change percentage
+- floor price or volume
+
+Example:
+[logo]
+BAYC
++8.4%
+18.2 ETH
+
+Controls inspired by CryptoBubbles:
+Add a compact top control bar with:
+- Search
+- Chain selector
+- Timeframe selector
+- Metric selector
+- Sort selector
+- View mode selector
+- Verified-only toggle
+- Watchlist toggle
+
+Collection drawer:
+When clicking a bubble, open a BubbleVerse-style collection detail drawer, not a CryptoBubbles clone.
+
+Drawer should include:
+- Collection logo
+- Banner
+- Name
+- Verified badge
+- Floor price
+- 24h change
+- 24h volume
+- 7d volume
+- Sales
+- Listed count
+- Total supply
+- Holders
+- Bubble Score
+- View on OpenSea button
+- Add to Watchlist button
+
+Important:
+CryptoBubbles is the interaction inspiration.
+BubbleVerse must have its own visual design, brand, NFT-specific features, and Figma-aligned layout.
+
+Acceptance criteria:
+- The app clearly feels inspired by CryptoBubbles’ bubble market visualiser.
+- It does not look like a direct copy.
+- The bubbles use NFT logos, not crypto token icons.
+- The UI feels like a premium NFT discovery app.
+- Bubble physics, filters, sorting, and hover/click behaviour work smoothly.

@@ -8,51 +8,79 @@ import { useStore } from "@/store/useStore";
 import { NFTCollection } from "@/lib/types";
 
 export default function AppPage() {
-  const { sortBy, timeframe, viewMode, searchQuery } = useStore();
-  
+  const {
+    sortBy, timeframe, viewMode,
+    searchQuery, verifiedOnly, watchlistOnly, watchlist,
+  } = useStore();
+
   const { data, isLoading } = useQuery({
-    queryKey: ['collections', 'trending', sortBy, timeframe],
+    queryKey: ["collections", "trending", sortBy, timeframe],
     queryFn: async () => {
       const res = await fetch(`/api/collections/trending?limit=50&sortBy=${sortBy}`);
       if (!res.ok) return { collections: [], source: null };
-      return res.json() as Promise<{ collections: NFTCollection[]; source: 'opensea' | 'mock' }>;
+      return res.json() as Promise<{ collections: NFTCollection[]; source: "opensea" | "mock" }>;
     },
-    refetchInterval: 30000,
+    refetchInterval: 30_000,
   });
 
-  const filteredCollections = data?.collections.filter(c => 
-    c.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    c.slug.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
+  const filtered = (data?.collections ?? []).filter((c) => {
+    if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+    if (verifiedOnly && !c.verified) return false;
+    if (watchlistOnly && !watchlist.includes(c.slug)) return false;
+    return true;
+  });
 
   return (
     <div className="h-[100dvh] flex flex-col bg-[#041128] overflow-hidden">
       <Navbar />
+
       <div className="flex-1 flex flex-col mt-16 overflow-hidden">
-        <ControlsBar source={data?.source || null} />
-        
+        <ControlsBar source={data?.source ?? null} />
+
         <div className="flex-1 flex relative overflow-hidden">
-          <CollectionList collections={filteredCollections} isLoading={isLoading} />
-          
-          <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#071d43] to-[#041128]">
+          {/* Sidebar list — always visible on desktop in bubble mode */}
+          {viewMode === "bubbles" && (
+            <CollectionList collections={filtered} isLoading={isLoading} />
+          )}
+
+          {/* Main area */}
+          <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)]">
             {isLoading ? (
               <div className="absolute inset-0 flex items-center justify-center">
                 <div className="flex flex-col items-center gap-4">
                   <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
-                  <div className="text-white/50 font-medium tracking-widest text-sm uppercase">LOADING UNIVERSE</div>
+                  <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
+                    Loading Universe
+                  </div>
                 </div>
               </div>
-            ) : viewMode === 'bubbles' ? (
-              <BubbleUniverse collections={filteredCollections} />
+            ) : viewMode === "bubbles" ? (
+              <BubbleUniverse collections={filtered} />
             ) : (
-              <div className="h-full overflow-auto p-6 md:hidden">
-                <CollectionList collections={filteredCollections} isLoading={isLoading} />
+              /* Full-width list view */
+              <div className="h-full overflow-y-auto">
+                <CollectionList
+                  collections={filtered}
+                  isLoading={isLoading}
+                  fullWidth
+                />
+              </div>
+            )}
+
+            {/* Empty state */}
+            {!isLoading && filtered.length === 0 && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="text-center">
+                  <div className="text-4xl mb-3">🔭</div>
+                  <div className="text-white/50 text-sm">No collections match your filters.</div>
+                </div>
               </div>
             )}
           </div>
         </div>
       </div>
-      
+
       <CollectionDrawer />
     </div>
   );

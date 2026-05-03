@@ -5,7 +5,7 @@ import { NFTCollection } from '@/lib/types';
 interface StoreState {
   selectedCollection: NFTCollection | null;
   setSelectedCollection: (collection: NFTCollection | null) => void;
-  
+
   watchlist: string[];
   addToWatchlist: (slug: string) => void;
   removeFromWatchlist: (slug: string) => void;
@@ -25,6 +25,12 @@ interface StoreState {
 
   viewMode: 'bubbles' | 'list';
   setViewMode: (mode: 'bubbles' | 'list') => void;
+
+  verifiedOnly: boolean;
+  setVerifiedOnly: (v: boolean) => void;
+
+  watchlistOnly: boolean;
+  setWatchlistOnly: (v: boolean) => void;
 }
 
 export const useStore = create<StoreState>()(
@@ -34,8 +40,10 @@ export const useStore = create<StoreState>()(
       setSelectedCollection: (collection) => set({ selectedCollection: collection }),
 
       watchlist: [],
-      addToWatchlist: (slug) => set((state) => ({ watchlist: [...new Set([...state.watchlist, slug])] })),
-      removeFromWatchlist: (slug) => set((state) => ({ watchlist: state.watchlist.filter((s) => s !== slug) })),
+      addToWatchlist: (slug) =>
+        set((state) => ({ watchlist: [...new Set([...state.watchlist, slug])] })),
+      removeFromWatchlist: (slug) =>
+        set((state) => ({ watchlist: state.watchlist.filter((s) => s !== slug) })),
       isWatched: (slug) => get().watchlist.includes(slug),
 
       sortBy: 'volume24h',
@@ -52,6 +60,12 @@ export const useStore = create<StoreState>()(
 
       viewMode: 'bubbles',
       setViewMode: (viewMode) => set({ viewMode }),
+
+      verifiedOnly: false,
+      setVerifiedOnly: (verifiedOnly) => set({ verifiedOnly }),
+
+      watchlistOnly: false,
+      setWatchlistOnly: (watchlistOnly) => set({ watchlistOnly }),
     }),
     {
       name: 'bubbleverse-storage',

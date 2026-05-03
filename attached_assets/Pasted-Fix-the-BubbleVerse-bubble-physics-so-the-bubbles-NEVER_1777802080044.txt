@@ -1,0 +1,120 @@
+Fix the BubbleVerse bubble physics so the bubbles NEVER settle, stick together, or stop moving.
+
+Current issue:
+The bubbles float around, collide, then stick together or become mostly still.
+That is wrong.
+
+Target behaviour:
+The bubbles should keep moving constantly like CryptoBubbles.
+They should feel alive, always drifting, colliding, separating, and continuing to move.
+They should never freeze into a cluster.
+
+Important:
+Do not redesign the app.
+Only fix the bubble physics and motion system.
+
+Main physics requirements:
+1. Bubbles must always keep moving.
+2. Bubbles must collide and separate cleanly.
+3. Bubbles must bounce off each other.
+4. Bubbles must bounce off the container walls.
+5. Bubbles must never “sleep” or settle permanently.
+6. Bubbles must never stay overlapped or stuck together.
+7. Motion should be calm and smooth, but continuous.
+
+Root cause to fix:
+The current implementation likely has too much damping/friction and not enough continuous motion input.
+After collisions, velocity decays too much, causing bubbles to stop.
+
+Implement these fixes:
+
+1. Persistent motion / ambient drift
+- Add a small continuous drift force to every bubble on every frame.
+- Each bubble should have a subtle wandering movement.
+- Add low-strength pseudo-random motion over time so bubbles keep roaming.
+- Example: use sine/cosine noise or tiny random perturbations.
+
+2. Minimum speed floor
+- Enforce a minimum velocity magnitude.
+- If a bubble’s speed drops below a threshold, gently nudge it back up.
+- Example:
+  if speed < minSpeed:
+    normalize velocity and set it to minSpeed
+  or add a small random directional push
+
+3. Better collision response
+- After collision, bubbles must separate immediately.
+- Do not leave them partially overlapped.
+- Resolve overlap by pushing both bubbles apart along the collision normal.
+- Then apply elastic bounce response based on their velocities and masses.
+- Add a slight bounce factor so they continue moving after impact.
+
+4. Anti-sticking logic
+- If two bubbles remain too close for multiple frames, apply an extra separating impulse.
+- Prevent repeated micro-overlap causing them to lock together.
+- Add a tiny repulsion force when distance is less than radiusA + radiusB + buffer.
+
+5. Damping/friction adjustment
+- Reduce damping so velocity does not die too quickly.
+- Keep slight damping for smoothness, but do not let it bring bubbles to rest.
+- Example:
+  current damping may be too strong
+  lower it so bubbles retain motion
+
+6. Wall collisions
+- When a bubble hits a wall, it should bounce back with enough energy to keep moving.
+- Reverse velocity component on collision and apply a bounce coefficient.
+- Keep bubbles fully inside the container bounds.
+
+7. Avoid perfect equilibrium
+- If the whole system starts stabilizing too much, inject subtle motion energy globally.
+- Example:
+  every few seconds, apply tiny directional variance to all bubbles
+- This should be subtle, not chaotic.
+
+8. Hover / drag behaviour
+- Hover can slow a bubble slightly, but once hover ends it must resume motion.
+- Dragging a bubble should release it back into the simulation with momentum.
+- Clicking should still open the drawer.
+
+Implementation guidance:
+Use requestAnimationFrame.
+Store physics state in refs, not React state.
+Each bubble should track:
+- x
+- y
+- vx
+- vy
+- radius
+- mass
+
+Every frame:
+1. Apply ambient drift force
+2. Apply min-speed correction
+3. Update positions
+4. Handle wall collisions
+5. Detect and resolve bubble collisions
+6. Apply separation impulses for overlap
+7. Render using transform: translate3d(...)
+
+Recommended tuning ideas:
+- base drift force: small
+- damping: light only
+- bounce coefficient: medium
+- min speed: small but always > 0
+- overlap separation: strong enough to prevent clumping
+
+Important visual outcome:
+The bubbles should behave like a living map of the NFT market:
+- always moving
+- always breathing
+- never frozen
+- never stuck in one pile
+
+Acceptance criteria:
+- Bubbles keep moving indefinitely
+- Bubbles do not stick after colliding
+- Bubbles do not settle into a frozen cluster
+- Bubbles bounce off each other and walls
+- Motion feels smooth and premium
+- Hover, drag, and click still work

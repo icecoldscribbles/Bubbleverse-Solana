@@ -1,0 +1,92 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "gg25foxx_Lm-N8qkP0cv_"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/void-wanderer.png"
+type = "image"
+title = "Void Wanderer cosmic abstract"
+
+[[generated]]
+id = "oSJ1EP9ww0-oYKkHgrfbL"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/crystal-garden.png"
+type = "image"
+title = "Crystal Garden alien flora"
+
+[[generated]]
+id = "Yq3_b95Jn1WW4khVtcSh0"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/neon-ghost.png"
+type = "image"
+title = "Neon Ghost glitchy spirit"
+
+[[generated]]
+id = "pHl_MowSOtubjJoISggcz"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/deep-sea-oracle.png"
+type = "image"
+title = "Deep Sea Oracle creature"
+
+[[generated]]
+id = "3jk1dhj1Dhn2gqzF4aYXD"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/pixel-prophet.png"
+type = "image"
+title = "Pixel Prophet 32x32 style"
+
+[[generated]]
+id = "gp-uVwK_vd2Tjz4NZbU16"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/chromatic-rift.png"
+type = "image"
+title = "Chromatic Rift space tear"
+
+[[generated]]
+id = "wHXxwLlrSbY1M6JMnZcef"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/iron-familiar.png"
+type = "image"
+title = "Iron Familiar copper mechanical"
+
+[[generated]]
+id = "_xgX7rI_B54_0q_Lobxnm"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/dream-shard.png"
+type = "image"
+title = "Dream Shard shattered glass"
+
+[[generated]]
+id = "tjQOwmeOCUELkL2p-UXjx"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/astral-fox.png"
+type = "image"
+title = "Astral Fox constellation"
+
+[[generated]]
+id = "4HgbnnJYXYUl6XhV4ne8w"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/binary-bloom.png"
+type = "image"
+title = "Binary Bloom digital flower"
+
+[[generated]]
+id = "rQsJNy2QfiFgbBX1IyG0K"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/temporal-wraith.png"
+type = "image"
+title = "Temporal Wraith clock ghost"
+
+[[generated]]
+id = "71_B5o_m-L66El6VavGFy"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/quantum-koi.png"
+type = "image"
+title = "Quantum Koi cosmic fish"
+
+[[generated]]
+id = "sw4-3WqlZDXRH08w0fSd-"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/ember-idol.png"
+type = "image"
+title = "Ember Idol ancient fire"
+
+[[generated]]
+id = "_kbKXv05UXAXBCCwiPbV2"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/fractured-moon.png"
+type = "image"
+title = "Fractured Moon glowing cracks"
+
+[[generated]]
+id = "5q5daOSnufUFz8GmWwlOz"
+uri = "file://artifacts/bubbleverse/public/assets/nfts/static-sage.png"
+type = "image"
+title = "Static Sage TV noise"

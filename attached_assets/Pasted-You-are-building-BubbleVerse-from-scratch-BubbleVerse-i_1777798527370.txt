@@ -1,0 +1,683 @@
+You are building BubbleVerse from scratch.
+
+BubbleVerse is like CryptoBubbles, but for NFT collections.
+
+Instead of crypto tokens shown as market bubbles, BubbleVerse shows NFT collections as animated bubbles based on floor price, volume, sales, market movement, and collection momentum.
+
+Use this Figma design as the visual reference and source of truth:
+https://www.figma.com/design/CBNWek6dFWmbEmRBRo3O1p/Bubbleverse?node-id=6-11&t=qYleZS90qfk23yhk-0
+
+If Figma access is unavailable, recreate the app from this prompt.
+
+Important MVP decision:
+Build BubbleVerse OpenSea-first.
+Use Ethereum/OpenSea collections for the first MVP.
+Do not build Solana/Magic Eden yet.
+Keep the architecture generic so Solana/Magic Eden can be added later.
+
+Product positioning:
+BubbleVerse is a visual NFT market discovery layer.
+
+Core tagline:
+“Real-time NFT market flow, visualised.”
+
+Homepage headline:
+“See what’s popping. Instantly explore NFTs.”
+
+Subheading:
+“BubbleVerse turns NFT market data into a living bubble universe — floor moves, volume spikes, sales flow, and collection momentum at a glance.”
+
+Do not make this feel like a boring analytics dashboard.
+Make it feel like a premium Web3 visual market app.
+
+Tech stack:
+- Next.js
+- React
+- TypeScript
+- Tailwind CSS
+- Framer Motion
+- Zustand for lightweight state
+- TanStack Query / React Query for API fetching and caching
+- requestAnimationFrame for bubble physics
+- Optional: D3-force if needed for bubble collision
+- OpenSea API integration through server-side API routes only
+- Mock data fallback if no API key exists
+- Responsive desktop/tablet/mobile layout
+
+Environment variable:
+OPENSEA_API_KEY
+
+Critical rules:
+- Never expose OPENSEA_API_KEY in the frontend.
+- Use server-side API routes only.
+- The app must work without an OpenSea API key by using mock data.
+- Missing API keys must never crash the app.
+- Broken image URLs must never break the UI.
+- Every collection must have a working logo or initials fallback.
+- Build the image/logo system properly from day one.
+
+Routes:
+- /
+- /app
+- /trending
+- /watchlist
+- /portfolio
+- /about
+
+Default route behaviour:
+- / should be the landing page
+- /app should be the live bubble dashboard
+- The “Launch App” button should go to /app
+
+Main UI layout:
+- Dark navy/black background
+- Floating animated NFT collection bubbles
+- Left or side collection list
+- Top controls bar
+- Search input
+- Chain selector
+- Timeframe selector
+- Sort selector
+- View mode selector
+- Collection detail drawer/modal
+- Watchlist support
+- OpenSea trading/external links
+
+Visual design:
+Use a dark Web3 style:
+- Background: near-black/navy
+- Bubbles: transparent glassmorphism
+- Positive movement: green/teal glow
+- Negative movement: pink/red/purple glow
+- Neutral movement: blue/cyan glow
+- Cards: dark slate with soft borders
+- Text: white/soft grey
+- Buttons: premium, rounded, glowing on hover
+- Use rounded-2xl cards
+- Use smooth transitions
+- Add subtle background particles or radial gradients
+- Make it feel premium, fun, and NFT-native
+
+Bubble design:
+Each bubble represents one NFT collection.
+
+Inside every bubble show:
+1. NFT collection logo/image in the centre
+2. Collection name below logo
+3. 24h floor change percentage
+4. Optional floor price or 24h volume
+
+Example:
+[logo]
+BAYC
++12.4%
+18.2 ETH
+
+Bubble colour:
+- Green/teal if floorChange24h or volumeChange24h is positive
+- Pink/red/purple if negative
+- Blue/cyan if neutral
+- Gold highlight for top trending collection
+
+Bubble size:
+Bubble size should be based on selected metric.
+
+Supported size metrics:
+- 24h volume
+- 7d volume
+- floor price
+- 24h sales
+- market cap estimate
+- listed count
+- holder count
+
+Default size metric:
+24h volume
+
+Bubble physics:
+The bubbles must not be static.
+They must move like CryptoBubbles.
+
+Implement proper physics:
+- Bubbles gently drift around the screen
+- Bubbles collide with each other
+- Bubbles bounce off each other
+- Bubbles bounce off the container walls
+- Bubbles stay inside the dashboard area
+- Bubbles do not go underneath the navbar/control bar
+- Bigger bubbles feel heavier
+- Movement should be calm and smooth, not chaotic
+- Use requestAnimationFrame
+- Use refs for animation state to avoid React re-rendering every frame
+- Use transform: translate3d(x, y, 0) if using DOM elements
+- Performance must stay smooth for 50–100 bubbles
+
+Collision rules:
+Each bubble has:
+- x
+- y
+- vx
+- vy
+- radius
+- mass
+
+Use circular collision detection:
+distance between bubble centres < radiusA + radiusB
+
+When bubbles overlap:
+- Push them apart
+- Adjust velocities with simple elastic collision
+- Apply damping/friction
+- Prevent bubbles from getting stuck
+- Prevent bubbles from leaving the container
+
+Interactions:
+- Hover: bubble grows slightly, glows stronger, and slows/pauses
+- Click: opens collection detail drawer
+- Drag: user can drag bubbles on desktop
+- Tap: opens drawer on mobile
+- Double click: opens OpenSea link in new tab
+- Star/watchlist button: add to watchlist
+
+Collection sidebar/list:
+The side list must show real collection logos beside names.
+
+Each row should display:
+[logo] [Collection Name]
+       [Chain + floor price + movement]
+
+Logo rules:
+- Use collection.image as the primary logo field
+- The logo should be 40px to 48px
+- rounded-full
+- object-cover
+- crisp
+- aligned left of collection name
+- Chain dot must be separate and must not replace the logo
+- If the image fails, show collection initials in a circular fallback
+- Do not show broken icons
+- Do not show repeated generic placeholders unless the image failed
+
+This is extremely important:
+The app must normalise all image fields into one collection.image field.
+Never make components guess whether the image is called image, logo, image_url, imageUrl, banner_image_url, etc.
+
+Data model:
+Create a single normalized NFTCollection type:
+
+type NFTCollection = {
+  id: string;
+  name: string;
+  slug: string;
+  chain: "ethereum" | "base" | "polygon" | "arbitrum" | "optimism" | "avalanche" | "solana" | "bitcoin" | "other";
+  image: string | null;
+  banner?: string | null;
+  description?: string | null;
+  floorPrice?: number | null;
+  floorCurrency?: string | null;
+  floorChange24h?: number | null;
+  volume24h?: number | null;
+  volume7d?: number | null;
+  volume30d?: number | null;
+  sales24h?: number | null;
+  listedCount?: number | null;
+  totalSupply?: number | null;
+  holders?: number | null;
+  marketCapEstimate?: number | null;
+  verified?: boolean;
+  marketplaceUrl?: string | null;
+  marketplaces: {
+    openSea?: string | null;
+    magicEden?: string | null;
+    tensor?: string | null;
+    blur?: string | null;
+  };
+  bubbleScore?: number | null;
+};
+
+Provider architecture:
+Create these files:
+- /lib/types/nft.ts
+- /lib/providers/types.ts
+- /lib/providers/opensea.ts
+- /lib/providers/mock.ts
+- /lib/providers/index.ts
+- /lib/utils/normalizeCollection.ts
+- /lib/utils/imageFallback.ts
+- /lib/utils/bubbleScore.ts
+
+Provider interface:
+interface NFTProvider {
+  getTrendingCollections(params): Promise<NFTCollection[]>;
+  searchCollections(query): Promise<NFTCollection[]>;
+  getCollection(slug): Promise<NFTCollection | null>;
+}
+
+OpenSea provider:
+Use server-side API calls only.
+
+Create API routes:
+- /api/collections/trending
+- /api/collections/search
+- /api/collections/[slug]
+- /api/status/data-source
+
+OpenSea endpoints:
+- GET https://api.opensea.io/api/v2/collections
+- GET https://api.opensea.io/api/v2/collections/{slug}
+
+The frontend should only call:
+- /api/collections/trending
+- /api/collections/search
+- /api/collections/[slug]
+
+Do not call OpenSea directly from the browser.
+
+API fallback:
+If OPENSEA_API_KEY is missing:
+- Use mock data
+- Show badge: “Demo data”
+
+If OpenSea API fails:
+- Use mock data
+- Show badge: “Demo data”
+- Log the error server-side
+- Do not crash the app
+
+If OpenSea API works:
+- Show badge: “OpenSea live”
+
+OpenSea data normalization:
+When mapping OpenSea collections, normalise possible image fields into collection.image.
+
+Check for fields such as:
+- image_url
+- imageUrl
+- image
+- logo
+- collection.image_url
+
+Check for banner fields such as:
+- banner_image_url
+- bannerImageUrl
+- banner
+
+Every normalized collection must include:
+- id
+- name
+- slug
+- chain
+- image
+- floorPrice if available
+- floorCurrency if available
+- volume data if available
+- marketplaceUrl
+- marketplaces.openSea
+
+If a field is missing:
+- Set it to null
+- Do not invent fake live data
+- Show “N/A” in the UI
+
+Mock data:
+Create strong mock Ethereum/OpenSea collections with working image URLs and OpenSea URLs.
+
+Include at least:
+- Bored Ape Yacht Club
+- CryptoPunks
+- Pudgy Penguins
+- Azuki
+- Milady Maker
+- Doodles
+- Mutant Ape Yacht Club
+- Cool Cats
+- Clone X
+- Moonbirds
+- Meebits
+- World of Women
+- Art Blocks
+- Otherdeed
+- Lil Pudgys
+- MAYC
+- Nakamigos
+- Checks
+- Captainz
+- Beanz
+
+For every mock collection include:
+- id
+- name
+- slug
+- chain: ethereum
+- image
+- banner
+- floorPrice
+- floorCurrency: ETH
+- floorChange24h
+- volume24h
+- volume7d
+- volume30d
+- sales24h
+- listedCount
+- totalSupply
+- holders
+- marketCapEstimate
+- verified
+- marketplaceUrl
+- marketplaces.openSea
+- bubbleScore
+
+Important mock image rule:
+Use reliable image URLs.
+If unsure, use OpenSea collection image URLs or safe placeholder images.
+But the fallback initials must work perfectly even if an image URL breaks.
+
+Image component:
+Create a reusable component:
+- CollectionAvatar.tsx
+
+Requirements:
+- Props: src, name, size
+- Try to show image
+- On image error, show initials fallback
+- If src is null/undefined, show initials fallback
+- Support sizes: sm, md, lg, xl
+- Use rounded-full
+- Use object-cover
+- Prevent layout shift
+- Do not show broken images
+
+Use CollectionAvatar everywhere:
+- bubble centre logo
+- sidebar row logo
+- drawer header logo
+- trending table logo
+- watchlist row logo
+- portfolio row logo
+
+This is mandatory.
+Do not use raw img tags scattered throughout the app.
+
+Components:
+Create:
+- Navbar.tsx
+- LandingHero.tsx
+- BubbleUniverse.tsx
+- BubbleNode.tsx
+- CollectionAvatar.tsx
+- CollectionDrawer.tsx
+- CollectionList.tsx
+- CollectionListItem.tsx
+- ControlsBar.tsx
+- SearchInput.tsx
+- ChainSelector.tsx
+- TimeframeSelector.tsx
+- SortSelector.tsx
+- ViewModeToggle.tsx
+- WatchlistButton.tsx
+- DataStatusBadge.tsx
+- TrendingTable.tsx
+- PortfolioPage.tsx
+- DisclaimerBanner.tsx
+- Footer.tsx
+
+Dashboard controls:
+Top controls should include:
+- Search collections
+- Chain selector
+  - Ethereum active
+  - Base, Polygon, Arbitrum, Solana disabled or coming soon
+- Timeframe selector
+  - 1h
+  - 6h
+  - 24h
+  - 7d
+  - 30d
+- Sort by:
+  - 24h volume
+  - 7d volume
+  - Floor price
+  - Floor change
+  - Sales
+  - Bubble Score
+- View mode:
+  - Bubbles
+  - List
+  - Heatmap coming soon
+- Toggle:
+  - Verified only
+  - Watchlist only
+
+Collection drawer:
+When clicking a bubble or row, open a detail drawer.
+
+Desktop:
+- Right-side drawer
+
+Mobile:
+- Bottom sheet
+
+Drawer content:
+- Banner image
+- Collection logo
+- Collection name
+- Verified badge
+- Description
+- Floor price
+- 24h floor change
+- 24h volume
+- 7d volume
+- 30d volume
+- 24h sales
+- Listed count
+- Total supply
+- Holders
+- Estimated market cap
+- Bubble Score
+- Watchlist button
+- Trade on OpenSea button
+- Copy OpenSea link button
+
+Button copy:
+Primary CTA:
+“View on OpenSea”
+
+Secondary:
+“Add to Watchlist”
+“Copy Link”
+
+Outbound routing:
+Create:
+- /out/opensea?collection={slug}
+
+For now:
+- Look up the collection
+- Redirect to collection.marketplaces.openSea or marketplaceUrl
+- Log click event to console/server logs
+- Later this can support affiliate tracking
+
+Watchlist:
+- Store watchlist in localStorage
+- Watchlist button on bubbles, list rows, and drawer
+- Watchlist page should show saved collections
+- Allow remove from watchlist
+- Watchlist persists after refresh
+
+Portfolio page:
+For now, this can be demo only.
+Do not overbuild wallet connection yet.
+
+Portfolio page should show:
+- “Wallet portfolio coming soon”
+- Demo portfolio cards using mock collection floor prices
+- Explanation:
+  “Portfolio estimates are based on floor prices and may not reflect real sale value.”
+
+Do not build transaction signing in MVP.
+Do not ask user to sign anything.
+
+Landing page sections:
+1. Hero
+Headline:
+“See what’s popping. Instantly explore NFTs.”
+
+Subheading:
+“BubbleVerse turns NFT market data into a living bubble universe — floor moves, volume spikes, sales flow, and collection momentum at a glance.”
+
+Buttons:
+- Launch App
+- View Trending
+
+2. Live Bubble Market Preview
+Show bubble universe preview or screenshot-like section.
+
+3. Why BubbleVerse
+Cards:
+- Spot volume spikes instantly
+- Track floor moves visually
+- Discover trending collections faster
+- Build watchlists without boring tables
+
+4. Marketplace-agnostic future
+Copy:
+“BubbleVerse starts with OpenSea, then expands across marketplaces and chains. The goal is simple: spot what’s moving, then trade wherever liquidity lives.”
+
+5. Monetisation
+Cards:
+- Marketplace partner routing
+- Featured collection placements
+- Pro analytics
+- API/data products later
+
+6. Disclaimer
+“BubbleVerse is an analytics and discovery tool. Nothing shown is financial advice. NFT markets are volatile and illiquid.”
+
+7. Footer
+
+Trending page:
+Show table of collections ranked by:
+- Bubble Score
+- 24h volume
+- Floor gainers
+- Floor losers
+- Sales count
+
+Trending table columns:
+- Logo
+- Collection
+- Floor
+- 24h %
+- 24h volume
+- Sales
+- Listed
+- Bubble Score
+- OpenSea button
+
+Data badge:
+Show top-right:
+- “OpenSea live” if API works
+- “Demo data” if using mock data
+
+Loading states:
+Use skeleton loaders for:
+- bubbles
+- sidebar
+- drawer
+- trending table
+
+Error states:
+If API fails:
+- show friendly banner:
+“Live data unavailable. Showing demo data.”
+- continue rendering mock collections
+
+Responsive design:
+Desktop:
+- Full navbar
+- Top controls
+- Bubble universe centre
+- Collection list side panel
+- Right drawer
+
+Tablet:
+- Collapsible collection list
+- Controls wrap neatly
+- Drawer overlays
+
+Mobile:
+- Header compact
+- Filter button opens controls
+- Bubble labels shortened
+- Drawer becomes bottom sheet
+- Collection list can become horizontal or hidden behind tab
+- Must not overflow sideways
+
+Performance:
+- 50–100 bubbles should be smooth
+- Avoid React state updates every animation frame
+- Use refs for physics state
+- Memoize bubble nodes
+- Use CSS transforms
+- Lazy-load images
+- Avoid massive layout shifts
+
+Important design requirement:
+The first impression must be:
+“Wow, this is CryptoBubbles for NFTs.”
+
+Acceptance criteria:
+1. App builds successfully.
+2. / loads.
+3. /app loads.
+4. No 502 errors.
+5. App works without OPENSEA_API_KEY.
+6. Demo data appears if no API key exists.
+7. Bubbles show collection logos.
+8. Sidebar rows show collection logos beside names.
+9. Drawer shows collection logo and banner.
+10. Broken images fallback to initials.
+11. Bubbles move, collide, bounce, and stay inside the container.
+12. Search works.
+13. Sort works.
+14. Watchlist works with localStorage.
+15. OpenSea buttons work.
+16. App is responsive.
+17. No raw API keys in frontend.
+18. Code is clean and modular.
+
+Build order:
+1. Create Next.js app structure.
+2. Add Tailwind and base theme.
+3. Create NFTCollection type.
+4. Create mock data with images.
+5. Create CollectionAvatar component and test it everywhere.
+6. Build landing page.
+7. Build /app layout.
+8. Build BubbleUniverse with physics.
+9. Build sidebar collection list.
+10. Build collection drawer.
+11. Build controls/search/sort.
+12. Build watchlist.
+13. Add OpenSea provider.
+14. Add server API routes.
+15. Add data source fallback.
+16. Add outbound OpenSea route.
+17. Polish responsive design.
+18. Run final QA.
+
+Do not:
+- Do not build direct NFT buying.
+- Do not build wallet transaction signing.
+- Do not make it Magic Eden-focused.
+- Do not hardcode one image field in five different places.
+- Do not allow broken images.
+- Do not let API failure crash the app.
+- Do not overbuild backend accounts yet.
+
+After building, provide:
+- File structure summary
+- How to run the app
+- Env variables needed
+- What uses mock data
+- What uses OpenSea live data
+- How to add more chains/marketplaces later

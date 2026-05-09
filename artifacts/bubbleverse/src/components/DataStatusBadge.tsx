@@ -1,6 +1,6 @@
 import React from 'react';
 
-type DataSource = 'magiceden' | 'mock' | null;
+type DataSource = 'orbis' | 'magiceden' | 'mock' | null;
 
 interface DataStatusBadgeProps {
   source: DataSource;
@@ -10,8 +10,9 @@ interface DataStatusBadgeProps {
 export function DataStatusBadge({ source, className = '' }: DataStatusBadgeProps) {
   if (!source) return null;
 
-  const isLive = source === 'magiceden';
+  const isLive = source === 'orbis' || source === 'magiceden';
   const label =
+    source === 'orbis'    ? 'Orbis live' :
     source === 'magiceden' ? 'Magic Eden live' :
     source === 'mock'      ? 'Demo data' : 'Live data';
 

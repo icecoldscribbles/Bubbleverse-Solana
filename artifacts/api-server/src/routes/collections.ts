@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { createProvider } from "../lib/providers/index.js";
-import { MagicEdenProvider } from "../lib/providers/magiceden.js";
 import { MockProvider } from "../lib/providers/mock.js";
+import { OrbisProvider, fetchWalletAssets, getCachedCollections } from "../lib/providers/orbis.js";
 import type { NFTCollection } from "../lib/providers/types.js";
 
 const router: IRouter = Router();
@@ -70,11 +70,11 @@ router.get("/collections/:slug", async (req, res) => {
 // ── Data source status ────────────────────────────────────────────────────────
 router.get("/status/data-source", (_req, res) => {
   const { source } = createProvider();
-  const apiKeyPresent = !!process.env.MAGIC_EDEN_API_KEY;
+  const apiKeyPresent = !!process.env.ORBIS_API_KEY;
   res.json({ source, apiKeyPresent });
 });
 
-// ── Helius DAS types (internal) ───────────────────────────────────────────────
+// ── DAS asset types (shared between Helius and Orbis RPC proxy) ───────────────
 interface HeliusAsset {
   id: string;
   content?: {
@@ -120,7 +120,7 @@ interface PortfolioCollection {
   floorChange24hPercent: number | null;
   volume24hSol: number | null;
   marketplaceUrl: string | null;
-  dataSources: { wallet: "helius"; market: "magiceden" | "none" };
+  dataSources: { wallet: "orbis_rpc" | "helius"; market: "orbis" | "none" };
 }
 
 function normalizeAsset(item: HeliusAsset, walletAddr: string): WalletNft | null {
@@ -140,6 +140,7 @@ function normalizeAsset(item: HeliusAsset, walletAddr: string): WalletNft | null
     meta?.symbol ??
     null;
 
+  // Outbound marketplace link always points to Magic Eden (buy link only)
   const meUrl = collectionAddress
     ? `https://magiceden.io/marketplace/${collectionAddress}`
     : null;
@@ -169,6 +170,8 @@ function groupNfts(nfts: WalletNft[]): Map<string, WalletNft[]> {
 }
 
 // ── Wallet NFTs endpoint ──────────────────────────────────────────────────────
+// Primary: Orbis Helius-proxy (same ORBIS_API_KEY, no separate HELIUS_API_KEY needed)
+// Fallback: direct Helius (HELIUS_API_KEY) if no Orbis key configured
 router.get("/wallet-nfts", async (req, res) => {
   const wallet = String(req.query.wallet || "").trim();
   if (!wallet || wallet.length < 32) {
@@ -176,51 +179,66 @@ router.get("/wallet-nfts", async (req, res) => {
     return;
   }
 
+  const orbisKey  = process.env.ORBIS_API_KEY;
   const heliusKey = process.env.HELIUS_API_KEY;
-  if (!heliusKey) {
+
+  if (!orbisKey && !heliusKey) {
+    req.log.info("No API key configured for wallet NFT lookup");
     res.json({ collections: [], source: "none", total: 0 });
     return;
   }
 
   try {
-    // Fetch all NFTs — one page of 1000 covers most wallets
-    const heliusRes = await fetch(
-      `https://mainnet.helius-rpc.com/?api-key=${heliusKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "getAssetsByOwner",
-          params: {
-            ownerAddress: wallet,
-            page: 1,
-            limit: 1000,
-            displayOptions: {
-              showCollectionMetadata: true,
-              showFungible: false,
-              showNativeBalance: false,
-            },
-          },
-        }),
-        signal: AbortSignal.timeout(20_000),
-      }
-    );
+    let rawItems: HeliusAsset[];
+    let walletSource: "orbis_rpc" | "helius";
 
-    if (!heliusRes.ok) {
-      req.log.warn({ status: heliusRes.status }, "Helius request failed");
-      res.json({ collections: [], source: "error", total: 0 });
-      return;
+    if (orbisKey) {
+      // Use Orbis Helius-proxy — same API key, no extra secret needed
+      req.log.info({ wallet }, "Fetching wallet NFTs via Orbis RPC proxy");
+      rawItems     = (await fetchWalletAssets(orbisKey, wallet)) as HeliusAsset[];
+      walletSource = "orbis_rpc";
+    } else {
+      // Fall back to direct Helius
+      req.log.info({ wallet }, "Fetching wallet NFTs via direct Helius");
+      const heliusRes = await fetch(
+        `https://mainnet.helius-rpc.com/?api-key=${heliusKey}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            method: "getAssetsByOwner",
+            params: {
+              ownerAddress: wallet,
+              page: 1,
+              limit: 1000,
+              displayOptions: {
+                showCollectionMetadata: true,
+                showFungible: false,
+                showNativeBalance: false,
+              },
+            },
+          }),
+          signal: AbortSignal.timeout(20_000),
+        }
+      );
+      if (!heliusRes.ok) {
+        req.log.warn({ status: heliusRes.status }, "Helius request failed");
+        res.json({ collections: [], source: "error", total: 0 });
+        return;
+      }
+      const heliusData = (await heliusRes.json()) as {
+        result?: { items?: HeliusAsset[] };
+      };
+      rawItems     = heliusData.result?.items ?? [];
+      walletSource = "helius";
     }
 
-    const heliusData = (await heliusRes.json()) as {
-      result?: { items?: HeliusAsset[]; total?: number };
-    };
+    req.log.info({ wallet, nftCount: rawItems.length }, "Raw NFTs fetched");
 
-    const items = heliusData.result?.items ?? [];
     const nfts: WalletNft[] = [];
-    for (const item of items) {
+    for (const item of rawItems) {
       const nft = normalizeAsset(item, wallet);
       if (nft) nfts.push(nft);
     }
@@ -228,19 +246,25 @@ router.get("/wallet-nfts", async (req, res) => {
     // Group by collection
     const grouped = groupNfts(nfts);
 
-    // Load ME market data from cache (fast — uses in-memory TTL cache)
+    // Load Orbis market data from in-memory cache for floor price cross-reference
     let marketData: NFTCollection[] = [];
     try {
       const { provider } = createProvider();
-      if (provider instanceof MagicEdenProvider) {
-        marketData = await provider.getTrendingCollections({ limit: 100 });
+      if (provider instanceof OrbisProvider) {
+        marketData = await provider.getTrendingCollections({ limit: 200 });
+      } else {
+        marketData = getCachedCollections();
       }
     } catch { /* market data optional */ }
 
-    // Build a lookup map from ME data by symbol and name
-    const marketBySymbol = new Map<string, NFTCollection>();
-    const marketByName   = new Map<string, NFTCollection>();
+    req.log.info({ marketCollections: marketData.length }, "Orbis market data loaded for cross-reference");
+
+    // Build lookup maps by collectionAddress, symbol, name
+    const marketByAddress = new Map<string, NFTCollection>();
+    const marketBySymbol  = new Map<string, NFTCollection>();
+    const marketByName    = new Map<string, NFTCollection>();
     for (const mc of marketData) {
+      if (mc.symbol) marketByAddress.set(mc.symbol.toLowerCase(), mc);
       if (mc.symbol) marketBySymbol.set(mc.symbol.toLowerCase(), mc);
       marketByName.set(mc.name.toLowerCase(), mc);
     }
@@ -248,43 +272,44 @@ router.get("/wallet-nfts", async (req, res) => {
     // Build portfolio collections
     const portfolioCollections: PortfolioCollection[] = [];
     for (const [, groupNftList] of grouped) {
-      const first = groupNftList[0];
-      const colName  = first.collectionName ?? "Unknown Collection";
+      const first     = groupNftList[0];
+      const colName   = first.collectionName ?? "Unknown Collection";
       const colSymbol = first.symbol;
+      const colAddr   = first.collectionAddress;
 
-      // Try to match with ME market data
+      // Cross-reference with Orbis market data
       let market: NFTCollection | undefined;
-      if (colSymbol) market = marketBySymbol.get(colSymbol.toLowerCase());
+      if (colAddr)   market = marketByAddress.get(colAddr.toLowerCase());
+      if (!market && colSymbol) market = marketBySymbol.get(colSymbol.toLowerCase());
       if (!market)   market = marketByName.get(colName.toLowerCase());
 
-      // Use collection image: prefer market data image, then first NFT with image
       const image =
         market?.image ??
         first.image ??
         groupNftList.find((n) => n.image)?.image ??
         null;
 
-      const meUrl =
-        market?.marketplaceUrl ??
-        first.marketplaceUrl ??
-        null;
+      // Outbound link: prefer Orbis marketplace page, then Magic Eden
+      const orbisUrl  = market?.marketplaceUrl ?? null;
+      const meUrl     = first.marketplaceUrl ?? null;
+      const marketUrl = orbisUrl ?? meUrl;
 
       portfolioCollections.push({
-        collectionName:      colName,
-        collectionAddress:   first.collectionAddress,
-        symbol:              colSymbol,
+        collectionName:        colName,
+        collectionAddress:     colAddr,
+        symbol:                colSymbol,
         image,
-        ownedCount:          groupNftList.length,
-        nfts:                groupNftList,
-        floorPriceSol:       market?.floorPrice ?? null,
+        ownedCount:            groupNftList.length,
+        nfts:                  groupNftList,
+        floorPriceSol:         market?.floorPrice ?? null,
         floorChange24hPercent: market?.floorChange24h ?? null,
-        volume24hSol:        market?.volume24h ?? null,
-        marketplaceUrl:      meUrl,
-        dataSources:         { wallet: "helius", market: market ? "magiceden" : "none" },
+        volume24hSol:          market?.volume24h ?? null,
+        marketplaceUrl:        marketUrl,
+        dataSources:           { wallet: walletSource, market: market ? "orbis" : "none" },
       });
     }
 
-    // Sort by estimated value descending (ownedCount × floorPrice, then ownedCount)
+    // Sort by estimated value (ownedCount × floorPrice desc, then ownedCount desc)
     portfolioCollections.sort((a, b) => {
       const av = a.ownedCount * (a.floorPriceSol ?? 0);
       const bv = b.ownedCount * (b.floorPriceSol ?? 0);
@@ -292,37 +317,26 @@ router.get("/wallet-nfts", async (req, res) => {
       return b.ownedCount - a.ownedCount;
     });
 
-    res.json({ collections: portfolioCollections, source: "helius", total: nfts.length });
+    req.log.info({ wallet, collections: portfolioCollections.length, total: nfts.length }, "Wallet NFTs grouped");
+    res.json({ collections: portfolioCollections, source: walletSource, total: nfts.length });
   } catch (err) {
     req.log.warn({ err }, "Wallet NFT fetch failed");
     res.json({ collections: [], source: "error", total: 0 });
   }
 });
 
-// ── Legacy wallet holdings ────────────────────────────────────────────────────
+// ── Legacy wallet holdings (kept for backward compat) ─────────────────────────
 router.get("/wallet/:address/holdings", async (req, res) => {
   const { address } = req.params;
   if (!address || address.length < 32) {
     res.status(400).json({ error: "Invalid wallet address" });
     return;
   }
-
-  const { provider } = createProvider();
-  try {
-    if (provider instanceof MagicEdenProvider) {
-      const collections = await provider.fetchWalletCollections(address);
-      res.json({ collections, source: "helius" });
-    } else {
-      res.json({ collections: [], source: "none" });
-    }
-  } catch (err) {
-    req.log.warn({ err }, "Wallet holdings fetch failed");
-    res.json({ collections: [], source: "error" });
-  }
+  res.json({ collections: [], source: "none" });
 });
 
-// ── Magic Eden redirect ───────────────────────────────────────────────────────
-router.get("/out/magiceden", async (req, res) => {
+// ── Magic Eden redirect (outbound buy link only — not a data source) ───────────
+router.get("/out/magiceden", (req, res) => {
   const slug = String(req.query.collection || "");
   if (!slug) {
     res.redirect("https://magiceden.io");

@@ -42,7 +42,7 @@ export interface NFTCollection {
   };
   bubbleScore: number | null;
   topOffer?: number | null;
-  dataSource: "magiceden" | "mock" | "opensea" | "reservoir" | "coingecko";
+  dataSource: "orbis" | "mock" | "magiceden" | "opensea" | "reservoir" | "coingecko";
 }
 
 export interface NFTProvider {

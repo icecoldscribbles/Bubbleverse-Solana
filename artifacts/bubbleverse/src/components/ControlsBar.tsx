@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/select";
 import { Star, LayoutGrid, List, RefreshCw, Package, Wallet } from "lucide-react";
 
-type DataSource = 'magiceden' | 'mock' | null;
+type DataSource = 'orbis' | 'magiceden' | 'mock' | null;
 
 interface ControlsBarProps {
   source: DataSource;

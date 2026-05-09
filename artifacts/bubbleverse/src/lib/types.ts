@@ -42,7 +42,7 @@ export interface NFTCollection {
   };
   bubbleScore: number | null;
   topOffer?: number | null;
-  dataSource: "magiceden" | "mock";
+  dataSource: "orbis" | "mock" | "magiceden";
   // Portfolio mode — only set when displaying a wallet's owned collection
   ownedNftCount?: number;
 }
@@ -73,7 +73,7 @@ export interface PortfolioCollection {
   volume24hSol: number | null;
   marketplaceUrl: string | null;
   dataSources: {
-    wallet: "helius";
-    market: "magiceden" | "none";
+    wallet: "orbis_rpc" | "helius";
+    market: "orbis" | "magiceden" | "none";
   };
 }

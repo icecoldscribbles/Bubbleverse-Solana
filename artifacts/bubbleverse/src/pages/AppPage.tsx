@@ -12,7 +12,7 @@ import { useStore } from "@/store/useStore";
 import { NFTCollection, PortfolioCollection } from "@/lib/types";
 import { Wallet, RefreshCw } from "lucide-react";
 
-type DataSource = "magiceden" | "mock";
+type DataSource = "orbis" | "magiceden" | "mock";
 
 // Throws on failure so TanStack Query keeps the previous successful data visible
 // instead of replacing it with an empty result.
@@ -59,12 +59,12 @@ function portfolioToCollection(pc: PortfolioCollection): NFTCollection {
     totalSupply: null,
     holders: null,
     marketCapEstimate: estValue > 0 ? estValue : null,
-    verified: pc.dataSources.market === "magiceden",
+    verified: pc.dataSources.market === "orbis",
     marketplaceUrl: pc.marketplaceUrl,
     marketplaces: { magicEden: pc.marketplaceUrl },
     bubbleScore: null,
     topOffer: null,
-    dataSource: pc.dataSources.market === "magiceden" ? "magiceden" : "mock",
+    dataSource: pc.dataSources.market === "orbis" ? "orbis" : "mock",
     ownedNftCount: pc.ownedCount,
   };
 }
@@ -260,7 +260,7 @@ export default function AppPage() {
         <Navbar />
         <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
           <ControlsBar
-            source={source as "magiceden" | "mock" | null}
+            source={source as "orbis" | "magiceden" | "mock" | null}
             onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
             isRefreshing={isPortfolio ? portfolioLoading : isFetching}
             lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
@@ -288,7 +288,7 @@ export default function AppPage() {
         <div className="h-[57px] shrink-0" />
 
         <ControlsBar
-          source={source as "magiceden" | "mock" | null}
+          source={source as "orbis" | "magiceden" | "mock" | null}
           onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
           isRefreshing={isPortfolio ? portfolioLoading : isFetching}
           lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}

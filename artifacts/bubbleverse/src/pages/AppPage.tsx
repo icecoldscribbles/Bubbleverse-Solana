@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useMemo, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { ControlsBar } from "@/components/ControlsBar";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
@@ -10,7 +11,7 @@ import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection } from "@/lib/types";
 
-type DataSource = "opensea" | "reservoir" | "coingecko" | "mock";
+type DataSource = "magiceden" | "mock" | "opensea" | "reservoir" | "coingecko";
 
 async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: DataSource }> {
   try {
@@ -18,45 +19,83 @@ async function fetchCollections(limit: number): Promise<{ collections: NFTCollec
     if (res.ok) {
       return res.json() as Promise<{ collections: NFTCollection[]; source: DataSource }>;
     }
-  } catch {
-    // fall through
-  }
+  } catch { /* fall through */ }
   return { collections: [], source: "mock" };
+}
+
+async function fetchWalletHoldings(address: string): Promise<{ collections: string[]; source: string }> {
+  try {
+    const res = await fetch(`/api/wallet/${address}/holdings`);
+    if (res.ok) return res.json();
+  } catch { /* ignore */ }
+  return { collections: [], source: "none" };
 }
 
 export default function AppPage() {
   const {
     sortBy, timeframe, viewMode,
-    searchQuery, verifiedOnly, watchlistOnly, watchlist,
+    searchQuery, watchlistOnly, watchlist,
     hideZeroMovements,
+    walletAddress, walletCollections, setWalletCollections,
+    myBubbleVerse,
   } = useStore();
 
-  // Floor price is a current collection-level value — never timeframe-scoped.
-  // Only the displayed % change and volume label vary by timeframe, which is
-  // handled entirely in the frontend. Removing `timeframe` from the query key
-  // prevents unnecessary re-fetches when the user switches timeframes.
-  const { data, isLoading } = useQuery({
-    queryKey: ["collections", "trending", sortBy],
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ["collections", "trending"],
     queryFn: () => fetchCollections(150),
-    refetchInterval: 5 * 60_000,
-    staleTime: 4 * 60_000,
+    refetchInterval: 60_000,   // auto-refresh every 60 seconds
+    staleTime: 55_000,
   });
 
-  const filtered = (data?.collections ?? []).filter((c) => {
-    if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
-    if (verifiedOnly && !c.verified) return false;
-    if (watchlistOnly && !watchlist.includes(c.slug)) return false;
-    if (hideZeroMovements && c.floorChange24h === 0) return false;
-    return true;
+  const walletQuery = useQuery({
+    queryKey: ["wallet", walletAddress],
+    queryFn: () => fetchWalletHoldings(walletAddress!),
+    enabled: !!walletAddress,
+    staleTime: 2 * 60_000,
   });
+
+  useEffect(() => {
+    if (walletQuery.data?.collections) {
+      setWalletCollections(walletQuery.data.collections);
+    }
+  }, [walletQuery.data, setWalletCollections]);
+
+  const filtered = useMemo(() => {
+    const raw = data?.collections ?? [];
+    return raw.filter((c) => {
+      if (searchQuery &&
+          !c.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+          !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      if (watchlistOnly && !watchlist.includes(c.slug)) return false;
+      if (hideZeroMovements && c.floorChange24h === 0) return false;
+      if (myBubbleVerse && walletCollections.length > 0 && !walletCollections.includes(c.slug)) return false;
+      return true;
+    });
+  }, [data?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements, myBubbleVerse, walletCollections]);
+
+  const sorted = useMemo(() => {
+    const arr = [...filtered];
+    if (sortBy === "gainers")     arr.sort((a, b) => (b.floorChange24h ?? -999) - (a.floorChange24h ?? -999));
+    else if (sortBy === "losers") arr.sort((a, b) => (a.floorChange24h ?? 999)  - (b.floorChange24h ?? 999));
+    else if (sortBy === "floorPrice")  arr.sort((a, b) => (b.floorPrice  ?? 0) - (a.floorPrice  ?? 0));
+    else if (sortBy === "listedCount") arr.sort((a, b) => (b.listedCount ?? 0) - (a.listedCount ?? 0));
+    else arr.sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0));
+    return arr;
+  }, [filtered, sortBy]);
+
+  const noResults = !isLoading && sorted.length === 0;
+  const noWalletNFTs = myBubbleVerse && walletAddress && walletCollections.length === 0 && !walletQuery.isLoading;
 
   return (
     <div className="h-[100dvh] flex flex-col bg-[#041128] overflow-hidden">
       <Navbar />
 
       <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
-        <ControlsBar source={data?.source ?? null} />
+        <ControlsBar
+          source={data?.source ?? null}
+          onRefresh={() => refetch()}
+          isRefreshing={isFetching}
+        />
 
         {/* Body: bubbles + table + footer */}
         <div className="flex-1 flex flex-col overflow-hidden">
@@ -73,10 +112,18 @@ export default function AppPage() {
                       </div>
                     </div>
                   </div>
+                ) : noWalletNFTs ? (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="text-center max-w-xs px-4">
+                      <div className="text-4xl mb-3">🎒</div>
+                      <div className="text-white/60 text-sm font-medium mb-1">No Solana NFT collections found in this wallet yet.</div>
+                      <div className="text-white/30 text-xs">Try buying some on Magic Eden!</div>
+                    </div>
+                  </div>
                 ) : (
-                  <BubbleUniverse collections={filtered} />
+                  <BubbleUniverse collections={sorted} />
                 )}
-                {!isLoading && filtered.length === 0 && (
+                {!isLoading && noResults && !noWalletNFTs && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="text-center">
                       <div className="text-4xl mb-3">🔭</div>
@@ -87,12 +134,11 @@ export default function AppPage() {
               </div>
 
               {/* Bottom data table */}
-              <CollectionTable collections={filtered} isLoading={isLoading} />
+              <CollectionTable collections={sorted} isLoading={isLoading} />
             </>
           ) : (
-            /* List-only mode */
             <div className="flex-1 overflow-hidden flex flex-col">
-              <CollectionTable collections={filtered} isLoading={isLoading} />
+              <CollectionTable collections={sorted} isLoading={isLoading} />
             </div>
           )}
 

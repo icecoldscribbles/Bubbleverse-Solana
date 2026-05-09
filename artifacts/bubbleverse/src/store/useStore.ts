@@ -46,6 +46,16 @@ interface StoreState {
 
   tableCollapsed: boolean;
   setTableCollapsed: (v: boolean) => void;
+
+  // Wallet
+  walletAddress: string | null;
+  setWalletAddress: (addr: string | null) => void;
+
+  walletCollections: string[];
+  setWalletCollections: (slugs: string[]) => void;
+
+  myBubbleVerse: boolean;
+  setMyBubbleVerse: (v: boolean) => void;
 }
 
 export const useStore = create<StoreState>()(
@@ -67,7 +77,7 @@ export const useStore = create<StoreState>()(
       timeframe: '24h',
       setTimeframe: (timeframe) => set({ timeframe }),
 
-      sizeMetric: 'volume24h',
+      sizeMetric: 'floorChange24h',
       setSizeMetric: (sizeMetric) => set({ sizeMetric }),
 
       searchQuery: '',
@@ -91,11 +101,20 @@ export const useStore = create<StoreState>()(
       showAsCurrency: true,
       setShowAsCurrency: (showAsCurrency) => set({ showAsCurrency }),
 
-      hideZeroMovements: true,
+      hideZeroMovements: false,
       setHideZeroMovements: (hideZeroMovements) => set({ hideZeroMovements }),
 
       tableCollapsed: false,
       setTableCollapsed: (tableCollapsed) => set({ tableCollapsed }),
+
+      walletAddress: null,
+      setWalletAddress: (walletAddress) => set({ walletAddress }),
+
+      walletCollections: [],
+      setWalletCollections: (walletCollections) => set({ walletCollections }),
+
+      myBubbleVerse: false,
+      setMyBubbleVerse: (myBubbleVerse) => set({ myBubbleVerse }),
     }),
     {
       name: 'bubbleverse-storage',

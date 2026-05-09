@@ -60,9 +60,10 @@ export function CollectionDrawer() {
   const colorClass = changeTextColor(collection.floorChange24h);
   const ChangeIcon = changeIsNull ? Minus : changeVal > 0 ? TrendingUp : changeVal < 0 ? TrendingDown : Minus;
   const isPositive = changeVal >= 0;
-  const openSeaUrl = collection.marketplaces?.openSea ?? collection.marketplaceUrl ?? `https://opensea.io/collection/${collection.slug}`;
+  const meUrl = collection.marketplaces?.magicEden ?? collection.marketplaceUrl ?? `https://magiceden.io/marketplace/${collection.slug}`;
   const offer = collection.topOffer ?? null;
   const chartColor = isPositive ? '#16ff9d' : '#f645de';
+  const curr = collection.floorCurrency ?? 'SOL';
 
   return (
     <AnimatePresence>
@@ -128,7 +129,7 @@ export function CollectionDrawer() {
                 </h2>
                 <div className="flex items-center gap-2 mt-1.5">
                   <span className="text-sm font-bold text-white">
-                    {formatFloor(collection.floorPrice, collection.floorCurrency)}
+                    {formatFloor(collection.floorPrice, curr)}
                   </span>
                   <span className={`flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
                     isPositive ? 'bg-[#16ff9d]/10 text-[#16ff9d]' : 'bg-[#f645de]/10 text-[#f645de]'
@@ -142,10 +143,10 @@ export function CollectionDrawer() {
               {/* Stats grid */}
               <div className="px-5 pb-3 grid grid-cols-3 gap-2">
                 <StatBox label="Supply"      value={collection.totalSupply?.toLocaleString() ?? 'N/A'} />
-                <StatBox label="Floor Price" value={formatFloor(collection.floorPrice, collection.floorCurrency)} />
-                <StatBox label="24h Vol"     value={formatVolume(collection.volume24h, collection.floorCurrency)} />
+                <StatBox label="Floor"       value={formatFloor(collection.floorPrice, curr)} />
+                <StatBox label="Vol 24h"     value={formatVolume(collection.volume24h, curr)} />
                 <StatBox label="Holders"     value={formatNumber(collection.holders)} />
-                <StatBox label="Top Offer"   value={offer ? formatFloor(offer, collection.floorCurrency) : 'N/A'} />
+                <StatBox label="Top Offer"   value={offer ? formatFloor(offer, curr) : 'N/A'} />
                 <StatBox label="Listed"      value={collection.listedCount?.toLocaleString() ?? 'N/A'} />
               </div>
 
@@ -183,10 +184,10 @@ export function CollectionDrawer() {
               {/* CTA */}
               <div className="px-5 pb-5">
                 <Button
-                  className="w-full bg-[#16ff9d] hover:bg-[#12e08a] text-[#071d43] font-bold h-10 rounded-xl text-sm gap-2"
-                  onClick={() => window.open(openSeaUrl, '_blank', 'noopener')}
+                  className="w-full bg-gradient-to-r from-[#16ff9d] to-[#0fd882] hover:opacity-90 text-[#071d43] font-bold h-10 rounded-xl text-sm gap-2"
+                  onClick={() => window.open(meUrl, '_blank', 'noopener')}
                 >
-                  View on OpenSea
+                  View on Magic Eden
                   <ExternalLink className="w-4 h-4" />
                 </Button>
               </div>

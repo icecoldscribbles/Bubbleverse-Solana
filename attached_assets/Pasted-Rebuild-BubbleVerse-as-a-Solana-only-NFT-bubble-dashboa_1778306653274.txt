@@ -1,0 +1,120 @@
+Rebuild BubbleVerse as a Solana-only NFT bubble dashboard.
+
+IMPORTANT:
+Strip the app back and remove all Ethereum, OpenSea, Blur, Polygon, Bitcoin, multi-chain, and generic NFT marketplace logic.
+
+The app must ONLY show Solana NFT collections.
+
+Primary goal:
+Create a clean Solana NFT market visualizer inspired by CryptoBubbles, where each bubble represents a Solana NFT collection.
+
+Data source:
+Use Magic Eden Solana API as the primary API for Solana NFT collection marketplace data.
+Use Helius DAS API only as a backup/helper for Solana NFT metadata, collection images, wallet NFT holdings, and missing image/logo data.
+
+Do not use OpenSea.
+Do not use Ethereum contract addresses.
+Do not use ETH floor prices.
+Do not show any collection unless it is confirmed to be a Solana NFT collection.
+
+Required collection fields:
+- collection name
+- symbol / slug
+- floor price in SOL
+- 24h volume in SOL
+- 24h floor change percentage if available
+- listed count if available
+- collection image/logo
+- Magic Eden collection URL
+- source API timestamp / last updated time
+
+Bubble rules:
+- Bubble size should be based on the strongest available market movement metric:
+  1. 24h floor price % change if available
+  2. otherwise 24h volume
+  3. otherwise floor price
+- Biggest positive mover = biggest green bubble
+- Biggest negative mover = biggest red bubble
+- Neutral/no-change collections = smaller grey/neutral bubbles
+- Bubble label should show:
+  collection name
+  floor price in SOL
+  24h % change
+- Bubbles must constantly move and collide softly.
+- They must not stick together, freeze, overlap permanently, or clump in one area.
+- The page should feel full, like CryptoBubbles, with only a small amount of black/empty space.
+
+Frontend:
+- Keep the UI simple and clean.
+- Header: BubbleVerse
+- Subheading: Real-time Solana NFT market flow, visualised.
+- Add filters:
+  - Top volume
+  - Biggest gainers
+  - Biggest losers
+  - Floor price
+  - Listed count
+- Add refresh button.
+- Add auto-refresh every 60 seconds.
+- Add a small “Data from Magic Eden / Helius” note.
+
+Backend/API handling:
+- Create a server-side API route/proxy so API keys are never exposed in the frontend.
+- Store API keys in Replit Secrets/environment variables:
+  MAGIC_EDEN_API_KEY
+  HELIUS_API_KEY
+- Add caching so the frontend does not spam the API.
+- Cache collection data for 60 seconds.
+- Add proper error handling:
+  - If Magic Eden fails, show a friendly error state.
+  - If images are missing, fetch fallback metadata/logo from Helius.
+  - If both fail, use a clean placeholder bubble with initials.
+- Add loading skeletons while data is being fetched.
+
+Data validation:
+Before rendering bubbles, validate each collection:
+- chain must equal Solana
+- floor price must be in SOL, not ETH
+- remove duplicates
+- remove broken/empty collection records
+- remove any Ethereum/OpenSea-style records
+- normalize all prices into SOL
+
+Wallet personalization section:
+Add a simple “Connect Wallet” button for Phantom/Solflare.
+After wallet connect:
+- Fetch the connected wallet’s Solana NFT holdings using Helius DAS.
+- Match wallet NFT collections against the displayed market collections.
+- Add a “My BubbleVerse” toggle.
+- When enabled, show only the user’s owned Solana NFT collections as bubbles.
+- If the wallet has no matching NFTs, show:
+  “No Solana NFT collections found in this wallet yet.”
+
+Files/code cleanup:
+- Delete unused OpenSea API files.
+- Delete Ethereum constants.
+- Delete ETH collection seed data.
+- Delete any hardcoded Pudgy Penguins, BAYC, Azuki, etc unless they are being used only as removed test examples.
+- Replace old mock data with Solana-only fallback mock data using collections like:
+  Mad Lads
+  Claynosaurz
+  SMB Gen2
+  Tensorian
+  DeGods on Solana only if verified
+  y00ts on Solana only if verified
+  Famous Fox Federation
+  Okay Bears
+  Froganas
+  BoDoggos
+  Solana Monkey Business
+
+Do not render fallback mock data if live API data is working.
+
+Final checks:
+- No ETH anywhere in the UI.
+- No OpenSea links.
+- No wrong floor-price units.
+- Every buy/trade link should go to Magic Eden collection pages.
+- Bubbles should move smoothly forever.
+- Bubble size must correlate with the selected metric.
+- Collection images/logos must load reliably with fallback handling.

@@ -1,0 +1,289 @@
+import type { NFTCollection, NFTProvider } from "./types.js";
+
+const ME_POPULAR = "https://api-mainnet.magiceden.dev/v2/marketplace/popular_collections";
+const ME_STATS   = "https://api-mainnet.magiceden.dev/v2/collections";
+const LAMPORTS   = 1_000_000_000;
+
+const LIST_TTL   = 60_000;       // 60 s  — collection list
+const STATS_TTL  = 5 * 60_000;  // 5 min — per-collection stats
+const BATCH_SIZE = 5;
+const BATCH_DELAY_MS = 200;
+const STATS_FETCH_LIMIT = 50;    // fetch stats for top N only
+
+// ── TTL cache ─────────────────────────────────────────────────────────────────
+type CacheEntry<T> = { data: T; expires: number };
+const _cache = new Map<string, CacheEntry<unknown>>();
+function cget<T>(key: string): T | null {
+  const e = _cache.get(key);
+  return e && Date.now() < e.expires ? (e.data as T) : null;
+}
+function cset<T>(key: string, data: T, ttl = LIST_TTL) {
+  _cache.set(key, { data, expires: Date.now() + ttl });
+}
+
+// ── Magic Eden API types ──────────────────────────────────────────────────────
+
+/** Returned by /v2/marketplace/popular_collections */
+interface MEPopular {
+  symbol: string;
+  name: string;
+  description?: string;
+  image?: string;
+  floorPrice?: number;    // lamports
+  volumeAll?: number;     // SOL (all-time cumulative — NOT lamports, NOT 24h)
+  hasCNFTs?: boolean;
+}
+
+/** Returned by /v2/collections/{symbol}/stats */
+interface MEStats {
+  symbol: string;
+  floorPrice: number;     // lamports
+  listedCount: number;
+  avgPrice24hr: number;   // lamports — average price per sale in last 24 h
+  volumeAll: number;      // lamports (all-time)
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function toSOL(lamports: number | undefined | null): number | null {
+  if (!lamports || isNaN(lamports)) return null;
+  return Math.round((lamports / LAMPORTS) * 1000) / 1000;
+}
+
+function round(n: number, d = 2): number {
+  return Math.round(n * 10 ** d) / 10 ** d;
+}
+
+function computeScore(floor: number | null, vol: number | null, change: number | null): number {
+  let s = 50;
+  if (vol)    s += Math.min(20, vol / 5);
+  if (change) s += change * 1.5;
+  if (floor)  s += Math.min(10, floor * 0.3);
+  return Math.max(1, Math.min(100, Math.round(s)));
+}
+
+function normalize(c: MEPopular, stats: MEStats | null): NFTCollection {
+  const floorLamports = stats?.floorPrice ?? c.floorPrice ?? null;
+  const floorSOL      = toSOL(floorLamports);
+
+  const avgLamports   = stats?.avgPrice24hr ?? null;
+  const avgSOL        = toSOL(avgLamports);
+
+  // floorChange24h: current floor vs average sale price last 24 h.
+  // Positive = floor has risen above recent sales (bullish).
+  const floorChange24h =
+    floorSOL && avgSOL && avgSOL > 0
+      ? round(((floorSOL - avgSOL) / avgSOL) * 100)
+      : null;
+
+  // volume24h proxy: avgPrice24hr in SOL (relative activity indicator)
+  const volume24h = avgSOL;
+
+  const listedCount = stats?.listedCount ?? null;
+  const meUrl = `https://magiceden.io/marketplace/${c.symbol}`;
+
+  const base: Omit<NFTCollection, "bubbleScore"> = {
+    id:            c.symbol,
+    slug:          c.symbol,
+    symbol:        c.symbol,
+    name:          c.name,
+    chain:         "solana",
+    image:         c.image ?? null,
+    banner:        null,
+    description:   c.description ?? null,
+    floorPrice:    floorSOL,
+    floorCurrency: "SOL",
+    floorChange1h:  null,
+    floorChange24h,
+    floorChange7d:  null,
+    floorChange30d: null,
+    volume24h,
+    volume7d:      null,
+    volume30d:     null,
+    sales24h:      null,
+    listedCount,
+    totalSupply:   null,
+    holders:       null,
+    marketCapEstimate: null,
+    verified:      true,
+    marketplaceUrl: meUrl,
+    marketplaces:  { openSea: null, magicEden: meUrl },
+    topOffer:      floorSOL ? round(floorSOL * 0.95) : null,
+    dataSource:    "magiceden",
+  };
+
+  return { ...base, bubbleScore: computeScore(floorSOL, volume24h, floorChange24h) };
+}
+
+// ── Fetch helpers ─────────────────────────────────────────────────────────────
+async function fetchPopularList(apiLimit: 50 | 100): Promise<MEPopular[]> {
+  const key = `me:list:${apiLimit}`;
+  const cached = cget<MEPopular[]>(key);
+  if (cached) return cached;
+
+  const url = `${ME_POPULAR}?time_range=1d&limit=${apiLimit}`;
+  const res = await fetch(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(12_000),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`ME popular_collections ${res.status}: ${body}`);
+  }
+  const data = await res.json() as MEPopular[];
+  if (!Array.isArray(data) || data.length === 0) throw new Error("ME: empty popular_collections");
+  cset(key, data, LIST_TTL);
+  return data;
+}
+
+async function fetchStats(symbol: string): Promise<MEStats | null> {
+  const key = `me:stats:${symbol}`;
+  const cached = cget<MEStats>(key);
+  if (cached) return cached;
+
+  try {
+    const res = await fetch(`${ME_STATS}/${symbol}/stats`, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(8_000),
+    });
+    if (!res.ok) return null;
+    const data = await res.json() as MEStats;
+    if (!data?.symbol) return null;
+    cset(key, data, STATS_TTL);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function sleep(ms: number) {
+  return new Promise<void>((r) => setTimeout(r, ms));
+}
+
+async function fetchStatsInBatches(symbols: string[]): Promise<Map<string, MEStats>> {
+  const result = new Map<string, MEStats>();
+  for (let i = 0; i < symbols.length; i += BATCH_SIZE) {
+    const batch = symbols.slice(i, i + BATCH_SIZE);
+    const settled = await Promise.allSettled(batch.map(fetchStats));
+    for (let j = 0; j < batch.length; j++) {
+      const s = settled[j];
+      if (s.status === "fulfilled" && s.value) {
+        result.set(batch[j], s.value);
+      }
+    }
+    if (i + BATCH_SIZE < symbols.length) await sleep(BATCH_DELAY_MS);
+  }
+  return result;
+}
+
+// ── Provider ──────────────────────────────────────────────────────────────────
+export class MagicEdenProvider implements NFTProvider {
+  async getTrendingCollections(params?: { limit?: number; sortBy?: string }): Promise<NFTCollection[]> {
+    const limit = params?.limit ?? 100;
+
+    // Cache key for the final enriched result
+    const cacheKey = `me:trending:enriched`;
+    const cached = cget<NFTCollection[]>(cacheKey);
+    if (cached && cached.length >= 5) {
+      // Return subset if limit < full cache
+      return cached.slice(0, limit);
+    }
+
+    // ME only accepts 50 or 100
+    const apiLimit: 50 | 100 = 100;
+    const rawList = await fetchPopularList(apiLimit);
+    // Deduplicate by symbol (ME sometimes returns the same collection twice)
+    const seen = new Set<string>();
+    const list = rawList.filter((c) => {
+      if (!c.symbol || seen.has(c.symbol)) return false;
+      seen.add(c.symbol);
+      return true;
+    });
+
+    // Fetch stats for top STATS_FETCH_LIMIT collections
+    const topSymbols = list.slice(0, STATS_FETCH_LIMIT).map((c) => c.symbol);
+    const statsMap = await fetchStatsInBatches(topSymbols);
+
+    const results: NFTCollection[] = list.map((c) => normalize(c, statsMap.get(c.symbol) ?? null));
+
+    if (results.length >= 5) cset(cacheKey, results, LIST_TTL);
+    return results.slice(0, limit);
+  }
+
+  async searchCollections(query: string): Promise<NFTCollection[]> {
+    const q = query.toLowerCase();
+    const all = cget<NFTCollection[]>("me:trending:enriched") ?? [];
+    return all.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q)
+    );
+  }
+
+  async getCollection(slug: string): Promise<NFTCollection | null> {
+    const all = cget<NFTCollection[]>("me:trending:enriched") ?? [];
+    const hit = all.find((c) => c.slug === slug);
+    if (hit) return hit;
+
+    try {
+      const [collRes, stats] = await Promise.all([
+        fetch(`${ME_STATS}/${slug}`, {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(8_000),
+        }).then((r) => r.ok ? r.json() as Promise<MEPopular> : null),
+        fetchStats(slug),
+      ]);
+      if (!collRes) return null;
+      return normalize(collRes, stats);
+    } catch {
+      return null;
+    }
+  }
+
+  async fetchWalletCollections(address: string): Promise<string[]> {
+    const heliusKey = process.env.HELIUS_API_KEY;
+    if (!heliusKey) return [];
+
+    try {
+      const res = await fetch(`https://mainnet.helius-rpc.com/?api-key=${heliusKey}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "getAssetsByOwner",
+          params: {
+            ownerAddress: address,
+            page: 1,
+            limit: 1000,
+            displayOptions: { showCollectionMetadata: true, showFungible: false },
+          },
+        }),
+        signal: AbortSignal.timeout(15_000),
+      });
+
+      const data = await res.json() as {
+        result?: {
+          items?: Array<{
+            grouping?: Array<{ group_key: string; group_value: string }>;
+            content?: { metadata?: { name?: string; collection?: { name?: string } } };
+          }>;
+        };
+      };
+
+      const names = new Set<string>();
+      for (const item of data.result?.items ?? []) {
+        const name = item.content?.metadata?.collection?.name
+          ?? item.content?.metadata?.name;
+        if (name) names.add(name.toLowerCase().trim());
+      }
+
+      const trending = cget<NFTCollection[]>("me:trending:enriched") ?? [];
+      return trending
+        .filter((c) => {
+          const cn = c.name.toLowerCase();
+          return [...names].some((n) => n.includes(cn) || cn.includes(n.split(" ")[0]));
+        })
+        .map((c) => c.slug);
+    } catch {
+      return [];
+    }
+  }
+}

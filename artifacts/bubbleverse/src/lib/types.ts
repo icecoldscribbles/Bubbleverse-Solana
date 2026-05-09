@@ -1,14 +1,24 @@
-export type NFTChain = "ethereum" | "base" | "polygon" | "arbitrum" | "optimism" | "avalanche" | "solana" | "bitcoin" | "other";
+export type NFTChain =
+  | "solana"
+  | "ethereum"
+  | "base"
+  | "polygon"
+  | "arbitrum"
+  | "optimism"
+  | "avalanche"
+  | "bitcoin"
+  | "other";
 
 export interface NFTCollection {
   id: string;
   name: string;
   slug: string;
+  symbol: string | null;
   chain: NFTChain;
   image: string | null;
   banner: string | null;
   description: string | null;
-  floorPrice: number | null;          // current floor — never timeframe-scoped
+  floorPrice: number | null;          // current floor in SOL/ETH — never timeframe-scoped
   floorCurrency: string | null;
   floorChange1h: number | null;       // % change over 1 h
   floorChange24h: number | null;      // % change over 24 h
@@ -24,8 +34,13 @@ export interface NFTCollection {
   marketCapEstimate: number | null;
   verified: boolean;
   marketplaceUrl: string | null;
-  marketplaces: { openSea: string | null; magicEden?: string | null; };
+  marketplaces: {
+    openSea?: string | null;
+    magicEden?: string | null;
+    tensor?: string | null;
+    blur?: string | null;
+  };
   bubbleScore: number | null;
   topOffer?: number | null;
-  dataSource: "opensea" | "reservoir" | "coingecko" | "mock";
+  dataSource: "magiceden" | "mock" | "opensea" | "reservoir" | "coingecko";
 }

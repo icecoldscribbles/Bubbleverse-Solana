@@ -14,7 +14,8 @@ export function formatFloor(
   floorCurrency: string | null | undefined,
 ): string {
   if (floorPrice == null) return 'N/A';
-  return `${floorPrice} ${floorCurrency ?? 'ETH'}`;
+  const curr = floorCurrency ?? 'SOL';
+  return `${floorPrice} ${curr}`;
 }
 
 export function formatPercent(value: number | null | undefined): string {
@@ -28,10 +29,10 @@ export function formatVolume(
   currency: string | null | undefined,
 ): string {
   if (value == null) return 'N/A';
-  const curr = currency ?? 'ETH';
-  if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(2)}B ${curr}`;
-  if (value >= 1_000_000)     return `${(value / 1_000_000).toFixed(2)}M ${curr}`;
-  if (value >= 1_000)         return `${(value / 1_000).toFixed(2)}K ${curr}`;
+  const curr = currency ?? 'SOL';
+  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M ${curr}`;
+  if (value >= 1_000)     return `${(value / 1_000).toFixed(2)}K ${curr}`;
+  if (value >= 100)       return `${value.toFixed(0)} ${curr}`;
   return `${value.toFixed(2)} ${curr}`;
 }
 
@@ -58,10 +59,10 @@ export function getChangeForTimeframe(
 ): number | null {
   switch (timeframe) {
     case '1h':  return c.floorChange1h  ?? null;
-    case '6h':  return c.floorChange1h  ?? c.floorChange24h ?? null; // best approximation
+    case '6h':  return c.floorChange1h  ?? c.floorChange24h ?? null;
     case '7d':  return c.floorChange7d  ?? null;
     case '30d': return c.floorChange30d ?? null;
-    default:    return c.floorChange24h ?? null; // '24h' default
+    default:    return c.floorChange24h ?? null;
   }
 }
 
@@ -79,8 +80,14 @@ export function getVolumeForTimeframe(
   }
 }
 
-/** Human-readable label for a timeframe key, e.g. "7d" → "7 Day" */
+/** Human-readable label for a timeframe key */
 export function timeframeLabel(tf: string): string {
   const map: Record<string, string> = { '1h': '1H', '6h': '6H', '24h': '24H', '7d': '7D', '30d': '30D' };
   return map[tf] ?? tf.toUpperCase();
+}
+
+/** Abbreviate a wallet address */
+export function abbreviateAddress(addr: string): string {
+  if (addr.length < 10) return addr;
+  return `${addr.slice(0, 4)}...${addr.slice(-4)}`;
 }

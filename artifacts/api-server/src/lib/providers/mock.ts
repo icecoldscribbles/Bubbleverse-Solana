@@ -1,1164 +1,150 @@
 import type { NFTCollection, NFTProvider } from "./types.js";
 
-const cg = (url: string) => url;
-// Real collection logo URLs fetched from OpenSea API / CoinGecko CDN.
-// CollectionAvatar renders a gradient+initials fallback for any null entry.
 const AV_IMAGES: Record<string, string> = {
-  "proof-collective":            "https://coin-images.coingecko.com/nft_contracts/images/329/small/proof-collective.png?1707287271",
-  "bored-ape-kennel-club":       "https://i2c.seadn.io/admin-uploads/c4d5c95d036dca096cf5a3aa62cbb6/7bc4d5c95d036dca096cf5a3aa62cbb6.jpeg",
-  "clonex":                      "https://i2c.seadn.io/ethereum/75db99053ab444cfa0d8fb55d1f60547/2a98bfb35de339b49f3a4f0c4696c4/5c2a98bfb35de339b49f3a4f0c4696c4.png",
-  "remilio-babies":              "https://i2c.seadn.io/collection/remilio-babies/image/6168e731afd02d5e878eb03876cfd4/9d6168e731afd02d5e878eb03876cfd4.gif",
-  "rtfkt-mnlth":                 "https://i2c.seadn.io/ethereum/1049e9c84cf84a918a5fad99ba17b347/3820f622fe9d594982ad5f25dd90e9/f63820f622fe9d594982ad5f25dd90e9.jpeg",
-  "moonbirds-oddities":          "https://i2c.seadn.io/ethereum/0b743d3088294e2b88b2c003004c3044/3330b4c99d2ae712ae1e1930a6fb58/663330b4c99d2ae712ae1e1930a6fb58.png",
-  "otherdeed-expanded":          "https://i2c.seadn.io/collection/otherdeed-expanded/image/83ab4792a83cd81d5075b59514a34a/9583ab4792a83cd81d5075b59514a34a.png",
-  "hv-mtl":                      "https://i2c.seadn.io/ethereum/7f4c400e4679406d88a4a07b821c030e/a7f92df6d60e41327b69cdafea8831/82a7f92df6d60e41327b69cdafea8831.jpeg",
-  "10ktf-gucci-grail":           "https://i2c.seadn.io/ethereum/2cbda42db1d0426da70403f8d18b7a68/ce1d5c4ceea4448a0bf63465ba1f7a/2ace1d5c4ceea4448a0bf63465ba1f7a.png",
-  "world-of-women-galaxy":       "https://i2c.seadn.io/collection/world-of-women-galaxy/image_type_logo/20e55f17e6d30cc82f8fcd35347339/e320e55f17e6d30cc82f8fcd35347339.png",
-  "deadfellaz":                  "https://i2c.seadn.io/ethereum/c71431e52dd14ad1804cd13c554e88f2/709d3828d8c42007c6712d4655f16b/21709d3828d8c42007c6712d4655f16b.png",
-  "cryptoadz-by-gremplin":       "https://i2c.seadn.io/ethereum/017770c7600c4a9aa235e7a10f49e092/5527bc461fe26e3820635ec950826c/1f5527bc461fe26e3820635ec950826c.gif",
-  "nouns":                       "https://i2c.seadn.io/ethereum/45bee2f49bf744628270ed7e17da9b99/578c5892a0e584cef7a9c54b031395/cc578c5892a0e584cef7a9c54b031395.png",
-  "lil-nouns":                   "https://i2c.seadn.io/ethereum/3003497ddb614881b6f18495de4a2a16/029963dd22f541e1a09d72745a0503/a6029963dd22f541e1a09d72745a0503.png",
-  "blitmap":                     "https://i2c.seadn.io/ethereum/640ca0429ea14a88beddd592ad47b210/6229d303a4ee2ed9ccf83fe755ed57/b66229d303a4ee2ed9ccf83fe755ed57.gif",
-  "lootproject":                 "https://i2c.seadn.io/ethereum/778aa4ffe5c54067b64b21202c6cbfd5/5239cd491b4f5059e514c88304fd3a/b75239cd491b4f5059e514c88304fd3a.png",
-  "more-loot":                   "https://i2c.seadn.io/ethereum/778aa4ffe5c54067b64b21202c6cbfd5/5239cd491b4f5059e514c88304fd3a/b75239cd491b4f5059e514c88304fd3a.png",
-  "forgottenruneswizardscult":   "https://i2c.seadn.io/ethereum/5c1e776de37f42508da92ed914f65016/883bc556002107aacbbac7f65a1169/95883bc556002107aacbbac7f65a1169.png",
-  "forgottenruneswarriorsguild": "https://i2c.seadn.io/ethereum/ecb377cba5244307b29b5e1eee7d671d/9879b2e0c28980d25258556fa4b6ff/709879b2e0c28980d25258556fa4b6ff.png",
-  "forgottensouls":              "https://i2c.seadn.io/ethereum/c5922afe3e2b45d3b0c2906636d7221f/f34c6b823f629a244d7c15c42992c8/92f34c6b823f629a244d7c15c42992c8.png",
-  "cyberkongz":                  "https://i2c.seadn.io/admin-uploads/ea1f86c5f21a021529352fbbdf710d/a6ea1f86c5f21a021529352fbbdf710d.jpeg",
-  "cyberkongz-vx":               "https://i2c.seadn.io/collection/cyberkongz-vx/image/1e37ba0f1aa703aa27704162e597e8/011e37ba0f1aa703aa27704162e597e8.png",
-  "onchainmonkey":               "https://i2c.seadn.io/ethereum/d234442b5eb547b798e5ed50631f5e1f/95b0ff4591b3bc5da1a0bf78d03088/9e95b0ff4591b3bc5da1a0bf78d03088.gif",
-  "hapeprime":                   "https://i2c.seadn.io/ethereum/01760078c47e4c5190f499783221d175/76da086f4bbd07d8e6cdac14e3c02f/3f76da086f4bbd07d8e6cdac14e3c02f.png",
-  "guttercatgang":               "https://i2c.seadn.io/ethereum/7c442c218591431abaa1c80f0bd6fe62/cebbcc2bd41350da9eb2122c553c9b/cccebbcc2bd41350da9eb2122c553c9b.png",
-  "lazy-lions":                  "https://i2c.seadn.io/ethereum/5baba2c55f724962b7bd617069a2a84d/eb9880330f77bfb91178fbd47b6172/a6eb9880330f77bfb91178fbd47b6172.png",
-  "akutars":                     "https://i2c.seadn.io/ethereum/d63418d62e414e37bd3989c3835adc13/de76f5308074c066cb31ac504835c0/adde76f5308074c066cb31ac504835c0.png",
-  "digidaigaku":                 "https://i2c.seadn.io/ethereum/47bd251ceb354a7f8a10d32dd8114920/93ea8b5aed4dfcebd9feadc13a8574/fe93ea8b5aed4dfcebd9feadc13a8574.png",
-  "checks-vv-edition":           "https://i2c.seadn.io/collection/opepen-edition/image/c9ed2e584b4f6e418bf1ca15311844/b1c9ed2e584b4f6e418bf1ca15311844.jpeg",
-  "opepen-edition":              "https://i2c.seadn.io/collection/opepen-edition/image/c9ed2e584b4f6e418bf1ca15311844/b1c9ed2e584b4f6e418bf1ca15311844.jpeg",
-  "chromie-squiggle-by-snowfro": "https://i2c.seadn.io/ethereum/f171aeee4d65341191a1de574affab53/33026283124b2200c938c7a3395107/f233026283124b2200c938c7a3395107.png",
-  "fidenza-by-tyler-hobbs":      "https://i2c.seadn.io/collection/fidenza-by-tyler-hobbs/image/70936496054650faf8ee38a7cab5e8/ae70936496054650faf8ee38a7cab5e8.png",
-  "ringers-by-dmitri-cherniak":  "https://i2c.seadn.io/ethereum/f6776134bd793d94902009066eab83ef/981d19fbc6e5f0aef7768057a9b510/1c981d19fbc6e5f0aef7768057a9b510.png",
-  "terraforms-by-mathcastles":   "https://i2c.seadn.io/collection/terraforms-by-mathcastles/image/5fadab3d0f1f25bfc40f23ad06c1f6/d65fadab3d0f1f25bfc40f23ad06c1f6.png",
-  "mfers":                       "https://i2c.seadn.io/collection/mfers/image/bc27b08502e1d686f1c220d302494d/01bc27b08502e1d686f1c220d302494d.png",
-  "tubby-cats":                  "https://i2c.seadn.io/ethereum/0fe83a70c1634f83bbb3fe8f877a9635/2823d61f3b99c8e45340a9c3df2f34/982823d61f3b99c8e45340a9c3df2f34.png",
-  "sappy-seals":                 "https://i2c.seadn.io/collection/sappy-seals/image/570389cac190891fea96fe285cbf01/11570389cac190891fea96fe285cbf01.png",
-  "supducks":                    "https://i2c.seadn.io/ethereum/a6f949c7441e494cb0e3bd501de87d72/8b52c0f67c10d595e8057c37ba9e95/fd8b52c0f67c10d595e8057c37ba9e95.jpeg",
-  "veefriends":                  "https://i2c.seadn.io/collection/veefriends/image_type_logo/14dac63ac55553de06c5690fca2583/c214dac63ac55553de06c5690fca2583.png",
-  "veefriends-series-2":         "https://i2c.seadn.io/collection/veefriends-series-2/image_type_logo/d51cdf9418d18ed7b12ae299e4f96a/b9d51cdf9418d18ed7b12ae299e4f96a.png",
-  "rektguy":                     "https://i2c.seadn.io/collection/rektguy/image/5f1b200a067938f507cbe12bbbabc2/0d5f1b200a067938f507cbe12bbbabc2.jpeg",
-  "impostors-genesis-aliens":    "https://i2c.seadn.io/collection/impostors-genesis-aliens/image_type_logo/01873648d5875fcd93252ab04d213d/3301873648d5875fcd93252ab04d213d.png",
-  "murakami-lucky-cat-coin-bank":"https://i2c.seadn.io/ethereum/0fcf0a15db154c9e967e86bea8ba1a0d/92ecea708e21830467981633152379/fb92ecea708e21830467981633152379.png",
-  "the-doge-pound":              "https://i2c.seadn.io/ethereum/eed8f4ffc71d4e189dd8f3e5e0aeefda/209a47c8e80d9876a7ea31c4e9c434/88209a47c8e80d9876a7ea31c4e9c434.gif",
-  "rumble-kong-league":          "https://i2c.seadn.io/ethereum/16f7d822f555407c9aa5718804f1f5e2/6ed37820afd3d81fd2d942edbe5c0d/866ed37820afd3d81fd2d942edbe5c0d.jpeg",
-  "porsche-911":                 "https://i2c.seadn.io/ethereum/d095813a8e774576b22751de8bb73747/104c37d3649416ff628ec0a0518493/52104c37d3649416ff628ec0a0518493.png",
-  "ether-orcs":                  "https://i2c.seadn.io/ethereum/82e0d425a48848ec9b2241b72f05850d/6d6e47e335d824c7c4475ead6b9e0e/986d6e47e335d824c7c4475ead6b9e0e.png",
-  "smol-brains":                 "https://i2c.seadn.io/arbitrum/77cf28295af5456099f1e0d9353425d1/d916c202a01555dc5f6ae23bec48c2/74d916c202a01555dc5f6ae23bec48c2.png",
-  "psychedelics-anonymous-genesis": "https://i2c.seadn.io/collection/psychedelics-anonymous-genesis/image_type_logo/001bae135f49015c922c0acd5b280f/98001bae135f49015c922c0acd5b280f.jpeg",
-  "wolf-game":                   "https://i2c.seadn.io/abstract/0x43c6458efebb368b78b8b71280b3cfbe73d531b9/4cc26b1cf0373af69069cfefdafe46/a14cc26b1cf0373af69069cfefdafe46.png",
-  "neotokyo-citizens":           "https://i2c.seadn.io/collection/neotokyo-citizens/image/7bae7c89a17abddfd7b831461a3213/827bae7c89a17abddfd7b831461a3213.png",
-  "karafuru":                    "https://i2c.seadn.io/ethereum/9c11a7206b004b758d4a5f132fdf4ddd/efbc84e23fc760649775717cf63c14/a9efbc84e23fc760649775717cf63c14.jpeg",
-  "alienfrensnft":               "https://i2c.seadn.io/ethereum/a83703b5a4d943e3a4d6de021e9d6402/713e69e3a3a3e304ea7f0cd5d379ac/c8713e69e3a3a3e304ea7f0cd5d379ac.png",
-  "hashmasks":                   "https://i2c.seadn.io/ethereum/f0cdf725b16f4c9886e712a16dfaed87/94640b4fabf4edc4982ef594386c7f/8d94640b4fabf4edc4982ef594386c7f.jpeg",
-  "cyberbrokers":                "https://i2c.seadn.io/ethereum/d1839286b596401a83a5b77901677529/1263ee327373d92346ff44c129dc40/571263ee327373d92346ff44c129dc40.png",
+  "madlads":               "https://creator-hub-prod.s3.us-east-2.amazonaws.com/madlads_pfp_1681998009624.png",
+  "claynosaurz":           "https://creator-hub-prod.s3.us-east-2.amazonaws.com/claynosaurz_pfp_1668654321421.gif",
+  "solana_monkey_business":"https://creator-hub-prod.s3.us-east-2.amazonaws.com/solana_monkey_business_pfp_1681249052443.png",
+  "okay_bears":            "https://creator-hub-prod.s3.us-east-2.amazonaws.com/okay_bears_pfp_1681251116082.png",
+  "famous_fox_federation": "https://creator-hub-prod.s3.us-east-2.amazonaws.com/famous_fox_federation_pfp_1680780750417.png",
+  "degods":                "https://creator-hub-prod.s3.us-east-2.amazonaws.com/degods_pfp_1680953289025.png",
 };
-const av = (seed: string): string | null => AV_IMAGES[seed] ?? null;
 
-function score(c: Omit<NFTCollection, "bubbleScore">): number {
-  let s = 50;
-  if (c.volume24h)      s += Math.min(20, c.volume24h / 100);
-  if (c.floorChange24h) s += c.floorChange24h * 1.5;
-  if (c.sales24h)       s += Math.min(10, c.sales24h / 50);
-  return Math.max(0, Math.min(100, Math.round(s)));
-}
-
-/**
- * Deterministic per-collection seed so derived values are stable across
- * server restarts. Uses a simple djb2-style hash of the collection id.
- */
-function slugHash(s: string): number {
+function slugHash(slug: string): number {
   let h = 5381;
-  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) + s.charCodeAt(i)) & 0xffffffff;
+  for (let i = 0; i < slug.length; i++) h = ((h << 5) + h) ^ slug.charCodeAt(i);
   return Math.abs(h);
 }
 
-function m(p: Omit<NFTCollection, "dataSource" | "bubbleScore" | "floorChange1h" | "floorChange7d" | "floorChange30d"> & {
-  floorChange1h?: number | null;
-  floorChange7d?: number | null;
-  floorChange30d?: number | null;
-}): NFTCollection {
-  const h    = slugHash(p.id);
-  const c24  = p.floorChange24h ?? 0;
-
-  // Derive missing timeframe change fields from floorChange24h using stable seeds.
-  // floorChange1h  ≈ 15–35% of the 24h move
-  // floorChange7d  ≈ 150–300% of the 24h move
-  // floorChange30d ≈ 250–500% of the 24h move
-  const r1  = 0.15 + ((h       % 200) / 1000);   // 0.15 – 0.35
-  const r7  = 1.50 + ((h >>  4) % 150) / 100;     // 1.50 – 3.00
-  const r30 = 2.50 + ((h >>  8) % 250) / 100;     // 2.50 – 5.00
-
-  const floorChange1h  = p.floorChange1h  ?? (c24 !== 0 ? Math.round(c24 * r1  * 100) / 100 : 0);
-  const floorChange7d  = p.floorChange7d  ?? (c24 !== 0 ? Math.round(c24 * r7  * 100) / 100 : 0);
-  const floorChange30d = p.floorChange30d ?? (c24 !== 0 ? Math.round(c24 * r30 * 100) / 100 : 0);
-
-  // Auto-compute topOffer as ~92% of floor if not explicitly provided
-  const topOffer = p.topOffer != null
-    ? p.topOffer
-    : p.floorPrice != null
-      ? Math.round(p.floorPrice * 0.92 * 1000) / 1000
-      : null;
-
-  const base = { ...p, floorChange1h, floorChange7d, floorChange30d, topOffer, dataSource: "mock" as const };
-  return { ...base, bubbleScore: score(base) };
+function round(n: number, d = 2): number {
+  return Math.round(n * 10 ** d) / 10 ** d;
 }
 
-const os = (slug: string) => `https://opensea.io/collection/${slug}`;
-const mk = (slug: string) => ({ openSea: os(slug) });
-
-export const MOCK_COLLECTIONS: NFTCollection[] = [
-  // ── TIER 1: Blue chips ─────────────────────────────────────────────────────
-  // Values reflect real market data (early 2025): floors, volumes, holders, topOffer
-  m({ id:"cryptopunks", name:"CryptoPunks", slug:"cryptopunks", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/270/small/cryptopunks.png?1707287245"),
-      banner:null, description:"10,000 unique collectible characters on Ethereum. The original NFT.",
-      floorPrice:44.5, floorCurrency:"ETH", floorChange24h:-1.4,
-      volume24h:312, volume7d:2180, volume30d:8800, sales24h:7, listedCount:192,
-      totalSupply:10000, holders:3612, marketCapEstimate:445000, verified:true, topOffer:42.2,
-      marketplaceUrl:os("cryptopunks"), marketplaces:mk("cryptopunks") }),
-
-  m({ id:"pudgypenguins", name:"Pudgy Penguins", slug:"pudgypenguins", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/38/small/pudgy.jpg?1730778323"),
-      banner:null, description:"8,888 Pudgy Penguins on the Ethereum blockchain.",
-      floorPrice:10.95, floorCurrency:"ETH", floorChange24h:5.8,
-      volume24h:524, volume7d:3640, volume30d:14800, sales24h:47, listedCount:310,
-      totalSupply:8888, holders:4820, marketCapEstimate:97306, verified:true, topOffer:10.2,
-      marketplaceUrl:os("pudgypenguins"), marketplaces:mk("pudgypenguins") }),
-
-  m({ id:"boredapeyachtclub", name:"Bored Ape Yacht Club", slug:"boredapeyachtclub", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/20/small/bored-ape-yacht-club.png?1707287177"),
-      banner:null, description:"10,000 unique Bored Ape NFTs — your ticket into the Yacht Club.",
-      floorPrice:10.95, floorCurrency:"ETH", floorChange24h:0.9,
-      volume24h:218, volume7d:1530, volume30d:6100, sales24h:18, listedCount:432,
-      totalSupply:10000, holders:5680, marketCapEstimate:109500, verified:true, topOffer:10.35,
-      marketplaceUrl:os("boredapeyachtclub"), marketplaces:mk("boredapeyachtclub") }),
-
-  m({ id:"azuki", name:"Azuki", slug:"azuki", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/246/small/azuki-ezgif.com-avif-to-webp-converter.webp?1719456493"),
-      banner:null, description:"10,000 avatars that give you access to The Garden.",
-      floorPrice:6.28, floorCurrency:"ETH", floorChange24h:-2.1,
-      volume24h:298, volume7d:1860, volume30d:7420, sales24h:47, listedCount:520,
-      totalSupply:10000, holders:4701, marketCapEstimate:62800, verified:true, topOffer:5.95,
-      marketplaceUrl:os("azuki"), marketplaces:mk("azuki") }),
-
-  // ── TIER 2: High-value ──────────────────────────────────────────────────────
-  m({ id:"proof-collective", name:"Proof Collective", slug:"proof-collective", chain:"ethereum",
-      image: av("proof-collective"), banner:null,
-      description:"1,000 membership passes granting access to the PROOF ecosystem.",
-      floorPrice:3.95, floorCurrency:"ETH", floorChange24h:-0.9,
-      volume24h:28, volume7d:198, volume30d:792, sales24h:7, listedCount:98,
-      totalSupply:1000, holders:780, marketCapEstimate:3950, verified:true, topOffer:3.7,
-      marketplaceUrl:os("proof-collective"), marketplaces:mk("proof-collective") }),
-
-  m({ id:"miladymaker", name:"Milady Maker", slug:"milady", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/317/small/milady.webp?1719455785"),
-      banner:null, description:"Radically self-expressive. 10,000 on-chain Milady NFTs.",
-      floorPrice:3.12, floorCurrency:"ETH", floorChange24h:8.9,
-      volume24h:186, volume7d:1300, volume30d:5200, sales24h:59, listedCount:680,
-      totalSupply:10000, holders:3180, marketCapEstimate:31200, verified:true, topOffer:2.95,
-      marketplaceUrl:os("milady"), marketplaces:mk("milady") }),
-
-  m({ id:"mutant-ape-yacht-club", name:"Mutant Ape Yacht Club", slug:"mutant-ape-yacht-club", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/104/small/mayc.png?1707287200"),
-      banner:null, description:"Up to 20,000 Mutant Apes produced by exposure to a vial of MUTANT SERUM.",
-      floorPrice:2.88, floorCurrency:"ETH", floorChange24h:1.2,
-      volume24h:162, volume7d:1130, volume30d:4520, sales24h:56, listedCount:890,
-      totalSupply:19446, holders:11920, marketCapEstimate:56004, verified:true, topOffer:2.72,
-      marketplaceUrl:os("mutant-ape-yacht-club"), marketplaces:mk("mutant-ape-yacht-club") }),
-
-  m({ id:"meebits", name:"Meebits", slug:"meebits", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/28/small/meebits.png?1707287182"),
-      banner:null, description:"20,000 unique 3D voxel characters by Larva Labs.",
-      floorPrice:1.98, floorCurrency:"ETH", floorChange24h:0.3,
-      volume24h:72, volume7d:504, volume30d:2016, sales24h:36, listedCount:1180,
-      totalSupply:20000, holders:6920, marketCapEstimate:39600, verified:true, topOffer:1.85,
-      marketplaceUrl:os("meebits"), marketplaces:mk("meebits") }),
-
-  m({ id:"bored-ape-kennel-club", name:"Bored Ape Kennel Club", slug:"bored-ape-kennel-club", chain:"ethereum",
-      image: av("bored-ape-kennel-club"), banner:null,
-      description:"Every Bored Ape needs a four-legged companion.",
-      floorPrice:1.72, floorCurrency:"ETH", floorChange24h:2.1,
-      volume24h:68, volume7d:476, volume30d:1904, sales24h:39, listedCount:740,
-      totalSupply:9602, holders:6100, marketCapEstimate:16515, verified:true, topOffer:1.61,
-      marketplaceUrl:os("bored-ape-kennel-club"), marketplaces:mk("bored-ape-kennel-club") }),
-
-  m({ id:"clonex", name:"CloneX", slug:"clonex", chain:"ethereum",
-      image: av("clonex"), banner:null,
-      description:"RTFKT CloneX — next generation avatars by RTFKT × Takashi Murakami.",
-      floorPrice:1.18, floorCurrency:"ETH", floorChange24h:-3.8,
-      volume24h:82, volume7d:574, volume30d:2296, sales24h:69, listedCount:1040,
-      totalSupply:19437, holders:9218, marketCapEstimate:22935, verified:true, topOffer:1.1,
-      marketplaceUrl:os("clonex"), marketplaces:mk("clonex") }),
-
-  m({ id:"the-captainz", name:"The Captainz", slug:"the-captainz", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/2510/small/the-captainz.png?1707288394"),
-      banner:null, description:"The Captainz is a PFP collection by Memeland.",
-      floorPrice:0.96, floorCurrency:"ETH", floorChange24h:2.6,
-      volume24h:94, volume7d:658, volume30d:2632, sales24h:97, listedCount:820,
-      totalSupply:9999, holders:4200, marketCapEstimate:9599, verified:true, topOffer:0.9,
-      marketplaceUrl:os("the-captainz"), marketplaces:mk("the-captainz") }),
-
-  m({ id:"proof-moonbirds", name:"Moonbirds", slug:"proof-moonbirds", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/349/small/moobirds.webp?1719455973"),
-      banner:null, description:"10,000 utility-enabled PFPs with richly diverse traits.",
-      floorPrice:0.84, floorCurrency:"ETH", floorChange24h:-5.2,
-      volume24h:48, volume7d:336, volume30d:1344, sales24h:57, listedCount:860,
-      totalSupply:10000, holders:6128, marketCapEstimate:8400, verified:true, topOffer:0.78,
-      marketplaceUrl:os("proof-moonbirds"), marketplaces:mk("proof-moonbirds") }),
-
-  m({ id:"lil-pudgys", name:"Lil Pudgys", slug:"lil-pudgys", chain:"ethereum",
-      image: av("lil-pudgys"), banner:null,
-      description:"22,222 cute little NFTs inspired by Pudgy Penguins.",
-      floorPrice:0.76, floorCurrency:"ETH", floorChange24h:7.4,
-      volume24h:310, volume7d:2170, volume30d:8680, sales24h:407, listedCount:1680,
-      totalSupply:22222, holders:8100, marketCapEstimate:16889, verified:true, topOffer:0.71,
-      marketplaceUrl:os("lil-pudgys"), marketplaces:mk("lil-pudgys") }),
-
-  // ── TIER 3: Mid-tier ────────────────────────────────────────────────────────
-  m({ id:"doodles-official", name:"Doodles", slug:"doodles-official", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/242/small/3R7s-ZV0_400x400.jpg?1707287234"),
-      banner:null, description:"A community-driven collectibles project by Burnt Toast.",
-      floorPrice:0.72, floorCurrency:"ETH", floorChange24h:-0.6,
-      volume24h:94, volume7d:658, volume30d:2632, sales24h:130, listedCount:740,
-      totalSupply:10000, holders:4920, marketCapEstimate:7200, verified:true, topOffer:0.67,
-      marketplaceUrl:os("doodles-official"), marketplaces:mk("doodles-official") }),
-
-  m({ id:"otherdeed", name:"Otherdeed for Otherside", slug:"otherdeed", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/366/small/otherdeed-for-otherside.jpg?1707287287"),
-      banner:null, description:"Otherdeed is the key to claiming land in Otherside.",
-      floorPrice:0.54, floorCurrency:"ETH", floorChange24h:4.1,
-      volume24h:134, volume7d:938, volume30d:3752, sales24h:248, listedCount:4200,
-      totalSupply:100000, holders:34000, marketCapEstimate:54000, verified:true, topOffer:0.5,
-      marketplaceUrl:os("otherdeed"), marketplaces:mk("otherdeed") }),
-
-  m({ id:"beanz-official", name:"Beanz Official", slug:"beanz-official", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/292/small/beanz-official.jpg?1707287256"),
-      banner:null, description:"Beanz are the soulbound companions to Azuki.",
-      floorPrice:0.52, floorCurrency:"ETH", floorChange24h:-1.9,
-      volume24h:82, volume7d:574, volume30d:2296, sales24h:157, listedCount:2800,
-      totalSupply:19950, holders:7420, marketCapEstimate:10374, verified:true, topOffer:0.48,
-      marketplaceUrl:os("beanz-official"), marketplaces:mk("beanz-official") }),
-
-  m({ id:"cool-cats-nft", name:"Cool Cats", slug:"cool-cats-nft", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/48/small/coolcats.png?1707287187"),
-      banner:null, description:"9,999 randomly generated Cool Cats.",
-      floorPrice:0.42, floorCurrency:"ETH", floorChange24h:-0.2,
-      volume24h:36, volume7d:252, volume30d:1008, sales24h:85, listedCount:1100,
-      totalSupply:9999, holders:5210, marketCapEstimate:4199, verified:true, topOffer:0.39,
-      marketplaceUrl:os("cool-cats-nft"), marketplaces:mk("cool-cats-nft") }),
-
-  m({ id:"world-of-women-nft", name:"World of Women", slug:"world-of-women-nft", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/49/small/world-of-women.png?1707287188"),
-      banner:null, description:"10,000 NFTs celebrating women in Web3.",
-      floorPrice:0.38, floorCurrency:"ETH", floorChange24h:2.8,
-      volume24h:44, volume7d:308, volume30d:1232, sales24h:115, listedCount:920,
-      totalSupply:10000, holders:5810, marketCapEstimate:3800, verified:true, topOffer:0.35,
-      marketplaceUrl:os("world-of-women-nft"), marketplaces:mk("world-of-women-nft") }),
-
-  m({ id:"nakamigos", name:"Nakamigos", slug:"nakamigos", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/3134/small/nakamigos.png?1707289851"),
-      banner:null, description:"20,000 pixel characters built on-chain with HiPo art.",
-      floorPrice:0.16, floorCurrency:"ETH", floorChange24h:-4.3,
-      volume24h:26, volume7d:182, volume30d:728, sales24h:162, listedCount:1800,
-      totalSupply:20000, holders:7200, marketCapEstimate:3200, verified:false, topOffer:0.148,
-      marketplaceUrl:os("nakamigos"), marketplaces:mk("nakamigos") }),
-
-  m({ id:"checks-vv-originals", name:"Checks – VV Originals", slug:"checks-vv-originals", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/3524/small/checks-vv-originals.png?1707290068"),
-      banner:null, description:"Checks are a fully on-chain artwork by Jack Butcher.",
-      floorPrice:0.32, floorCurrency:"ETH", floorChange24h:6.3,
-      volume24h:78, volume7d:546, volume30d:2184, sales24h:243, listedCount:2100,
-      totalSupply:16031, holders:5600, marketCapEstimate:5129, verified:true, topOffer:0.3,
-      marketplaceUrl:os("checks-vv-originals"), marketplaces:mk("checks-vv-originals") }),
-
-  m({ id:"degods", name:"DeGods", slug:"degods", chain:"ethereum",
-      image: cg("https://coin-images.coingecko.com/nft_contracts/images/3145/small/degods.jpg?1727054998"),
-      banner:null, description:"10,000 DeGods — an exclusive group of degenerates, punks, and misfits.",
-      floorPrice:0.36, floorCurrency:"ETH", floorChange24h:11.1,
-      volume24h:142, volume7d:994, volume30d:3976, sales24h:394, listedCount:2600,
-      totalSupply:10000, holders:3800, marketCapEstimate:3600, verified:true, topOffer:0.33,
-      marketplaceUrl:os("degods"), marketplaces:mk("degods") }),
-
-  // ── TIER 4: Widely-known collections ───────────────────────────────────────
-  m({ id:"azuki-elementals", name:"Azuki Elementals", slug:"azuki-elementals", chain:"ethereum",
-      image: av("azuki-elementals"), banner:null,
-      description:"20,000 Elemental characters expanding the Azuki universe.",
-      floorPrice:0.32, floorCurrency:"ETH", floorChange24h:-1.5,
-      volume24h:95, volume7d:570, volume30d:2280, sales24h:297, listedCount:3200,
-      totalSupply:20000, holders:7600, marketCapEstimate:6400, verified:true,
-      marketplaceUrl:os("azuki-elementals"), marketplaces:mk("azuki-elementals") }),
-
-  m({ id:"remilio-babies", name:"Redacted Remilio Babies", slug:"remilio-babies", chain:"ethereum",
-      image: av("remilio-babies"), banner:null,
-      description:"10,000 tiny Remilio babies with big attitude.",
-      floorPrice:0.28, floorCurrency:"ETH", floorChange24h:5.2,
-      volume24h:82, volume7d:492, volume30d:1968, sales24h:293, listedCount:1400,
-      totalSupply:10000, holders:2800, marketCapEstimate:2800, verified:false,
-      marketplaceUrl:os("remilio-babies"), marketplaces:mk("remilio-babies") }),
-
-  m({ id:"remilio", name:"Remilio", slug:"remilio", chain:"ethereum",
-      image: av("remilio"), banner:null,
-      description:"The original Remilio — a collection of 10,000 anime-inspired PFPs.",
-      floorPrice:0.22, floorCurrency:"ETH", floorChange24h:3.1,
-      volume24h:56, volume7d:336, volume30d:1344, sales24h:254, listedCount:1100,
-      totalSupply:10000, holders:2600, marketCapEstimate:2200, verified:false,
-      marketplaceUrl:os("remilio"), marketplaces:mk("remilio") }),
-
-  m({ id:"dooplicator", name:"Dooplicator", slug:"dooplicator", chain:"ethereum",
-      image: av("dooplicator"), banner:null,
-      description:"The Dooplicator unlocks Doodles 2 wearable duplications.",
-      floorPrice:0.19, floorCurrency:"ETH", floorChange24h:-2.4,
-      volume24h:31, volume7d:186, volume30d:744, sales24h:163, listedCount:1800,
-      totalSupply:21042, holders:9400, marketCapEstimate:3997, verified:true,
-      marketplaceUrl:os("dooplicator"), marketplaces:mk("dooplicator") }),
-
-  m({ id:"doodles-2", name:"Doodles 2", slug:"doodles-2", chain:"ethereum",
-      image: av("doodles-2"), banner:null,
-      description:"The next chapter in the Doodles universe.",
-      floorPrice:0.14, floorCurrency:"ETH", floorChange24h:1.8,
-      volume24h:24, volume7d:144, volume30d:576, sales24h:171, listedCount:2100,
-      totalSupply:21042, holders:9200, marketCapEstimate:2945, verified:true,
-      marketplaceUrl:os("doodles-2"), marketplaces:mk("doodles-2") }),
-
-  m({ id:"rtfkt-mnlth", name:"RTFKT MNLTH", slug:"rtfkt-mnlth", chain:"ethereum",
-      image: av("rtfkt-mnlth"), banner:null,
-      description:"The mysterious MNLTH from RTFKT — holds surprises within.",
-      floorPrice:0.38, floorCurrency:"ETH", floorChange24h:-0.7,
-      volume24h:48, volume7d:288, volume30d:1152, sales24h:126, listedCount:1200,
-      totalSupply:19437, holders:8700, marketCapEstimate:7385, verified:true,
-      marketplaceUrl:os("rtfkt-mnlth"), marketplaces:mk("rtfkt-mnlth") }),
-
-  m({ id:"rtfkt-animus", name:"RTFKT Animus", slug:"rtfkt-animus", chain:"ethereum",
-      image: av("rtfkt-animus"), banner:null,
-      description:"RTFKT Animus — digital creatures evolved from the metaverse.",
-      floorPrice:0.25, floorCurrency:"ETH", floorChange24h:2.3,
-      volume24h:35, volume7d:210, volume30d:840, sales24h:140, listedCount:1600,
-      totalSupply:20000, holders:9100, marketCapEstimate:5000, verified:true,
-      marketplaceUrl:os("rtfkt-animus"), marketplaces:mk("rtfkt-animus") }),
-
-  m({ id:"rtfkt-space-drip", name:"RTFKT Space Drip", slug:"rtfkt-space-drip", chain:"ethereum",
-      image: av("rtfkt-space-drip"), banner:null,
-      description:"A wearable drop from RTFKT for the metaverse.",
-      floorPrice:0.12, floorCurrency:"ETH", floorChange24h:-1.2,
-      volume24h:18, volume7d:108, volume30d:432, sales24h:150, listedCount:2400,
-      totalSupply:28000, holders:12000, marketCapEstimate:3360, verified:true,
-      marketplaceUrl:os("rtfkt-space-drip"), marketplaces:mk("rtfkt-space-drip") }),
-
-  m({ id:"moonbirds-oddities", name:"Moonbirds Oddities", slug:"moonbirds-oddities", chain:"ethereum",
-      image: av("moonbirds-oddities"), banner:null,
-      description:"10,000 Oddities from the PROOF Collective universe.",
-      floorPrice:0.16, floorCurrency:"ETH", floorChange24h:-3.1,
-      volume24h:22, volume7d:132, volume30d:528, sales24h:137, listedCount:1900,
-      totalSupply:10000, holders:5200, marketCapEstimate:1600, verified:true,
-      marketplaceUrl:os("moonbirds-oddities"), marketplaces:mk("moonbirds-oddities") }),
-
-  m({ id:"otherdeed-expanded", name:"Otherdeed Expanded", slug:"otherdeed-expanded", chain:"ethereum",
-      image: av("otherdeed-expanded"), banner:null,
-      description:"Expanded Otherdeed parcels for the Otherside metaverse.",
-      floorPrice:0.11, floorCurrency:"ETH", floorChange24h:0.8,
-      volume24h:45, volume7d:270, volume30d:1080, sales24h:409, listedCount:5800,
-      totalSupply:96000, holders:28000, marketCapEstimate:10560, verified:true,
-      marketplaceUrl:os("otherdeed-expanded"), marketplaces:mk("otherdeed-expanded") }),
-
-  m({ id:"hv-mtl", name:"HV-MTL", slug:"hv-mtl", chain:"ethereum",
-      image: av("hv-mtl"), banner:null,
-      description:"Helmets for the Otherside from Yuga Labs.",
-      floorPrice:0.22, floorCurrency:"ETH", floorChange24h:1.5,
-      volume24h:62, volume7d:372, volume30d:1488, sales24h:282, listedCount:2900,
-      totalSupply:30000, holders:10200, marketCapEstimate:6600, verified:true,
-      marketplaceUrl:os("hv-mtl"), marketplaces:mk("hv-mtl") }),
-
-  m({ id:"sewer-pass", name:"Sewer Pass", slug:"sewer-pass", chain:"ethereum",
-      image: av("sewer-pass"), banner:null,
-      description:"Your pass to enter the sewers in Dookey Dash.",
-      floorPrice:0.18, floorCurrency:"ETH", floorChange24h:-0.5,
-      volume24h:38, volume7d:228, volume30d:912, sales24h:211, listedCount:3100,
-      totalSupply:30000, holders:13500, marketCapEstimate:5400, verified:true,
-      marketplaceUrl:os("sewer-pass"), marketplaces:mk("sewer-pass") }),
-
-  m({ id:"10ktf", name:"10KTF", slug:"10ktf", chain:"ethereum",
-      image: av("10ktf"), banner:null,
-      description:"10KTF is a crafting game where your NFT character can earn gear.",
-      floorPrice:0.09, floorCurrency:"ETH", floorChange24h:3.4,
-      volume24h:29, volume7d:174, volume30d:696, sales24h:322, listedCount:4200,
-      totalSupply:100000, holders:28000, marketCapEstimate:9000, verified:true,
-      marketplaceUrl:os("10ktf"), marketplaces:mk("10ktf") }),
-
-  m({ id:"10ktf-combat-crates", name:"10KTF Combat Crates", slug:"10ktf-combat-crates", chain:"ethereum",
-      image: av("10ktf-combat-crates"), banner:null,
-      description:"Combat crates from the 10KTF universe.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:1.1,
-      volume24h:19, volume7d:114, volume30d:456, sales24h:316, listedCount:6200,
-      totalSupply:100000, holders:25000, marketCapEstimate:6000, verified:true,
-      marketplaceUrl:os("10ktf-combat-crates"), marketplaces:mk("10ktf-combat-crates") }),
-
-  m({ id:"10ktf-gucci-grail", name:"10KTF Gucci Grail", slug:"10ktf-gucci-grail", chain:"ethereum",
-      image: av("10ktf-gucci-grail"), banner:null,
-      description:"Gucci Grail wearables crafted in 10KTF's Workshop.",
-      floorPrice:0.28, floorCurrency:"ETH", floorChange24h:-1.8,
-      volume24h:24, volume7d:144, volume30d:576, sales24h:86, listedCount:820,
-      totalSupply:11111, holders:5200, marketCapEstimate:3111, verified:true,
-      marketplaceUrl:os("10ktf-gucci-grail"), marketplaces:mk("10ktf-gucci-grail") }),
-
-  m({ id:"memeland-mvp", name:"Memeland MVP", slug:"memeland-mvp", chain:"ethereum",
-      image: av("memeland-mvp"), banner:null,
-      description:"You The Real MVP — Memeland's exclusive membership token.",
-      floorPrice:0.55, floorCurrency:"ETH", floorChange24h:4.2,
-      volume24h:88, volume7d:528, volume30d:2112, sales24h:160, listedCount:620,
-      totalSupply:10000, holders:4100, marketCapEstimate:5500, verified:true,
-      marketplaceUrl:os("memeland-mvp"), marketplaces:mk("memeland-mvp") }),
-
-  m({ id:"potatoz", name:"Potatoz", slug:"potatoz", chain:"ethereum",
-      image: av("potatoz"), banner:null,
-      description:"9,999 Potatoz from the Memeland universe.",
-      floorPrice:0.3, floorCurrency:"ETH", floorChange24h:2.9,
-      volume24h:62, volume7d:372, volume30d:1488, sales24h:206, listedCount:1400,
-      totalSupply:9999, holders:4400, marketCapEstimate:2999, verified:true,
-      marketplaceUrl:os("potatoz"), marketplaces:mk("potatoz") }),
-
-  m({ id:"cool-pets-nft", name:"Cool Pets", slug:"cool-pets-nft", chain:"ethereum",
-      image: av("cool-pets-nft"), banner:null,
-      description:"19,999 Cool Pets hatched from eggs — companions to Cool Cats.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:-0.8,
-      volume24h:8, volume7d:48, volume30d:192, sales24h:200, listedCount:4800,
-      totalSupply:19999, holders:8200, marketCapEstimate:800, verified:true,
-      marketplaceUrl:os("cool-pets-nft"), marketplaces:mk("cool-pets-nft") }),
-
-  m({ id:"world-of-women-galaxy", name:"World of Women Galaxy", slug:"world-of-women-galaxy", chain:"ethereum",
-      image: av("world-of-women-galaxy"), banner:null,
-      description:"22,222 women in space expanding the WoW universe.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:1.4,
-      volume24h:14, volume7d:84, volume30d:336, sales24h:233, listedCount:3400,
-      totalSupply:22222, holders:9800, marketCapEstimate:1333, verified:true,
-      marketplaceUrl:os("world-of-women-galaxy"), marketplaces:mk("world-of-women-galaxy") }),
-
-  m({ id:"boss-beauties", name:"Boss Beauties", slug:"boss-beauties", chain:"ethereum",
-      image: av("boss-beauties"), banner:null,
-      description:"10,000 unique women leaders inspiring the next generation.",
-      floorPrice:0.03, floorCurrency:"ETH", floorChange24h:0.5,
-      volume24h:6, volume7d:36, volume30d:144, sales24h:200, listedCount:2800,
-      totalSupply:10000, holders:4600, marketCapEstimate:300, verified:false,
-      marketplaceUrl:os("boss-beauties"), marketplaces:mk("boss-beauties") }),
-
-  m({ id:"women-rise", name:"Women Rise", slug:"women-rise", chain:"ethereum",
-      image: av("women-rise"), banner:null,
-      description:"10,000 powerful women rising in Web3.",
-      floorPrice:0.025, floorCurrency:"ETH", floorChange24h:-1.0,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:160, listedCount:2600,
-      totalSupply:10000, holders:4400, marketCapEstimate:250, verified:false,
-      marketplaceUrl:os("women-rise"), marketplaces:mk("women-rise") }),
-
-  m({ id:"deadfellaz", name:"Deadfellaz", slug:"deadfellaz", chain:"ethereum",
-      image: av("deadfellaz"), banner:null,
-      description:"10,000 undead beings from the Deadfellaz universe.",
-      floorPrice:0.07, floorCurrency:"ETH", floorChange24h:2.2,
-      volume24h:18, volume7d:108, volume30d:432, sales24h:257, listedCount:2200,
-      totalSupply:10000, holders:4900, marketCapEstimate:700, verified:false,
-      marketplaceUrl:os("deadfellaz"), marketplaces:mk("deadfellaz") }),
-
-  m({ id:"deadfrenz", name:"Deadfrenz", slug:"deadfrenz", chain:"ethereum",
-      image: av("deadfrenz"), banner:null,
-      description:"Companions to the Deadfellaz collection.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:1.3,
-      volume24h:9, volume7d:54, volume30d:216, sales24h:225, listedCount:3100,
-      totalSupply:10000, holders:5200, marketCapEstimate:400, verified:false,
-      marketplaceUrl:os("deadfrenz"), marketplaces:mk("deadfrenz") }),
-
-  m({ id:"cryptoadz-by-gremplin", name:"CrypToadz", slug:"cryptoadz-by-gremplin", chain:"ethereum",
-      image: av("cryptoadz-by-gremplin"), banner:null,
-      description:"6,969 small amphibious creatures by GREMPLIN.",
-      floorPrice:0.5, floorCurrency:"ETH", floorChange24h:3.8,
-      volume24h:74, volume7d:444, volume30d:1776, sales24h:148, listedCount:820,
-      totalSupply:6969, holders:3700, marketCapEstimate:3484, verified:true,
-      marketplaceUrl:os("cryptoadz-by-gremplin"), marketplaces:mk("cryptoadz-by-gremplin") }),
-
-  m({ id:"nouns", name:"Nouns", slug:"nouns", chain:"ethereum",
-      image: av("nouns"), banner:null,
-      description:"One Noun auctioned every day — forever.",
-      floorPrice:14.0, floorCurrency:"ETH", floorChange24h:0.4,
-      volume24h:42, volume7d:252, volume30d:1008, sales24h:3, listedCount:28,
-      totalSupply:1100, holders:620, marketCapEstimate:15400, verified:true,
-      marketplaceUrl:os("nouns"), marketplaces:mk("nouns") }),
-
-  m({ id:"lil-nouns", name:"Lil Nouns", slug:"lil-nouns", chain:"ethereum",
-      image: av("lil-nouns"), banner:null,
-      description:"One Lil Noun every 15 minutes — a sub-DAO of Nouns.",
-      floorPrice:0.9, floorCurrency:"ETH", floorChange24h:1.2,
-      volume24h:28, volume7d:168, volume30d:672, sales24h:31, listedCount:280,
-      totalSupply:9000, holders:3400, marketCapEstimate:8100, verified:true,
-      marketplaceUrl:os("lil-nouns"), marketplaces:mk("lil-nouns") }),
-
-  m({ id:"blitmap", name:"Blitmap", slug:"blitmap", chain:"ethereum",
-      image: av("blitmap"), banner:null,
-      description:"1,700 community-crafted on-chain pixel art collectibles.",
-      floorPrice:0.35, floorCurrency:"ETH", floorChange24h:-2.0,
-      volume24h:12, volume7d:72, volume30d:288, sales24h:34, listedCount:190,
-      totalSupply:1700, holders:880, marketCapEstimate:595, verified:true,
-      marketplaceUrl:os("blitmap"), marketplaces:mk("blitmap") }),
-
-  m({ id:"lootproject", name:"Loot", slug:"lootproject", chain:"ethereum",
-      image: av("lootproject"), banner:null,
-      description:"8,000 bags of randomized adventure gear — text on black.",
-      floorPrice:0.18, floorCurrency:"ETH", floorChange24h:0.6,
-      volume24h:22, volume7d:132, volume30d:528, sales24h:122, listedCount:1800,
-      totalSupply:8000, holders:4200, marketCapEstimate:1440, verified:true,
-      marketplaceUrl:os("lootproject"), marketplaces:mk("lootproject") }),
-
-  m({ id:"more-loot", name:"More Loot", slug:"more-loot", chain:"ethereum",
-      image: av("more-loot"), banner:null,
-      description:"Synthetic Loot bags for every Ethereum address.",
-      floorPrice:0.009, floorCurrency:"ETH", floorChange24h:1.0,
-      volume24h:5, volume7d:30, volume30d:120, sales24h:555, listedCount:18000,
-      totalSupply:1000000, holders:180000, marketCapEstimate:9000, verified:false,
-      marketplaceUrl:os("more-loot"), marketplaces:mk("more-loot") }),
-
-  m({ id:"forgottenruneswizardscult", name:"Forgotten Runes Wizards Cult", slug:"forgottenruneswizardscult", chain:"ethereum",
-      image: av("forgottenruneswizardscult"), banner:null,
-      description:"10,000 on-chain wizard characters from the Runiverse.",
-      floorPrice:0.42, floorCurrency:"ETH", floorChange24h:1.7,
-      volume24h:34, volume7d:204, volume30d:816, sales24h:81, listedCount:780,
-      totalSupply:10000, holders:4600, marketCapEstimate:4200, verified:true,
-      marketplaceUrl:os("forgottenruneswizardscult"), marketplaces:mk("forgottenruneswizardscult") }),
-
-  m({ id:"forgottenruneswarriorsguild", name:"Forgotten Runes Warriors Guild", slug:"forgottenruneswarriorsguild", chain:"ethereum",
-      image: av("forgottenruneswarriorsguild"), banner:null,
-      description:"16,000 warriors from the Forgotten Runes universe.",
-      floorPrice:0.08, floorCurrency:"ETH", floorChange24h:0.9,
-      volume24h:14, volume7d:84, volume30d:336, sales24h:175, listedCount:3200,
-      totalSupply:16000, holders:7200, marketCapEstimate:1280, verified:true,
-      marketplaceUrl:os("forgottenruneswarriorsguild"), marketplaces:mk("forgottenruneswarriorsguild") }),
-
-  m({ id:"forgottensouls", name:"Forgotten Souls", slug:"forgottensouls", chain:"ethereum",
-      image: av("forgottensouls"), banner:null,
-      description:"10,000 Forgotten Souls inhabiting the Sacred Flame.",
-      floorPrice:0.12, floorCurrency:"ETH", floorChange24h:2.5,
-      volume24h:18, volume7d:108, volume30d:432, sales24h:150, listedCount:2100,
-      totalSupply:10000, holders:4800, marketCapEstimate:1200, verified:true,
-      marketplaceUrl:os("forgottensouls"), marketplaces:mk("forgottensouls") }),
-
-  m({ id:"cyberkongz", name:"CyberKongz", slug:"cyberkongz", chain:"ethereum",
-      image: av("cyberkongz"), banner:null,
-      description:"1,000 unique and randomly generated CyberKongz NFTs.",
-      floorPrice:1.4, floorCurrency:"ETH", floorChange24h:-0.8,
-      volume24h:42, volume7d:252, volume30d:1008, sales24h:30, listedCount:240,
-      totalSupply:1000, holders:660, marketCapEstimate:1400, verified:true,
-      marketplaceUrl:os("cyberkongz"), marketplaces:mk("cyberkongz") }),
-
-  m({ id:"cyberkongz-vx", name:"CyberKongz VX", slug:"cyberkongz-vx", chain:"ethereum",
-      image: av("cyberkongz-vx"), banner:null,
-      description:"15,000 voxel CyberKongz for the metaverse.",
-      floorPrice:0.08, floorCurrency:"ETH", floorChange24h:0.4,
-      volume24h:12, volume7d:72, volume30d:288, sales24h:150, listedCount:3200,
-      totalSupply:15000, holders:5800, marketCapEstimate:1200, verified:true,
-      marketplaceUrl:os("cyberkongz-vx"), marketplaces:mk("cyberkongz-vx") }),
-
-  m({ id:"cyberkongz-genkai", name:"CyberKongz Genkai", slug:"cyberkongz-genkai", chain:"ethereum",
-      image: av("cyberkongz-genkai"), banner:null,
-      description:"7,777 evolved CyberKongz crossing into new dimensions.",
-      floorPrice:0.15, floorCurrency:"ETH", floorChange24h:1.6,
-      volume24h:22, volume7d:132, volume30d:528, sales24h:147, listedCount:1800,
-      totalSupply:7777, holders:3400, marketCapEstimate:1166, verified:true,
-      marketplaceUrl:os("cyberkongz-genkai"), marketplaces:mk("cyberkongz-genkai") }),
-
-  m({ id:"kaijukingz", name:"KaijuKingz", slug:"kaijukingz", chain:"ethereum",
-      image: av("kaijukingz"), banner:null,
-      description:"9,999 monster Kaiju evolving on the blockchain.",
-      floorPrice:0.14, floorCurrency:"ETH", floorChange24h:-0.3,
-      volume24h:16, volume7d:96, volume30d:384, sales24h:114, listedCount:1600,
-      totalSupply:9999, holders:4800, marketCapEstimate:1399, verified:false,
-      marketplaceUrl:os("kaijukingz"), marketplaces:mk("kaijukingz") }),
-
-  m({ id:"onchainmonkey", name:"OnChainMonkey", slug:"onchainmonkey", chain:"ethereum",
-      image: av("onchainmonkey"), banner:null,
-      description:"10,000 monkeys 100% on-chain in a single transaction.",
-      floorPrice:0.05, floorCurrency:"ETH", floorChange24h:0.7,
-      volume24h:9, volume7d:54, volume30d:216, sales24h:180, listedCount:2800,
-      totalSupply:10000, holders:4900, marketCapEstimate:500, verified:false,
-      marketplaceUrl:os("onchainmonkey"), marketplaces:mk("onchainmonkey") }),
-
-  m({ id:"treeverse", name:"Treeverse", slug:"treeverse", chain:"ethereum",
-      image: av("treeverse"), banner:null,
-      description:"10,000 plots of land for the Treeverse metaverse game.",
-      floorPrice:0.19, floorCurrency:"ETH", floorChange24h:3.2,
-      volume24h:28, volume7d:168, volume30d:672, sales24h:147, listedCount:1800,
-      totalSupply:10000, holders:4600, marketCapEstimate:1900, verified:false,
-      marketplaceUrl:os("treeverse"), marketplaces:mk("treeverse") }),
-
-  m({ id:"pixelmon-nft", name:"Pixelmon", slug:"pixelmon-nft", chain:"ethereum",
-      image: av("pixelmon-nft"), banner:null,
-      description:"10,000 Pixelmon — a web3 RPG monster universe.",
-      floorPrice:0.22, floorCurrency:"ETH", floorChange24h:4.8,
-      volume24h:48, volume7d:288, volume30d:1152, sales24h:218, listedCount:2200,
-      totalSupply:10000, holders:4200, marketCapEstimate:2200, verified:false,
-      marketplaceUrl:os("pixelmon-nft"), marketplaces:mk("pixelmon-nft") }),
-
-  m({ id:"neotokyo-citizens", name:"Neo Tokyo Citizens", slug:"neotokyo-citizens", chain:"ethereum",
-      image: av("neotokyo-citizens"), banner:null,
-      description:"2,500 citizens of Neo Tokyo with inner identities.",
-      floorPrice:0.6, floorCurrency:"ETH", floorChange24h:-1.4,
-      volume24h:24, volume7d:144, volume30d:576, sales24h:40, listedCount:350,
-      totalSupply:2500, holders:1400, marketCapEstimate:1500, verified:true,
-      marketplaceUrl:os("neotokyo-citizens"), marketplaces:mk("neotokyo-citizens") }),
-
-  m({ id:"invisible-friends", name:"Invisible Friends", slug:"invisible-friends", chain:"ethereum",
-      image: av("invisible-friends"), banner:null,
-      description:"5,000 animated Invisible Friends by Markus Magnusson.",
-      floorPrice:0.55, floorCurrency:"ETH", floorChange24h:-2.6,
-      volume24h:32, volume7d:192, volume30d:768, sales24h:58, listedCount:620,
-      totalSupply:5000, holders:2900, marketCapEstimate:2750, verified:true,
-      marketplaceUrl:os("invisible-friends"), marketplaces:mk("invisible-friends") }),
-
-  m({ id:"3landers", name:"3Landers", slug:"3landers", chain:"ethereum",
-      image: av("3landers"), banner:null,
-      description:"10,000 adventurous 3Landers exploring the metaverse.",
-      floorPrice:0.02, floorCurrency:"ETH", floorChange24h:0.3,
-      volume24h:5, volume7d:30, volume30d:120, sales24h:250, listedCount:5200,
-      totalSupply:10000, holders:6200, marketCapEstimate:200, verified:false,
-      marketplaceUrl:os("3landers"), marketplaces:mk("3landers") }),
-
-  m({ id:"karafuru", name:"Karafuru", slug:"karafuru", chain:"ethereum",
-      image: av("karafuru"), banner:null,
-      description:"5,555 vibrant NFTs with rich colors and unique designs.",
-      floorPrice:0.09, floorCurrency:"ETH", floorChange24h:1.9,
-      volume24h:15, volume7d:90, volume30d:360, sales24h:167, listedCount:1800,
-      totalSupply:5555, holders:2800, marketCapEstimate:500, verified:false,
-      marketplaceUrl:os("karafuru"), marketplaces:mk("karafuru") }),
-
-  m({ id:"alienfrensnft", name:"Alien Frens", slug:"alienfrensnft", chain:"ethereum",
-      image: av("alienfrensnft"), banner:null,
-      description:"10,000 Alien Frens crash-landed on planet Earth.",
-      floorPrice:0.018, floorCurrency:"ETH", floorChange24h:-0.5,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:222, listedCount:3800,
-      totalSupply:10000, holders:5100, marketCapEstimate:180, verified:false,
-      marketplaceUrl:os("alienfrensnft"), marketplaces:mk("alienfrensnft") }),
-
-  m({ id:"hashmasks", name:"Hashmasks", slug:"hashmasks", chain:"ethereum",
-      image: av("hashmasks"), banner:null,
-      description:"16,384 digital portraits by 70 artists worldwide.",
-      floorPrice:0.05, floorCurrency:"ETH", floorChange24h:0.2,
-      volume24h:7, volume7d:42, volume30d:168, sales24h:140, listedCount:3600,
-      totalSupply:16384, holders:5800, marketCapEstimate:819, verified:false,
-      marketplaceUrl:os("hashmasks"), marketplaces:mk("hashmasks") }),
-
-  m({ id:"cyberbrokers", name:"CyberBrokers", slug:"cyberbrokers", chain:"ethereum",
-      image: av("cyberbrokers"), banner:null,
-      description:"10,001 fully on-chain CyberBrokers in a rich cyberpunk world.",
-      floorPrice:0.38, floorCurrency:"ETH", floorChange24h:2.1,
-      volume24h:45, volume7d:270, volume30d:1080, sales24h:118, listedCount:1400,
-      totalSupply:10001, holders:4600, marketCapEstimate:3800, verified:true,
-      marketplaceUrl:os("cyberbrokers"), marketplaces:mk("cyberbrokers") }),
-
-  m({ id:"robotos-official", name:"Robotos", slug:"robotos-official", chain:"ethereum",
-      image: av("robotos-official"), banner:null,
-      description:"9,999 randomly generated Roboto characters.",
-      floorPrice:0.03, floorCurrency:"ETH", floorChange24h:-0.4,
-      volume24h:5, volume7d:30, volume30d:120, sales24h:167, listedCount:3800,
-      totalSupply:9999, holders:4200, marketCapEstimate:300, verified:false,
-      marketplaceUrl:os("robotos-official"), marketplaces:mk("robotos-official") }),
-
-  m({ id:"guttercatgang", name:"Gutter Cat Gang", slug:"guttercatgang", chain:"ethereum",
-      image: av("guttercatgang"), banner:null,
-      description:"3,000 gang cats roaming the dystopian gutter.",
-      floorPrice:0.14, floorCurrency:"ETH", floorChange24h:1.8,
-      volume24h:18, volume7d:108, volume30d:432, sales24h:129, listedCount:680,
-      totalSupply:3000, holders:1600, marketCapEstimate:420, verified:false,
-      marketplaceUrl:os("guttercatgang"), marketplaces:mk("guttercatgang") }),
-
-  m({ id:"gutter-dogs", name:"Gutter Dogs", slug:"gutter-dogs", chain:"ethereum",
-      image: av("gutter-dogs"), banner:null,
-      description:"Canine companions to the Gutter Cat Gang.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:0.7,
-      volume24h:8, volume7d:48, volume30d:192, sales24h:133, listedCount:1800,
-      totalSupply:3000, holders:1800, marketCapEstimate:180, verified:false,
-      marketplaceUrl:os("gutter-dogs"), marketplaces:mk("gutter-dogs") }),
-
-  m({ id:"gutter-rats-official", name:"Gutter Rats", slug:"gutter-rats-official", chain:"ethereum",
-      image: av("gutter-rats-official"), banner:null,
-      description:"Rats from the Gutter Cat Gang universe.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:-0.2,
-      volume24h:5, volume7d:30, volume30d:120, sales24h:125, listedCount:1600,
-      totalSupply:3000, holders:1700, marketCapEstimate:120, verified:false,
-      marketplaceUrl:os("gutter-rats-official"), marketplaces:mk("gutter-rats-official") }),
-
-  m({ id:"gutter-pigeons", name:"Gutter Pigeons", slug:"gutter-pigeons", chain:"ethereum",
-      image: av("gutter-pigeons"), banner:null,
-      description:"Pigeons from the gutter — flying high.",
-      floorPrice:0.03, floorCurrency:"ETH", floorChange24h:0.5,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:133, listedCount:1800,
-      totalSupply:3000, holders:1900, marketCapEstimate:90, verified:false,
-      marketplaceUrl:os("gutter-pigeons"), marketplaces:mk("gutter-pigeons") }),
-
-  m({ id:"lazy-lions", name:"Lazy Lions", slug:"lazy-lions", chain:"ethereum",
-      image: av("lazy-lions"), banner:null,
-      description:"10,000 unique lions lazing on the blockchain.",
-      floorPrice:0.03, floorCurrency:"ETH", floorChange24h:-0.1,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:133, listedCount:3200,
-      totalSupply:10000, holders:5400, marketCapEstimate:300, verified:false,
-      marketplaceUrl:os("lazy-lions"), marketplaces:mk("lazy-lions") }),
-
-  m({ id:"hapeprime", name:"HAPE Prime", slug:"hapeprime", chain:"ethereum",
-      image: av("hapeprime"), banner:null,
-      description:"8,192 next-generation humanoid apes with hyper-detailed traits.",
-      floorPrice:0.2, floorCurrency:"ETH", floorChange24h:3.6,
-      volume24h:32, volume7d:192, volume30d:768, sales24h:160, listedCount:1400,
-      totalSupply:8192, holders:4100, marketCapEstimate:1638, verified:true,
-      marketplaceUrl:os("hapeprime"), marketplaces:mk("hapeprime") }),
-
-  m({ id:"akutars", name:"Akutar", slug:"akutars", chain:"ethereum",
-      image: av("akutars"), banner:null,
-      description:"15,000 Akutar NFTs with extensive utility.",
-      floorPrice:0.18, floorCurrency:"ETH", floorChange24h:2.2,
-      volume24h:28, volume7d:168, volume30d:672, sales24h:156, listedCount:2400,
-      totalSupply:15000, holders:6200, marketCapEstimate:2700, verified:true,
-      marketplaceUrl:os("akutars"), marketplaces:mk("akutars") }),
-
-  m({ id:"adidasoriginals", name:"Adidas Originals: Into the Metaverse", slug:"adidasoriginals", chain:"ethereum",
-      image: av("adidasoriginals"), banner:null,
-      description:"30,000 Adidas NFTs granting access to exclusive products and experiences.",
-      floorPrice:0.15, floorCurrency:"ETH", floorChange24h:-0.6,
-      volume24h:38, volume7d:228, volume30d:912, sales24h:253, listedCount:5800,
-      totalSupply:30000, holders:16000, marketCapEstimate:4500, verified:true,
-      marketplaceUrl:os("adidasoriginals"), marketplaces:mk("adidasoriginals") }),
-
-  m({ id:"digidaigaku", name:"DigiDaigaku", slug:"digidaigaku", chain:"ethereum",
-      image: av("digidaigaku"), banner:null,
-      description:"2,022 free mint anime girls from Limit Break.",
-      floorPrice:0.32, floorCurrency:"ETH", floorChange24h:5.4,
-      volume24h:42, volume7d:252, volume30d:1008, sales24h:131, listedCount:420,
-      totalSupply:2022, holders:1200, marketCapEstimate:647, verified:true,
-      marketplaceUrl:os("digidaigaku"), marketplaces:mk("digidaigaku") }),
-
-  m({ id:"digidaigaku-genesis", name:"DigiDaigaku Genesis", slug:"digidaigaku-genesis", chain:"ethereum",
-      image: av("digidaigaku-genesis"), banner:null,
-      description:"The genesis collection — 2,022 DigiDaigaku spirits.",
-      floorPrice:0.14, floorCurrency:"ETH", floorChange24h:3.1,
-      volume24h:22, volume7d:132, volume30d:528, sales24h:157, listedCount:980,
-      totalSupply:2022, holders:1400, marketCapEstimate:283, verified:true,
-      marketplaceUrl:os("digidaigaku-genesis"), marketplaces:mk("digidaigaku-genesis") }),
-
-  m({ id:"valhalla-nft", name:"Valhalla", slug:"valhalla-nft", chain:"ethereum",
-      image: av("valhalla-nft"), banner:null,
-      description:"9,999 Valhalla warriors in a next-gen gaming universe.",
-      floorPrice:0.08, floorCurrency:"ETH", floorChange24h:1.4,
-      volume24h:12, volume7d:72, volume30d:288, sales24h:150, listedCount:2800,
-      totalSupply:9999, holders:4600, marketCapEstimate:800, verified:false,
-      marketplaceUrl:os("valhalla-nft"), marketplaces:mk("valhalla-nft") }),
-
-  m({ id:"creepz-by-overlord", name:"Creepz", slug:"creepz-by-overlord", chain:"ethereum",
-      image: av("creepz-by-overlord"), banner:null,
-      description:"10,000 extraterrestrial Creepz invading Earth.",
-      floorPrice:0.02, floorCurrency:"ETH", floorChange24h:-0.3,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:200, listedCount:4800,
-      totalSupply:10000, holders:5200, marketCapEstimate:200, verified:false,
-      marketplaceUrl:os("creepz-by-overlord"), marketplaces:mk("creepz-by-overlord") }),
-
-  m({ id:"the-plague", name:"The Plague", slug:"the-plague", chain:"ethereum",
-      image: av("the-plague"), banner:null,
-      description:"10,000 plague doctors roaming the blockchain.",
-      floorPrice:0.05, floorCurrency:"ETH", floorChange24h:2.0,
-      volume24h:8, volume7d:48, volume30d:192, sales24h:160, listedCount:2600,
-      totalSupply:10000, holders:4900, marketCapEstimate:500, verified:false,
-      marketplaceUrl:os("the-plague"), marketplaces:mk("the-plague") }),
-
-  m({ id:"pxn-ghost-division", name:"Project PXN", slug:"pxn-ghost-division", chain:"ethereum",
-      image: av("pxn-ghost-division"), banner:null,
-      description:"10,000 pixel ghost soldiers in the PXN universe.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:1.1,
-      volume24h:7, volume7d:42, volume30d:168, sales24h:175, listedCount:3200,
-      totalSupply:10000, holders:5100, marketCapEstimate:400, verified:false,
-      marketplaceUrl:os("pxn-ghost-division"), marketplaces:mk("pxn-ghost-division") }),
-
-  m({ id:"lives-of-asuna", name:"Lives of Asuna", slug:"lives-of-asuna", chain:"ethereum",
-      image: av("lives-of-asuna"), banner:null,
-      description:"10,000 anime-inspired characters from the Sakura universe.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:0.8,
-      volume24h:9, volume7d:54, volume30d:216, sales24h:150, listedCount:2800,
-      totalSupply:10000, holders:4800, marketCapEstimate:600, verified:false,
-      marketplaceUrl:os("lives-of-asuna"), marketplaces:mk("lives-of-asuna") }),
-
-  m({ id:"checks-vv-edition", name:"Checks – VV Edition", slug:"checks-vv-edition", chain:"ethereum",
-      image: av("checks-vv-edition"), banner:null,
-      description:"A broader edition of the Checks artwork by Jack Butcher.",
-      floorPrice:0.01, floorCurrency:"ETH", floorChange24h:0.4,
-      volume24h:6, volume7d:36, volume30d:144, sales24h:600, listedCount:28000,
-      totalSupply:800000, holders:120000, marketCapEstimate:8000, verified:true,
-      marketplaceUrl:os("checks-vv-edition"), marketplaces:mk("checks-vv-edition") }),
-
-  m({ id:"opepen-edition", name:"Opepen Edition", slug:"opepen-edition", chain:"ethereum",
-      image: av("opepen-edition"), banner:null,
-      description:"16,000 open edition generative art NFTs — free to claim.",
-      floorPrice:0.28, floorCurrency:"ETH", floorChange24h:6.5,
-      volume24h:68, volume7d:408, volume30d:1632, sales24h:243, listedCount:2800,
-      totalSupply:16000, holders:7600, marketCapEstimate:4480, verified:true,
-      marketplaceUrl:os("opepen-edition"), marketplaces:mk("opepen-edition") }),
-
-  m({ id:"chromie-squiggle-by-snowfro", name:"Chromie Squiggle", slug:"chromie-squiggle-by-snowfro", chain:"ethereum",
-      image: av("chromie-squiggle-by-snowfro"), banner:null,
-      description:"9,000 generative squiggles — Art Blocks genesis project.",
-      floorPrice:2.5, floorCurrency:"ETH", floorChange24h:1.2,
-      volume24h:180, volume7d:1080, volume30d:4320, sales24h:72, listedCount:680,
-      totalSupply:9000, holders:3800, marketCapEstimate:22500, verified:true,
-      marketplaceUrl:os("chromie-squiggle-by-snowfro"), marketplaces:mk("chromie-squiggle-by-snowfro") }),
-
-  m({ id:"fidenza-by-tyler-hobbs", name:"Fidenza", slug:"fidenza-by-tyler-hobbs", chain:"ethereum",
-      image: av("fidenza-by-tyler-hobbs"), banner:null,
-      description:"999 generative flow field artworks by Tyler Hobbs.",
-      floorPrice:28.0, floorCurrency:"ETH", floorChange24h:0.5,
-      volume24h:112, volume7d:672, volume30d:2688, sales24h:4, listedCount:62,
-      totalSupply:999, holders:520, marketCapEstimate:27972, verified:true,
-      marketplaceUrl:os("fidenza-by-tyler-hobbs"), marketplaces:mk("fidenza-by-tyler-hobbs") }),
-
-  m({ id:"ringers-by-dmitri-cherniak", name:"Ringers", slug:"ringers-by-dmitri-cherniak", chain:"ethereum",
-      image: av("ringers-by-dmitri-cherniak"), banner:null,
-      description:"1,000 generative peg-and-string artworks by Dmitri Cherniak.",
-      floorPrice:9.8, floorCurrency:"ETH", floorChange24h:2.0,
-      volume24h:78, volume7d:468, volume30d:1872, sales24h:8, listedCount:88,
-      totalSupply:1000, holders:580, marketCapEstimate:9800, verified:true,
-      marketplaceUrl:os("ringers-by-dmitri-cherniak"), marketplaces:mk("ringers-by-dmitri-cherniak") }),
-
-  m({ id:"archetype-by-kjetil-golid", name:"Archetype", slug:"archetype-by-kjetil-golid", chain:"ethereum",
-      image: av("archetype-by-kjetil-golid"), banner:null,
-      description:"600 generative grid compositions by Kjetil Golid.",
-      floorPrice:1.2, floorCurrency:"ETH", floorChange24h:-0.7,
-      volume24h:18, volume7d:108, volume30d:432, sales24h:15, listedCount:90,
-      totalSupply:600, holders:320, marketCapEstimate:720, verified:true,
-      marketplaceUrl:os("archetype-by-kjetil-golid"), marketplaces:mk("archetype-by-kjetil-golid") }),
-
-  m({ id:"autoglyphs", name:"Autoglyphs", slug:"autoglyphs", chain:"ethereum",
-      image: av("autoglyphs"), banner:null,
-      description:"512 generative artworks by Larva Labs — the first on-chain generative art.",
-      floorPrice:34.0, floorCurrency:"ETH", floorChange24h:0.2,
-      volume24h:68, volume7d:408, volume30d:1632, sales24h:2, listedCount:22,
-      totalSupply:512, holders:280, marketCapEstimate:17408, verified:true,
-      marketplaceUrl:os("autoglyphs"), marketplaces:mk("autoglyphs") }),
-
-  m({ id:"terraforms-by-mathcastles", name:"Terraforms", slug:"terraforms-by-mathcastles", chain:"ethereum",
-      image: av("terraforms-by-mathcastles"), banner:null,
-      description:"11,104 on-chain animated 3D landscapes by Mathcastles.",
-      floorPrice:0.22, floorCurrency:"ETH", floorChange24h:1.8,
-      volume24h:26, volume7d:156, volume30d:624, sales24h:118, listedCount:1600,
-      totalSupply:11104, holders:4800, marketCapEstimate:2442, verified:true,
-      marketplaceUrl:os("terraforms-by-mathcastles"), marketplaces:mk("terraforms-by-mathcastles") }),
-
-  m({ id:"art-blocks-curated", name:"Art Blocks Curated", slug:"art-blocks-curated", chain:"ethereum",
-      image: av("art-blocks-curated"), banner:null,
-      description:"The curated collection from Art Blocks — generative art on-chain.",
-      floorPrice:0.12, floorCurrency:"ETH", floorChange24h:0.9,
-      volume24h:48, volume7d:288, volume30d:1152, sales24h:400, listedCount:8000,
-      totalSupply:130000, holders:38000, marketCapEstimate:15600, verified:true,
-      marketplaceUrl:os("art-blocks-curated"), marketplaces:mk("art-blocks-curated") }),
-
-  m({ id:"mfers", name:"mfers", slug:"mfers", chain:"ethereum",
-      image: av("mfers"), banner:null,
-      description:"10,021 on-chain mfers by sartoshi — CC0 NFTs.",
-      floorPrice:0.28, floorCurrency:"ETH", floorChange24h:4.6,
-      volume24h:58, volume7d:348, volume30d:1392, sales24h:207, listedCount:1600,
-      totalSupply:10021, holders:4800, marketCapEstimate:2805, verified:true,
-      marketplaceUrl:os("mfers"), marketplaces:mk("mfers") }),
-
-  m({ id:"tubby-cats", name:"Tubby Cats", slug:"tubby-cats", chain:"ethereum",
-      image: av("tubby-cats"), banner:null,
-      description:"20,000 unique and tubby feline friends.",
-      floorPrice:0.02, floorCurrency:"ETH", floorChange24h:0.1,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:200, listedCount:5200,
-      totalSupply:20000, holders:8400, marketCapEstimate:400, verified:false,
-      marketplaceUrl:os("tubby-cats"), marketplaces:mk("tubby-cats") }),
-
-  m({ id:"sappy-seals", name:"Sappy Seals", slug:"sappy-seals", chain:"ethereum",
-      image: av("sappy-seals"), banner:null,
-      description:"10,000 adorable Sappy Seals swimming on-chain.",
-      floorPrice:0.012, floorCurrency:"ETH", floorChange24h:-0.2,
-      volume24h:3, volume7d:18, volume30d:72, sales24h:250, listedCount:4400,
-      totalSupply:10000, holders:5600, marketCapEstimate:120, verified:false,
-      marketplaceUrl:os("sappy-seals"), marketplaces:mk("sappy-seals") }),
-
-  m({ id:"forgottenrunespony", name:"Forgotten Runes Ponies", slug:"forgottenrunespony", chain:"ethereum",
-      image: av("forgottenrunespony"), banner:null,
-      description:"Steeds from the Forgotten Runes universe.",
-      floorPrice:0.05, floorCurrency:"ETH", floorChange24h:0.3,
-      volume24h:6, volume7d:36, volume30d:144, sales24h:120, listedCount:1800,
-      totalSupply:7777, holders:3600, marketCapEstimate:388, verified:true,
-      marketplaceUrl:os("forgottenrunespony"), marketplaces:mk("forgottenrunespony") }),
-
-  m({ id:"wolf-game", name:"Wolf Game", slug:"wolf-game", chain:"ethereum",
-      image: av("wolf-game"), banner:null,
-      description:"13,000 Sheep and Wolves in a high-stakes risk protocol game.",
-      floorPrice:0.14, floorCurrency:"ETH", floorChange24h:2.8,
-      volume24h:20, volume7d:120, volume30d:480, sales24h:143, listedCount:1600,
-      totalSupply:13000, holders:4800, marketCapEstimate:1820, verified:true,
-      marketplaceUrl:os("wolf-game"), marketplaces:mk("wolf-game") }),
-
-  m({ id:"supducks", name:"SupDucks", slug:"supducks", chain:"ethereum",
-      image: av("supducks"), banner:null,
-      description:"10,000 unique ducks in a psychedelic multiverse.",
-      floorPrice:0.025, floorCurrency:"ETH", floorChange24h:0.6,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:160, listedCount:3800,
-      totalSupply:10000, holders:5200, marketCapEstimate:250, verified:false,
-      marketplaceUrl:os("supducks"), marketplaces:mk("supducks") }),
-
-  m({ id:"creature-world-nft", name:"Creature World", slug:"creature-world-nft", chain:"ethereum",
-      image: av("creature-world-nft"), banner:null,
-      description:"10,000 colorful creatures from an alternate universe.",
-      floorPrice:0.03, floorCurrency:"ETH", floorChange24h:-0.4,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:133, listedCount:3400,
-      totalSupply:10000, holders:5600, marketCapEstimate:300, verified:false,
-      marketplaceUrl:os("creature-world-nft"), marketplaces:mk("creature-world-nft") }),
-
-  m({ id:"veefriends", name:"VeeFriends", slug:"veefriends", chain:"ethereum",
-      image: av("veefriends"), banner:null,
-      description:"10,255 tokens representing animals hand-drawn by Gary Vaynerchuk.",
-      floorPrice:0.52, floorCurrency:"ETH", floorChange24h:-1.2,
-      volume24h:36, volume7d:216, volume30d:864, sales24h:69, listedCount:960,
-      totalSupply:10255, holders:4400, marketCapEstimate:5332, verified:true,
-      marketplaceUrl:os("veefriends"), marketplaces:mk("veefriends") }),
-
-  m({ id:"veefriends-series-2", name:"VeeFriends Series 2", slug:"veefriends-series-2", chain:"ethereum",
-      image: av("veefriends-series-2"), banner:null,
-      description:"55,555 VeeFriends characters for Series 2.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:0.4,
-      volume24h:12, volume7d:72, volume30d:288, sales24h:200, listedCount:8200,
-      totalSupply:55555, holders:18000, marketCapEstimate:3333, verified:true,
-      marketplaceUrl:os("veefriends-series-2"), marketplaces:mk("veefriends-series-2") }),
-
-  m({ id:"goblintown-wtf", name:"Goblintown.wtf", slug:"goblintown-wtf", chain:"ethereum",
-      image: av("goblintown-wtf"), banner:null,
-      description:"9,999 repulsive goblins minted for free with no utility.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:1.4,
-      volume24h:7, volume7d:42, volume30d:168, sales24h:175, listedCount:3600,
-      totalSupply:9999, holders:5100, marketCapEstimate:400, verified:false,
-      marketplaceUrl:os("goblintown-wtf"), marketplaces:mk("goblintown-wtf") }),
-
-  m({ id:"rektguy", name:"Rektguy", slug:"rektguy", chain:"ethereum",
-      image: av("rektguy"), banner:null,
-      description:"8,000 rektguy NFTs — CC0 art depicting the rekt era.",
-      floorPrice:0.08, floorCurrency:"ETH", floorChange24h:3.2,
-      volume24h:14, volume7d:84, volume30d:336, sales24h:175, listedCount:1800,
-      totalSupply:8000, holders:4200, marketCapEstimate:640, verified:false,
-      marketplaceUrl:os("rektguy"), marketplaces:mk("rektguy") }),
-
-  m({ id:"impostors-genesis-aliens", name:"Impostors Genesis Aliens", slug:"impostors-genesis-aliens", chain:"ethereum",
-      image: av("impostors-genesis-aliens"), banner:null,
-      description:"10,420 alien impostors invading the gaming metaverse.",
-      floorPrice:0.09, floorCurrency:"ETH", floorChange24h:2.1,
-      volume24h:15, volume7d:90, volume30d:360, sales24h:167, listedCount:2400,
-      totalSupply:10420, holders:5200, marketCapEstimate:938, verified:false,
-      marketplaceUrl:os("impostors-genesis-aliens"), marketplaces:mk("impostors-genesis-aliens") }),
-
-  m({ id:"murakami-flowers", name:"Murakami.Flowers", slug:"murakami-flowers", chain:"ethereum",
-      image: av("murakami-flowers"), banner:null,
-      description:"11,664 flower NFTs by Takashi Murakami.",
-      floorPrice:1.8, floorCurrency:"ETH", floorChange24h:2.4,
-      volume24h:92, volume7d:552, volume30d:2208, sales24h:51, listedCount:680,
-      totalSupply:11664, holders:4600, marketCapEstimate:20995, verified:true,
-      marketplaceUrl:os("murakami-flowers"), marketplaces:mk("murakami-flowers") }),
-
-  m({ id:"murakami-lucky-cat-coin-bank", name:"Murakami Lucky Cat", slug:"murakami-lucky-cat-coin-bank", chain:"ethereum",
-      image: av("murakami-lucky-cat-coin-bank"), banner:null,
-      description:"Lucky cat coin bank NFTs by Takashi Murakami.",
-      floorPrice:0.65, floorCurrency:"ETH", floorChange24h:1.6,
-      volume24h:38, volume7d:228, volume30d:912, sales24h:58, listedCount:480,
-      totalSupply:2500, holders:1600, marketCapEstimate:1625, verified:true,
-      marketplaceUrl:os("murakami-lucky-cat-coin-bank"), marketplaces:mk("murakami-lucky-cat-coin-bank") }),
-
-  m({ id:"flower-girls-nft", name:"Flower Girls", slug:"flower-girls-nft", chain:"ethereum",
-      image: av("flower-girls-nft"), banner:null,
-      description:"10,000 unique floral female characters on Ethereum.",
-      floorPrice:0.01, floorCurrency:"ETH", floorChange24h:0.2,
-      volume24h:3, volume7d:18, volume30d:72, sales24h:300, listedCount:4600,
-      totalSupply:10000, holders:5800, marketCapEstimate:100, verified:false,
-      marketplaceUrl:os("flower-girls-nft"), marketplaces:mk("flower-girls-nft") }),
-
-  m({ id:"the-sevens", name:"The Sevens", slug:"the-sevens", chain:"ethereum",
-      image: av("the-sevens"), banner:null,
-      description:"7,000 unique NFTs — one of the original PFP projects.",
-      floorPrice:0.012, floorCurrency:"ETH", floorChange24h:-0.3,
-      volume24h:2, volume7d:12, volume30d:48, sales24h:167, listedCount:3200,
-      totalSupply:7000, holders:3800, marketCapEstimate:84, verified:false,
-      marketplaceUrl:os("the-sevens"), marketplaces:mk("the-sevens") }),
-
-  m({ id:"the-doge-pound", name:"The Doge Pound", slug:"the-doge-pound", chain:"ethereum",
-      image: av("the-doge-pound"), banner:null,
-      description:"10,000 unique Doge characters inspired by the iconic meme.",
-      floorPrice:0.022, floorCurrency:"ETH", floorChange24h:1.0,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:182, listedCount:3800,
-      totalSupply:10000, holders:5400, marketCapEstimate:220, verified:false,
-      marketplaceUrl:os("the-doge-pound"), marketplaces:mk("the-doge-pound") }),
-
-  m({ id:"rumble-kong-league", name:"Rumble Kong League", slug:"rumble-kong-league", chain:"ethereum",
-      image: av("rumble-kong-league"), banner:null,
-      description:"10,000 player-owned Kongs competing in a basketball metaverse.",
-      floorPrice:0.08, floorCurrency:"ETH", floorChange24h:1.8,
-      volume24h:12, volume7d:72, volume30d:288, sales24h:150, listedCount:2200,
-      totalSupply:10000, holders:4800, marketCapEstimate:800, verified:false,
-      marketplaceUrl:os("rumble-kong-league"), marketplaces:mk("rumble-kong-league") }),
-
-  m({ id:"jenkins-the-valet", name:"Jenkins the Valet", slug:"jenkins-the-valet", chain:"ethereum",
-      image: av("jenkins-the-valet"), banner:null,
-      description:"The Writer's Room: Jenkins ghostwrites biographies for NFT holders.",
-      floorPrice:0.09, floorCurrency:"ETH", floorChange24h:0.5,
-      volume24h:10, volume7d:60, volume30d:240, sales24h:111, listedCount:1800,
-      totalSupply:6942, holders:3600, marketCapEstimate:624, verified:false,
-      marketplaceUrl:os("jenkins-the-valet"), marketplaces:mk("jenkins-the-valet") }),
-
-  m({ id:"porsche-911", name:"Porsche 911", slug:"porsche-911", chain:"ethereum",
-      image: av("porsche-911"), banner:null,
-      description:"7,500 NFT Porsche 911 customizable by the community.",
-      floorPrice:0.3, floorCurrency:"ETH", floorChange24h:1.4,
-      volume24h:38, volume7d:228, volume30d:912, sales24h:127, listedCount:1200,
-      totalSupply:7500, holders:4200, marketCapEstimate:2250, verified:true,
-      marketplaceUrl:os("porsche-911"), marketplaces:mk("porsche-911") }),
-
-  m({ id:"mercedes-benz-nxt-icons", name:"Mercedes-Benz NXT Icons", slug:"mercedes-benz-nxt-icons", chain:"ethereum",
-      image: av("mercedes-benz-nxt-icons"), banner:null,
-      description:"A collection of iconic Mercedes-Benz designs immortalized on-chain.",
-      floorPrice:0.18, floorCurrency:"ETH", floorChange24h:0.8,
-      volume24h:22, volume7d:132, volume30d:528, sales24h:122, listedCount:800,
-      totalSupply:6000, holders:3400, marketCapEstimate:1080, verified:true,
-      marketplaceUrl:os("mercedes-benz-nxt-icons"), marketplaces:mk("mercedes-benz-nxt-icons") }),
-
-  m({ id:"party-degenerates", name:"Party Degenerates", slug:"party-degenerates", chain:"ethereum",
-      image: av("party-degenerates"), banner:null,
-      description:"10,000 degenerate party animals on Ethereum.",
-      floorPrice:0.015, floorCurrency:"ETH", floorChange24h:0.9,
-      volume24h:3, volume7d:18, volume30d:72, sales24h:200, listedCount:3800,
-      totalSupply:10000, holders:5600, marketCapEstimate:150, verified:false,
-      marketplaceUrl:os("party-degenerates"), marketplaces:mk("party-degenerates") }),
-
-  m({ id:"timeless-characters", name:"Timeless Characters", slug:"timeless-characters", chain:"ethereum",
-      image: av("timeless-characters"), banner:null,
-      description:"10,000 Timeless Characters from Treeverse.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:1.1,
-      volume24h:8, volume7d:48, volume30d:192, sales24h:133, listedCount:2200,
-      totalSupply:10000, holders:4800, marketCapEstimate:600, verified:false,
-      marketplaceUrl:os("timeless-characters"), marketplaces:mk("timeless-characters") }),
-
-  m({ id:"onchainmonkey-karma", name:"OnChainMonkey Karma", slug:"onchainmonkey-karma", chain:"ethereum",
-      image: av("onchainmonkey-karma"), banner:null,
-      description:"Karma tokens for the OnChainMonkey ecosystem.",
-      floorPrice:0.008, floorCurrency:"ETH", floorChange24h:0.2,
-      volume24h:2, volume7d:12, volume30d:48, sales24h:250, listedCount:6800,
-      totalSupply:100000, holders:38000, marketCapEstimate:800, verified:false,
-      marketplaceUrl:os("onchainmonkey-karma"), marketplaces:mk("onchainmonkey-karma") }),
-
-  m({ id:"ether-orcs", name:"EtherOrcs", slug:"ether-orcs", chain:"ethereum",
-      image: av("ether-orcs"), banner:null,
-      description:"5,051 fully on-chain orcs — the first P2E NFT game.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:1.5,
-      volume24h:8, volume7d:48, volume30d:192, sales24h:133, listedCount:1200,
-      totalSupply:5051, holders:2800, marketCapEstimate:303, verified:false,
-      marketplaceUrl:os("ether-orcs"), marketplaces:mk("ether-orcs") }),
-
-  m({ id:"illuminatinft", name:"IlluminatiNFT", slug:"illuminatinft", chain:"ethereum",
-      image: av("illuminatinft"), banner:null,
-      description:"10,000 members of the secret illuminati NFT society.",
-      floorPrice:0.02, floorCurrency:"ETH", floorChange24h:0.6,
-      volume24h:3, volume7d:18, volume30d:72, sales24h:150, listedCount:3600,
-      totalSupply:10000, holders:5600, marketCapEstimate:200, verified:false,
-      marketplaceUrl:os("illuminatinft"), marketplaces:mk("illuminatinft") }),
-
-  m({ id:"the-possessed", name:"The Possessed", slug:"the-possessed", chain:"ethereum",
-      image: av("the-possessed"), banner:null,
-      description:"10,000 possessed spirits haunting the blockchain.",
-      floorPrice:0.015, floorCurrency:"ETH", floorChange24h:-0.5,
-      volume24h:3, volume7d:18, volume30d:72, sales24h:200, listedCount:4200,
-      totalSupply:10000, holders:5800, marketCapEstimate:150, verified:false,
-      marketplaceUrl:os("the-possessed"), marketplaces:mk("the-possessed") }),
-
-  m({ id:"kitaro-world", name:"Kitaro World", slug:"kitaro-world", chain:"ethereum",
-      image: av("kitaro-world"), banner:null,
-      description:"5,555 Kitaro World characters in a whimsical universe.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:0.7,
-      volume24h:6, volume7d:36, volume30d:144, sales24h:150, listedCount:1800,
-      totalSupply:5555, holders:3200, marketCapEstimate:222, verified:false,
-      marketplaceUrl:os("kitaro-world"), marketplaces:mk("kitaro-world") }),
-
-  m({ id:"wolf-game-farmers", name:"Wolf Game Farmers", slug:"wolf-game-farmers", chain:"ethereum",
-      image: av("wolf-game-farmers"), banner:null,
-      description:"Wolf Game expansion — farmers tending the fields.",
-      floorPrice:0.04, floorCurrency:"ETH", floorChange24h:1.2,
-      volume24h:6, volume7d:36, volume30d:144, sales24h:150, listedCount:2400,
-      totalSupply:10000, holders:4600, marketCapEstimate:400, verified:true,
-      marketplaceUrl:os("wolf-game-farmers"), marketplaces:mk("wolf-game-farmers") }),
-
-  m({ id:"wolf-game-land", name:"Wolf Game Land", slug:"wolf-game-land", chain:"ethereum",
-      image: av("wolf-game-land"), banner:null,
-      description:"Wolf Game virtual land parcels.",
-      floorPrice:0.05, floorCurrency:"ETH", floorChange24h:0.8,
-      volume24h:7, volume7d:42, volume30d:168, sales24h:140, listedCount:2200,
-      totalSupply:20000, holders:7800, marketCapEstimate:1000, verified:true,
-      marketplaceUrl:os("wolf-game-land"), marketplaces:mk("wolf-game-land") }),
-
-  m({ id:"garyvee-book-games", name:"Gary Vee Book Games", slug:"garyvee-book-games", chain:"ethereum",
-      image: av("garyvee-book-games"), banner:null,
-      description:"Book game NFTs from Gary Vaynerchuk.",
-      floorPrice:0.03, floorCurrency:"ETH", floorChange24h:0.3,
-      volume24h:4, volume7d:24, volume30d:96, sales24h:133, listedCount:3800,
-      totalSupply:100000, holders:32000, marketCapEstimate:3000, verified:true,
-      marketplaceUrl:os("garyvee-book-games"), marketplaces:mk("garyvee-book-games") }),
-
-  m({ id:"genesis-box", name:"Genesis Box", slug:"genesis-box", chain:"ethereum",
-      image: av("genesis-box"), banner:null,
-      description:"Mystery boxes from various genesis collections.",
-      floorPrice:0.12, floorCurrency:"ETH", floorChange24h:2.0,
-      volume24h:16, volume7d:96, volume30d:384, sales24h:133, listedCount:1400,
-      totalSupply:10000, holders:5200, marketCapEstimate:1200, verified:false,
-      marketplaceUrl:os("genesis-box"), marketplaces:mk("genesis-box") }),
-
-  m({ id:"ledger-market-pass-genesis-edition", name:"Ledger Market Pass", slug:"ledger-market-pass-genesis-edition", chain:"ethereum",
-      image: av("ledger-market-pass-genesis-edition"), banner:null,
-      description:"Genesis edition pass for the Ledger Market.",
-      floorPrice:0.08, floorCurrency:"ETH", floorChange24h:0.4,
-      volume24h:10, volume7d:60, volume30d:240, sales24h:125, listedCount:1600,
-      totalSupply:10000, holders:6800, marketCapEstimate:800, verified:true,
-      marketplaceUrl:os("ledger-market-pass-genesis-edition"), marketplaces:mk("ledger-market-pass-genesis-edition") }),
-
-  m({ id:"jack-butcher-checks-elements", name:"Checks Elements", slug:"checks-elements-by-jack-butcher", chain:"ethereum",
-      image: av("jack-butcher-checks-elements"), banner:null,
-      description:"Elemental derivative works from the Checks universe.",
-      floorPrice:0.06, floorCurrency:"ETH", floorChange24h:2.8,
-      volume24h:10, volume7d:60, volume30d:240, sales24h:167, listedCount:2400,
-      totalSupply:10000, holders:4800, marketCapEstimate:600, verified:true,
-      marketplaceUrl:os("checks-elements-by-jack-butcher"), marketplaces:mk("checks-elements-by-jack-butcher") }),
+function computeScore(floor: number, vol: number, change: number): number {
+  let s = 50;
+  s += Math.min(20, vol / 60);
+  s += change * 1.5;
+  s += Math.min(10, floor * 0.3);
+  return Math.max(1, Math.min(100, Math.round(s)));
+}
+
+interface MockInput {
+  slug: string;
+  name: string;
+  floor: number;        // SOL
+  vol24h: number;       // SOL
+  change24h: number;    // %
+  supply?: number;
+  holders?: number;
+  listed?: number;
+  image?: string | null;
+}
+
+function m({
+  slug, name, floor, vol24h, change24h,
+  supply = 5000, holders, listed, image,
+}: MockInput): NFTCollection {
+  const h    = slugHash(slug);
+  const meUrl = `https://magiceden.io/marketplace/${slug}`;
+
+  const c24      = change24h;
+  const change1h = round(c24 * (0.06 + (h % 20) / 200));
+  const change7d = round(c24 * (1.8  + (h % 40) / 100));
+  const change30d = round(c24 * (4.5  + (h % 80) / 100));
+
+  const vol7d    = round(vol24h * (6.2  + (h % 30) / 20));
+  const vol30d   = round(vol24h * (25.5 + (h % 50) / 10));
+  const sales24h = Math.max(1, Math.round((vol24h / floor) * (0.7 + (h % 10) / 30)));
+  const listed_  = listed ?? Math.round(supply * (0.03 + (h % 10) / 500));
+  const img      = image !== undefined ? image : (AV_IMAGES[slug] ?? null);
+
+  return {
+    id:            slug,
+    slug,
+    symbol:        slug,
+    name,
+    chain:         "solana",
+    image:         img,
+    banner:        null,
+    description:   null,
+    floorPrice:    floor,
+    floorCurrency: "SOL",
+    floorChange1h:  change1h,
+    floorChange24h: c24,
+    floorChange7d:  change7d,
+    floorChange30d: change30d,
+    volume24h:     vol24h,
+    volume7d:      vol7d,
+    volume30d:     vol30d,
+    sales24h,
+    listedCount:   listed_,
+    totalSupply:   supply,
+    holders:       holders ?? Math.round(supply * (0.55 + (h % 20) / 100)),
+    marketCapEstimate: round(floor * supply),
+    verified:      true,
+    marketplaceUrl: meUrl,
+    marketplaces:  { openSea: null, magicEden: meUrl },
+    topOffer:      round(floor * (0.93 + (h % 5) / 100)),
+    bubbleScore:   computeScore(floor, vol24h, c24),
+    dataSource:    "mock",
+  };
+}
+
+const SOLANA_MOCK: NFTCollection[] = [
+  m({ slug: "madlads",                name: "Mad Lads",                  floor: 13.5,  vol24h: 850,  change24h:  3.2,  supply: 10000, listed: 280 }),
+  m({ slug: "solana_monkey_business", name: "SMB Gen2",                  floor: 65.0,  vol24h: 420,  change24h: -1.8,  supply:  5000, listed:  95 }),
+  m({ slug: "claynosaurz",            name: "Claynosaurz",               floor:  3.8,  vol24h: 380,  change24h:  7.4,  supply: 10000, listed: 310 }),
+  m({ slug: "okay_bears",             name: "Okay Bears",                floor:  7.2,  vol24h: 290,  change24h:  2.1,  supply: 10000, listed: 220 }),
+  m({ slug: "famous_fox_federation",  name: "Famous Fox Federation",     floor:  4.1,  vol24h: 260,  change24h: -0.9,  supply:  7777, listed: 185 }),
+  m({ slug: "tensorians",             name: "Tensorians",                floor:  6.5,  vol24h: 240,  change24h:  1.5,  supply:  4444, listed: 130 }),
+  m({ slug: "degods",                 name: "DeGods",                    floor:  6.8,  vol24h: 210,  change24h: -2.4,  supply: 10000, listed: 320 }),
+  m({ slug: "y00ts",                  name: "y00ts",                     floor:  3.2,  vol24h: 180,  change24h:  0.8,  supply: 15000, listed: 450 }),
+  m({ slug: "aurory",                 name: "Aurory",                    floor:  1.2,  vol24h: 150,  change24h:  4.5,  supply: 10000, listed: 390 }),
+  m({ slug: "degenerate_ape_academy", name: "Degenerate Ape Academy",    floor:  5.5,  vol24h: 140,  change24h: -1.2,  supply: 10000, listed: 260 }),
+  m({ slug: "galactic_geckos",        name: "Galactic Geckos",           floor:  2.1,  vol24h: 120,  change24h:  3.8,  supply: 11111, listed: 420 }),
+  m({ slug: "cets_on_creck",          name: "Cets on Creck",             floor:  0.8,  vol24h: 110,  change24h: -0.5,  supply:  6666, listed: 310 }),
+  m({ slug: "froganas",               name: "Froganas",                  floor:  1.8,  vol24h:  95,  change24h:  5.2,  supply:  3333, listed: 140 }),
+  m({ slug: "catalina_whale_mixer",   name: "Catalina Whale Mixer",      floor:  3.5,  vol24h:  90,  change24h: -1.8,  supply:  5000, listed: 175 }),
+  m({ slug: "bodoggos",               name: "BoDoggos",                  floor:  0.6,  vol24h:  85,  change24h:  2.3,  supply:  7777, listed: 480 }),
+  m({ slug: "primates",               name: "Primates",                  floor:  2.4,  vol24h:  80,  change24h:  1.1,  supply:  5000, listed: 195 }),
+  m({ slug: "stoned_ape_crew",        name: "Stoned Ape Crew",           floor:  1.5,  vol24h:  75,  change24h: -3.2,  supply:  5000, listed: 230 }),
+  m({ slug: "pesky_penguins",         name: "Pesky Penguins",            floor:  0.4,  vol24h:  70,  change24h:  0.7,  supply:  8888, listed: 640 }),
+  m({ slug: "shadowy_super_coders",   name: "Shadowy Super Coders",      floor:  1.1,  vol24h:  65,  change24h: -0.8,  supply: 10000, listed: 380 }),
+  m({ slug: "solana_slugs",           name: "Solana Slugs",              floor:  0.5,  vol24h:  60,  change24h:  1.4,  supply:  5000, listed: 520 }),
+  m({ slug: "bold_badgers",           name: "Bold Badgers",              floor:  1.3,  vol24h:  55,  change24h:  2.7,  supply:  5555, listed: 270 }),
+  m({ slug: "rabbit_hole",            name: "Rabbit Hole",               floor:  1.7,  vol24h:  50,  change24h: -4.1,  supply:  4444, listed: 155 }),
+  m({ slug: "lifinity-flares",        name: "Lifinity Flares",           floor:  0.8,  vol24h:  42,  change24h:  3.2,  supply:  5000, listed: 290 }),
+  m({ slug: "taiyo_robotics",         name: "Taiyo Robotics",            floor:  0.7,  vol24h:  38,  change24h: -2.1,  supply:  5555, listed: 340 }),
+  m({ slug: "cyberfrogz",             name: "CyberFrogz",                floor:  0.5,  vol24h:  35,  change24h:  0.5,  supply:  6666, listed: 410 }),
+  m({ slug: "portals",                name: "Portals",                   floor:  2.2,  vol24h:  28,  change24h:  1.9,  supply:  5000, listed: 120 }),
+  m({ slug: "blocksmithlabs",         name: "Blocksmith Labs",            floor:  0.6,  vol24h:  22,  change24h: -0.9,  supply:  5000, listed: 285 }),
+  m({ slug: "pixel_critters",         name: "Pixel Critters",            floor:  0.3,  vol24h:  20,  change24h:  1.8,  supply:  7777, listed: 560 }),
+  m({ slug: "aurorians",              name: "Aurorians",                 floor:  0.3,  vol24h:  18,  change24h: -1.5,  supply: 10000, listed: 720 }),
+  m({ slug: "solsurfers",             name: "Sol Surfers",               floor:  0.4,  vol24h:  15,  change24h:  0.3,  supply:  5000, listed: 350 }),
 ];
 
 export class MockProvider implements NFTProvider {
-  async getTrendingCollections(params?: {
-    limit?: number;
-    sortBy?: string;
-  }): Promise<NFTCollection[]> {
-    const limit  = params?.limit  ?? 100;
+  async getTrendingCollections(params?: { limit?: number; sortBy?: string }): Promise<NFTCollection[]> {
+    const limit  = params?.limit ?? 50;
     const sortBy = params?.sortBy ?? "volume24h";
 
-    const sorted = [...MOCK_COLLECTIONS].sort((a, b) => {
-      switch (sortBy) {
-        case "floorPrice":     return (b.floorPrice     ?? 0) - (a.floorPrice     ?? 0);
-        case "floorChange24h": return (b.floorChange24h ?? 0) - (a.floorChange24h ?? 0);
-        case "sales24h":       return (b.sales24h       ?? 0) - (a.sales24h       ?? 0);
-        case "bubbleScore":    return (b.bubbleScore    ?? 0) - (a.bubbleScore    ?? 0);
-        case "volume7d":       return (b.volume7d       ?? 0) - (a.volume7d       ?? 0);
-        default:               return (b.volume24h      ?? 0) - (a.volume24h      ?? 0);
-      }
+    const data = SOLANA_MOCK.slice(0, limit);
+    return [...data].sort((a, b) => {
+      if (sortBy === "gainers")    return (b.floorChange24h ?? -999) - (a.floorChange24h ?? -999);
+      if (sortBy === "losers")     return (a.floorChange24h ?? 999)  - (b.floorChange24h ?? 999);
+      if (sortBy === "floorPrice") return (b.floorPrice ?? 0) - (a.floorPrice ?? 0);
+      if (sortBy === "listedCount")return (b.listedCount ?? 0) - (a.listedCount ?? 0);
+      return (b.volume24h ?? 0) - (a.volume24h ?? 0);
     });
-
-    return sorted.slice(0, limit);
   }
 
   async searchCollections(query: string): Promise<NFTCollection[]> {
     const q = query.toLowerCase();
-    return MOCK_COLLECTIONS.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q),
+    return SOLANA_MOCK.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q)
     );
   }
 
   async getCollection(slug: string): Promise<NFTCollection | null> {
-    return MOCK_COLLECTIONS.find((c) => c.slug === slug) ?? null;
+    return SOLANA_MOCK.find((c) => c.slug === slug) ?? null;
   }
 }

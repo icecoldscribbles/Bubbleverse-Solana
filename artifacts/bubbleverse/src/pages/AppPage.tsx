@@ -264,7 +264,7 @@ export default function AppPage() {
                   <PortfolioEmpty />
                 ) : (
                   <BubbleUniverse
-                    key={`${sortBy}-${searchQuery}-${sorted.length}`}
+                    key={`${sortBy}-${searchQuery}-${sorted.map((c) => c.id).join(',')}`}
                     collections={sorted}
                   />
                 )}

@@ -280,15 +280,18 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       return;
     }
 
-    requestAnimationFrame(() => {
+    // Extract build logic into a closure so we can call it synchronously first,
+    // then fall back to a single rAF retry if the container hasn't laid out yet.
+    // NOTE: useEffect fires after browser paint so clientWidth/clientHeight should
+    // always be available here — the rAF path is just a safety net.
+    const doBuild = (): boolean => {
       measure();
       const { w, h } = dimRef.current;
-      if (!w || !h) return;
+      if (!w || !h) return false;
 
       const isPercentMetric = !isPortfolio && (sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h');
       const rawVals = collections.map((c) => {
         if (isPortfolio) {
-          // Portfolio mode: size by estimated value (ownedCount × floorPrice)
           const owned = c.ownedNftCount ?? 1;
           const floor = c.floorPrice ?? 0;
           return Math.max(owned, owned * floor);
@@ -320,12 +323,10 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : 22;
         r = Math.max(22, Math.min(Math.min(w, h) * 0.15, r));
 
-        // Color driven by change, never by bubble score
         const chg = getChangeForTimeframe(c, timeframe) ?? 0;
         let glowColor: string; let color: string;
 
         if (isPortfolio) {
-          // Portfolio: no floor-change coloring bias — neutral unless data is available
           if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.38)'; }
           else if (chg > 0)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.22)'; }
           else if (chg < -5) { glowColor = '#f645de'; color = 'rgba(246,69,222,0.38)'; }
@@ -371,7 +372,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         };
       });
 
-      // Pre-animation overlap relaxation
+      // Pre-animation overlap relaxation (only for newly spawned bubbles)
       for (let pass = 0; pass < RELAX_PASSES; pass++) {
         for (let i = 0; i < next.length; i++) {
           const a = next[i];
@@ -444,7 +445,16 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       }
 
       setRenderedIds(next.map((b) => b.id));
-    });
+      return true;
+    };
+
+    // Try synchronously first — useEffect runs post-paint so dims are normally ready.
+    // If the container hasn't laid out yet (e.g. initial remount edge-case), retry once.
+    let rafId: number | null = null;
+    if (!doBuild()) {
+      rafId = requestAnimationFrame(() => { doBuild(); });
+    }
+    return () => { if (rafId !== null) cancelAnimationFrame(rafId); };
   }, [collections, sizeMetric, timeframe, measure, setSelectedCollection, isPortfolio]);
 
   // ── Physics loop ──────────────────────────────────────────────────────────

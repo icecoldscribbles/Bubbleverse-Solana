@@ -6,9 +6,23 @@ import {
   formatFloor, formatPercent, formatVolume, changeTextColor,
   getChangeForTimeframe, getVolumeForTimeframe, timeframeLabel,
 } from '@/lib/format';
-import { ChevronUp, ChevronDown, ChevronRight, Star } from 'lucide-react';
+import { ChevronUp, ChevronDown, ChevronRight, Star, ShoppingBag } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion, AnimatePresence } from 'framer-motion';
+
+// ── Magic Eden buy link helper — update REF_TAG to add affiliate param later ──
+const REF_TAG = 'bubbleverse';
+function getMagicEdenBuyUrl(collection: NFTCollection): string {
+  if (collection.marketplaceUrl) {
+    const url = new URL(collection.marketplaceUrl);
+    url.searchParams.set('ref', REF_TAG);
+    return url.toString();
+  }
+  if (collection.slug) {
+    return `https://magiceden.io/marketplace/${encodeURIComponent(collection.slug)}?ref=${REF_TAG}`;
+  }
+  return `https://magiceden.io/collections/solana?search=${encodeURIComponent(collection.name)}&ref=${REF_TAG}`;
+}
 
 interface Props {
   collections: NFTCollection[];
@@ -131,15 +145,15 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
             className={innerClass}
             style={(!freeFlow) ? { scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' } : undefined}
           >
-            <table className="w-full text-xs min-w-[580px]">
+            <table className="w-full text-sm min-w-[640px]">
               <thead className="sticky top-0 z-10 bg-[#041128]">
                 <tr className="border-b border-white/[0.06]">
-                  <th className="text-left pl-4 pr-2 py-2 text-[10px] text-white/30 uppercase tracking-widest font-medium w-8">#</th>
+                  <th className="text-left pl-4 pr-2 py-2.5 text-[10px] text-white/30 uppercase tracking-widest font-medium w-10">#</th>
                   {COLS.map(col => (
                     <th
                       key={col.key}
                       onClick={() => toggleSort(col.key)}
-                      className={`py-2 px-3 text-[10px] text-white/40 uppercase tracking-widest font-medium
+                      className={`py-2.5 px-3 text-[10px] text-white/40 uppercase tracking-widest font-medium
                         ${col.align === 'right' ? 'text-right' : 'text-left'}
                         ${col.key !== 'name' ? 'cursor-pointer hover:text-white/70 select-none' : ''}`}
                     >
@@ -149,18 +163,23 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                       </span>
                     </th>
                   ))}
+                  {/* Buy column header */}
+                  <th className="py-2.5 px-3 text-[10px] text-white/40 uppercase tracking-widest font-medium text-right w-20" />
                 </tr>
               </thead>
               <tbody>
                 {isLoading
                   ? Array.from({ length: 8 }).map((_, i) => (
                     <tr key={i} className="border-b border-white/[0.03]">
-                      <td className="pl-4 pr-2 py-2"><Skeleton className="h-3 w-4 bg-white/5" /></td>
+                      <td className="pl-4 pr-2 py-3.5"><Skeleton className="h-3 w-4 bg-white/5" /></td>
                       {COLS.map(c => (
-                        <td key={c.key} className="px-3 py-2">
+                        <td key={c.key} className="px-3 py-3.5">
                           <Skeleton className="h-3 w-16 bg-white/5 ml-auto" />
                         </td>
                       ))}
+                      <td className="px-3 py-3.5">
+                        <Skeleton className="h-7 w-14 bg-white/5 ml-auto rounded-lg" />
+                      </td>
                     </tr>
                   ))
                   : sorted.map((col, idx) => {
@@ -168,7 +187,7 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                     const chg = getChangeForTimeframe(col, timeframe);
                     const vol = getVolumeForTimeframe(col, timeframe);
                     const cc  = changeTextColor(chg);
-                    const estVal = col.marketCapEstimate;
+                    const buyUrl = getMagicEdenBuyUrl(col);
                     return (
                       <tr
                         key={col.id}
@@ -176,11 +195,14 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                         className="border-b border-white/[0.03] cursor-pointer hover:bg-white/[0.04] transition-colors group"
                         data-testid={`table-row-${col.slug}`}
                       >
-                        <td className="pl-4 pr-2 py-2 text-white/20 font-mono text-center">{idx + 1}</td>
-                        <td className="px-3 py-2">
-                          <div className="flex items-center gap-2.5 min-w-0">
+                        {/* Row number */}
+                        <td className="pl-4 pr-2 py-3.5 text-white/25 font-mono text-sm text-center">{idx + 1}</td>
+
+                        {/* Collection name */}
+                        <td className="px-3 py-3.5">
+                          <div className="flex items-center gap-3 min-w-0">
                             <CollectionAvatar src={col.image} name={col.name} size="sm" className="shrink-0" />
-                            <span className="text-white font-semibold truncate max-w-[140px]">{col.name}</span>
+                            <span className="text-white font-semibold text-sm truncate max-w-[160px]">{col.name}</span>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -195,44 +217,57 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
 
                         {isPortfolio ? (
                           <>
-                            {/* Owned count */}
-                            <td className="px-3 py-2 text-right text-white font-bold tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white font-bold tabular-nums text-sm">
                               {col.ownedNftCount ?? '—'}
                             </td>
-                            {/* Floor price */}
-                            <td className="px-3 py-2 text-right text-white/80 font-medium tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white/80 font-medium tabular-nums text-sm">
                               {formatFloor(col.floorPrice, col.floorCurrency)}
                             </td>
-                            {/* Est. Value = owned × floor */}
-                            <td className="px-3 py-2 text-right text-white/70 tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white/70 tabular-nums text-sm">
                               {col.ownedNftCount && col.floorPrice
                                 ? formatVolume(col.ownedNftCount * col.floorPrice, col.floorCurrency)
                                 : '—'}
                             </td>
-                            {/* Change */}
-                            <td className={`px-3 py-2 text-right font-semibold tabular-nums ${cc}`}>
+                            <td className={`px-3 py-3.5 text-right font-semibold tabular-nums text-sm ${cc}`}>
                               {chg != null ? formatPercent(chg) : '—'}
                             </td>
                           </>
                         ) : (
                           <>
-                            <td className="px-3 py-2 text-right text-white/80 font-medium tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white/80 font-medium tabular-nums text-sm">
                               {formatFloor(col.floorPrice, col.floorCurrency)}
                             </td>
-                            <td className="px-3 py-2 text-right text-white/60 tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white/55 tabular-nums text-sm">
                               {col.marketCapEstimate ? formatVolume(col.marketCapEstimate, col.floorCurrency) : '—'}
                             </td>
-                            <td className="px-3 py-2 text-right text-white/60 tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white/55 tabular-nums text-sm">
                               {col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}
                             </td>
-                            <td className="px-3 py-2 text-right text-white/70 tabular-nums">
+                            <td className="px-3 py-3.5 text-right text-white/70 tabular-nums text-sm">
                               {formatVolume(vol, col.floorCurrency)}
                             </td>
-                            <td className={`px-3 py-2 text-right font-semibold tabular-nums ${cc}`}>
+                            <td className={`px-3 py-3.5 text-right font-semibold tabular-nums text-sm ${cc}`}>
                               {chg != null ? formatPercent(chg) : '—'}
                             </td>
                           </>
                         )}
+
+                        {/* Buy button */}
+                        <td className="px-3 py-3.5 text-right">
+                          <a
+                            href={buyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold
+                              bg-[#16ff9d]/10 border border-[#16ff9d]/30 text-[#16ff9d]
+                              hover:bg-[#16ff9d]/20 hover:border-[#16ff9d]/60 hover:shadow-[0_0_10px_rgba(22,255,157,0.25)]
+                              transition-all duration-150 whitespace-nowrap"
+                          >
+                            <ShoppingBag className="w-3 h-3" />
+                            Buy
+                          </a>
+                        </td>
                       </tr>
                     );
                   })}

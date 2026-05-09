@@ -1,0 +1,92 @@
+Please update the BubbleVerse collections/table section.
+
+GOAL
+Make the table easier to read, more premium, and add a “Buy” button for each collection that links out to Magic Eden for affiliate/referral revenue.
+
+TABLE FONT / READABILITY CHANGES
+
+1. Increase font size across the collection rows and columns
+- The current row text is too small.
+- Increase the font size for:
+  - collection names
+  - floor price
+  - market cap
+  - top offer
+  - 24h volume
+  - 24h change
+  - row numbers
+- Use a clean readable size, around 14px–16px on desktop.
+- Header labels can stay slightly smaller but should still be legible.
+- Collection names should be bold/semi-bold and easy to scan.
+
+2. Increase row height slightly
+- Add more vertical padding to each row.
+- Rows should feel cleaner and less cramped.
+- Aim for a premium trading-table feel, similar to CoinMarketCap/CoinGecko but with BubbleVerse styling.
+
+3. Improve column spacing
+- Make sure columns do not feel squashed.
+- Keep numbers aligned cleanly.
+- Preserve responsive behaviour on smaller screens.
+
+BUY BUTTON
+
+4. Add a “Buy” button to every collection row
+- Add a new column on the right side or near the collection name/action area called “Buy”.
+- Each row should have a small Buy button.
+
+5. Button styling
+- The Buy button should match the BubbleVerse UI/UX:
+  - dark navy base
+  - neon green / cyan / pink accent
+  - rounded corners
+  - subtle glow or hover state
+  - premium Web3 feel
+- It should not look like a generic browser button.
+- Suggested style:
+  - background: BubbleVerse neon green or dark gradient
+  - text: white or bright green
+  - border: subtle neon green/cyan
+  - hover: brighter glow / slight scale-up
+
+6. Link each Buy button to Magic Eden
+- Each Buy button should open the matching collection on Magic Eden in a new tab.
+- Use:
+  target="_blank"
+  rel="noopener noreferrer"
+
+7. Use the collection slug if available
+- If the API/data already provides a Magic Eden collection URL or slug, use that.
+- If no direct URL exists, generate a Magic Eden search URL using the collection name.
+- Example fallback:
+  https://magiceden.io/marketplace/{collectionSlug}
+- Or if slug is unavailable:
+  https://magiceden.io/collections/solana?search={encodedCollectionName}
+
+8. Prepare for referral tracking
+- Create a single helper function for Magic Eden buy links so referral params can be added later.
+- Example:
+  getMagicEdenBuyUrl(collection)
+- Include a placeholder referral query param if safe, for example:
+  ?ref=bubbleverse
+- If Magic Eden uses a different official affiliate/referral format, keep it easy to update in one place.
+
+9. Do not break current sorting/filtering
+- The Buy button should not interfere with:
+  - sorting columns
+  - table layout
+  - row click behaviour
+  - hover states
+  - mobile responsiveness
+
+10. Mobile responsiveness
+- On smaller screens, keep the Buy button visible.
+- If needed, make it a compact pill button.
+- Avoid horizontal clipping.
+
+FINAL EXPECTED RESULT
+- Table row fonts are noticeably larger and easier to read.
+- Rows have more breathing room.
+- Every collection row has a clean BubbleVerse-styled “Buy” button.
+- Buy button opens the matching collection/search page on Magic Eden.
+- Button styling matches the neon BubbleVerse brand, not a generic UI button.

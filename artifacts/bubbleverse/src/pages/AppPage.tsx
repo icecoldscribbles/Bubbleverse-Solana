@@ -155,10 +155,25 @@ export default function AppPage() {
   }, [displayCollections, sortBy, appMode]);
 
   const isPortfolio  = appMode === "portfolio";
-  const isLoadingAny = isPortfolio ? portfolioLoading : isLoading;
+  // Use portfolioQuery.isLoading directly to avoid the one-render delay from
+  // the Zustand store effect, which caused a flash of PortfolioEmpty before
+  // the loading spinner appeared.
+  const isLoadingAny = isPortfolio
+    ? (portfolioLoading || portfolioQuery.isLoading || portfolioQuery.isFetching)
+    : isLoading;
   const portfolioSource  = portfolioQuery.data?.source;
   const portfolioIsError = portfolioQuery.isError || portfolioSource === "error";
   const noResults    = !isLoadingAny && sorted.length === 0;
+
+  if (import.meta.env.DEV && isPortfolio) {
+    console.log("[Portfolio] appMode", appMode);
+    console.log("[Portfolio] walletAddress", walletAddress);
+    console.log("[Portfolio] isLoadingAny", isLoadingAny);
+    console.log("[Portfolio] portfolioCollections.length", portfolioCollections.length);
+    console.log("[Portfolio] sorted.length", sorted.length);
+    console.log("[Portfolio] portfolioSource", portfolioSource);
+    console.log("[Portfolio] portfolioIsError", portfolioIsError);
+  }
 
   // ── Portfolio empty state (inside canvas) ────────────────────────────────────
   const PortfolioEmpty = () => {
@@ -288,24 +303,17 @@ export default function AppPage() {
 
       {/* Below fold */}
       <section className="bg-[#041128] border-t border-white/[0.04]">
-        {/* Portfolio: Collection Summary + table */}
+        {/* Portfolio: Collection Summary always + table always */}
         {isPortfolio && walletAddress ? (
           <>
             <WalletCollectionSummary
               collections={portfolioCollections}
               walletAddress={walletAddress}
-              isLoading={portfolioLoading}
+              isLoading={isLoadingAny}
               onRefresh={refetchPortfolio}
             />
-            {sorted.length > 0 ? (
-              <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
-            ) : !portfolioLoading ? (
-              <div className="px-4 py-8 text-center border-t border-white/[0.04]">
-                <div className="text-white/25 text-xs">
-                  No collections to display in this wallet.
-                </div>
-              </div>
-            ) : null}
+            {/* Always render CollectionTable — it shows its own empty-state row */}
+            <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
           </>
         ) : (
           /* Market: plain table */

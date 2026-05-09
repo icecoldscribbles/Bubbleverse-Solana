@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SolanaProvider } from "@/components/providers/SolanaProvider";
 import { WalletSync } from "@/components/WalletSync";
+import { WalletConnectModal } from "@/components/WalletConnectModal";
 import AppPage from "@/pages/AppPage";
 import TrendingPage from "@/pages/TrendingPage";
 import WatchlistPage from "@/pages/WatchlistPage";
@@ -39,6 +40,8 @@ function App() {
         <TooltipProvider>
           <Router />
           <Toaster />
+          {/* Global wallet modal — triggered by ControlsBar / MenuPanel / any setWalletModalOpen(true) call */}
+          <WalletConnectModal />
         </TooltipProvider>
       </QueryClientProvider>
     </SolanaProvider>

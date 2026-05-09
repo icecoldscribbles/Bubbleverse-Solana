@@ -169,6 +169,18 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                       </td>
                     </tr>
                   ))
+                  : sorted.length === 0
+                  ? (
+                    <tr>
+                      <td colSpan={COLS.length + 2} className="py-12 text-center">
+                        <div className="text-white/25 text-sm">
+                          {isPortfolio
+                            ? "No wallet collections to display yet."
+                            : "No collections match your filters."}
+                        </div>
+                      </td>
+                    </tr>
+                  )
                   : sorted.map((col, idx) => {
                     const watched = isWatched(col.slug);
                     const chg = getChangeForTimeframe(col, timeframe);

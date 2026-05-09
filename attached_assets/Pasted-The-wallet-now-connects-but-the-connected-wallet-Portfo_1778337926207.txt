@@ -1,0 +1,150 @@
+The wallet now connects, but the connected-wallet Portfolio View UI/UX is still not rendering.
+
+Current issue:
+The app shows:
+“No Solana NFT collections found”
+
+But it does NOT show the attached Figma connected-wallet Portfolio View layout:
+- full bubble canvas
+- Portfolio View active
+- Collection Summary section
+- portfolio table
+- wallet-connected page design
+
+This is wrong.
+
+The connected wallet page must never be replaced by a plain empty state.
+
+ROOT CAUSE TO CHECK:
+Find any code like this:
+
+if (!walletNFTs.length) return <EmptyWalletState />
+
+or:
+
+if (collections.length === 0) return ...
+
+Remove that pattern.
+
+Instead, always render the full Portfolio View layout when a wallet is connected.
+
+Correct structure:
+
+if (!connected) {
+  return <ConnectWalletScreen />
+}
+
+return (
+  <ConnectedWalletPortfolio>
+    <WalletPortfolioBubbles>
+      {walletNFTs.length > 0 ? (
+        <BubbleCanvas data={walletNFTs} />
+      ) : (
+        <StyledEmptyStateInsideCanvas />
+      )}
+    </WalletPortfolioBubbles>
+
+    <WalletCollectionSummary data={walletNFTs} />
+    <WalletPortfolioTable data={walletNFTs} />
+  </ConnectedWalletPortfolio>
+)
+
+REQUIRED FIX:
+
+1. When wallet is connected, route/render the full connected-wallet Portfolio View page.
+
+Connected wallet state should show:
+- BubbleVerse header
+- shortened wallet address
+- Market View / Portfolio View toggle
+- Portfolio View active
+- large bubble canvas area
+- Collection Summary section
+- portfolio table
+- footer
+
+2. Empty state must only appear INSIDE the bubble canvas area.
+
+If no NFTs are detected, show this inside the canvas:
+
+“No Solana NFTs found in this wallet.”
+“Try another wallet or refresh in a moment.”
+
+Also include:
+- Refresh Portfolio button
+- wallet address display
+- keep the full portfolio UI visible
+
+3. Do not hide Collection Summary and table.
+
+If no NFTs are detected:
+Collection Summary should still render with:
+- Total Value: —
+- Change: —
+- Top Gainer: —
+- Top Loser: —
+- Collection Size: 0
+- Total NFTs: 0
+
+Portfolio table should still render with an empty table state:
+“No wallet collections to display yet.”
+
+4. Fix “My Wallet” / “Portfolio View” logic.
+
+When connected and user clicks My Wallet:
+- set activeView = "portfolio"
+- render ConnectedWalletPortfolio component
+
+When user clicks Market View:
+- set activeView = "market"
+- render existing market bubbles
+
+Do not route My Wallet to the old blank empty page.
+
+5. Create or fix component:
+
+/components/wallet/ConnectedWalletPortfolio.tsx
+
+It must include the full Figma layout:
+
+- top bubble canvas section
+- Collection Summary
+- donut/summary visual placeholder or real data
+- portfolio table
+- dark navy BubbleVerse background
+- neon green/pink borders
+- responsive design
+
+6. Keep wallet NFT data honest.
+
+If API does not return floor price, change percent, volume, top offer, or market cap:
+- render “—”
+- do not invent fake values
+
+7. Debug logs:
+
+Add temporary dev logs:
+
+console.log("connected", connected);
+console.log("publicKey", publicKey?.toBase58());
+console.log("activeView", activeView);
+console.log("walletNFTs", walletNFTs);
+console.log("rendering portfolio view");
+
+This will confirm that wallet is connected and the correct component is rendering.
+
+8. Acceptance test:
+
+After this fix:
+- Wallet connects
+- Header shows connected wallet
+- Clicking My Wallet shows the full Figma-style Portfolio View
+- Empty wallet does NOT wipe the UI
+- Empty wallet message appears inside the canvas only
+- Collection Summary still appears
+- Portfolio table still appears
+- Market View still works
+- No fake data is shown as real
+- No hydration or TypeScript errors
+
+Please specifically search for and remove any early return that replaces the entire portfolio page with a no-NFT empty screen.

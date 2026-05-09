@@ -1,0 +1,109 @@
+The wallet connects, but the My Wallet / portfolio view is broken.
+
+Current issue:
+When I connect a wallet, the app shows:
+“No NFT collections found in this wallet. Add a HELIUS_API_KEY secret to enable portfolio data.”
+
+This is not good UX for users. Please fix the wallet portfolio flow properly.
+
+REQUIRED CHANGES
+
+1. Do not show technical API-key messages to normal users
+Remove this user-facing text:
+“Add a HELIUS_API_KEY secret to enable portfolio data.”
+
+Users should never see developer/API setup instructions inside the live app.
+
+2. Replace it with a clean user-friendly empty state
+If wallet connects but no NFT data is available, show:
+
+Title:
+“No NFT collections found”
+
+Subtext:
+“We couldn’t detect any Solana NFT collections in this wallet yet.”
+
+Optional smaller text:
+“Try another wallet or refresh in a moment.”
+
+Do not mention Helius, API keys, secrets, backend setup, or environment variables in the UI.
+
+3. Add proper backend handling for wallet NFT lookup
+Audit the wallet portfolio code and find where it checks for HELIUS_API_KEY.
+
+If the app needs Helius:
+- create or fix the backend route for wallet NFTs
+- use the Helius API key only server-side
+- never expose the key in frontend code
+- fetch NFTs/collections for the connected wallet address
+
+Suggested route:
+GET /api/wallet/:walletAddress/nfts
+
+Or:
+GET /api/wallet-nfts?address={walletAddress}
+
+4. Use Helius correctly if available
+If HELIUS_API_KEY exists in environment variables:
+- fetch NFTs owned by the connected wallet
+- group NFTs by collection
+- return normalized collection objects to the frontend
+
+Normalized wallet collection object should include:
+- collectionName
+- collectionSymbol or slug
+- image/logo
+- nftCount
+- floorPrice if available
+- listedCount if available
+- magicEdenUrl if available
+- source
+- updatedAt
+
+5. Add fallback when Helius key is missing
+If HELIUS_API_KEY is missing:
+- backend should return a clean error state like:
+  { error: "PORTFOLIO_DATA_UNAVAILABLE" }
+- frontend should show the friendly empty/unavailable state
+- do not show raw error messages
+- do not crash
+
+6. Add a loading state after wallet connect
+When user connects wallet:
+- show “Loading your NFT collections...”
+- then show either portfolio collections or the friendly empty state
+
+7. Add manual refresh
+Add a small refresh button in the wallet/portfolio section:
+- refetch wallet NFTs
+- update the portfolio bubbles/table
+- do not reload the page
+
+8. Make My Wallet tab useful
+When wallet is connected and NFTs are found:
+- show wallet NFT collections as bubbles
+- show a wallet collections table below if applicable
+- include collection name, image, NFT count, floor price, estimated value if available, and Buy/View button
+
+9. If wallet has no NFTs
+Show:
+“No NFT collections found”
+“Connect a wallet that holds Solana NFTs, or check back after your NFTs index.”
+
+10. Do not fake wallet data
+Do not show mock NFTs as if they are real wallet holdings.
+Only show demo data if clearly labelled as demo mode.
+
+11. Console logging for debugging
+Add safe developer logs only in console, not UI:
+- wallet address connected
+- portfolio API route called
+- whether HELIUS_API_KEY is detected server-side
+- number of NFTs returned
+- number of collections grouped
+
+12. Final result
+- Wallet connection should not show API-key setup text to users.
+- If Helius is configured, My Wallet should fetch and display real Solana NFT collections.
+- If Helius is not configured, show a clean friendly unavailable/empty state.
+- No technical backend setup messages should appear in the user interface.

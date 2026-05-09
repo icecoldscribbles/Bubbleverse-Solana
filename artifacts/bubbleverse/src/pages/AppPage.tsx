@@ -27,11 +27,9 @@ async function fetchWalletNfts(address: string): Promise<{
   source: string;
   total: number;
 }> {
-  try {
-    const res = await fetch(`/api/wallet-nfts?wallet=${encodeURIComponent(address)}`);
-    if (res.ok) return res.json();
-  } catch { /* ignore */ }
-  return { collections: [], source: "error", total: 0 };
+  const res = await fetch(`/api/wallet-nfts?wallet=${encodeURIComponent(address)}`);
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  return res.json();
 }
 
 /** Convert a PortfolioCollection to a synthetic NFTCollection for the bubble canvas */
@@ -196,8 +194,12 @@ export default function AppPage() {
     ? (portfolioCollections.length > 0 ? "magiceden" : null)
     : (data?.source ?? null);
 
-  // ── Empty states ──────────────────────────────────────────────────────────────
+  // ── Portfolio empty / error states ────────────────────────────────────────────
+  const portfolioSource  = portfolioQuery.data?.source;   // "helius" | "none" | "error"
+  const portfolioIsError = portfolioQuery.isError || portfolioSource === "error";
+
   const PortfolioEmpty = () => {
+    // No wallet connected
     if (!walletAddress) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
@@ -219,15 +221,33 @@ export default function AppPage() {
         </div>
       );
     }
+
+    // Still loading — spinner is shown by the parent; don't double-render
     if (portfolioLoading) return null;
+
+    // Empty or error state — fully user-friendly, no technical messages
     return (
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="text-center max-w-xs px-4">
-          <div className="text-4xl mb-3">🎒</div>
-          <div className="text-white/60 text-sm font-medium mb-1">No NFT collections found in this wallet.</div>
-          <div className="text-white/30 text-xs">
-            {!import.meta.env.VITE_HELIUS_KEY && "Add a HELIUS_API_KEY secret to enable portfolio data."}
+          <div className="text-4xl mb-4">🎒</div>
+          <div className="text-white/75 text-sm font-semibold mb-2">
+            No NFT collections found
           </div>
+          <div className="text-white/35 text-xs leading-relaxed mb-1">
+            {portfolioIsError
+              ? "Couldn't load your wallet data right now."
+              : "We couldn't detect any Solana NFT collections in this wallet yet."}
+          </div>
+          <div className="text-white/20 text-[11px] mb-5">
+            Try another wallet or refresh in a moment.
+          </div>
+          <button
+            onClick={refetchPortfolio}
+            className="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 text-xs hover:text-white/80 hover:bg-white/10 transition-all"
+          >
+            <RefreshCw className="w-3 h-3" />
+            Refresh
+          </button>
         </div>
       </div>
     );

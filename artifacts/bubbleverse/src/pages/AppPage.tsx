@@ -1,5 +1,6 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useEffect, useCallback } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { Navbar } from "@/components/Navbar";
 import { ControlsBar } from "@/components/ControlsBar";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
@@ -11,7 +12,7 @@ import { MenuPanel } from "@/components/MenuPanel";
 import { WalletCollectionSummary } from "@/components/wallet/WalletCollectionSummary";
 import { useStore } from "@/store/useStore";
 import { NFTCollection, PortfolioCollection } from "@/lib/types";
-import { Wallet, RefreshCw } from "lucide-react";
+import { Wallet, RefreshCw, AlertTriangle } from "lucide-react";
 
 type DataSource = "magiceden" | "orbis" | "mock";
 
@@ -28,7 +29,23 @@ async function fetchWalletNfts(address: string): Promise<{
 }> {
   const res = await fetch(`/api/wallet-nfts?wallet=${encodeURIComponent(address)}`);
   if (!res.ok) throw new Error(`API ${res.status}`);
-  return res.json();
+  const data = await res.json() as { collections: PortfolioCollection[]; source: string; total: number };
+
+  if (import.meta.env.DEV) {
+    console.log("[Helius] wallet NFT API response:", data);
+    if (data.source === "none") {
+      console.warn("[Helius] source=none — HELIUS_API_KEY is not set on the server. Add it as a Replit secret.");
+    } else if (data.source === "error") {
+      console.error("[Helius] source=error — Helius DAS call failed. Check server logs.");
+    } else {
+      console.log(`[Helius] source=${data.source}, total NFTs=${data.total}, collections=${data.collections.length}`);
+      if (data.total === 0) {
+        console.warn("[Helius] No NFTs returned for wallet:", address);
+      }
+    }
+  }
+
+  return data;
 }
 
 /** Convert a PortfolioCollection into a synthetic NFTCollection for the bubble canvas */
@@ -81,6 +98,17 @@ export default function AppPage() {
     setWalletModalOpen,
   } = useStore();
 
+  // TASK 1 — wallet adapter state for debug logging
+  const { connected, publicKey, wallet: walletAdapter } = useWallet();
+
+  if (import.meta.env.DEV) {
+    // Log wallet adapter state whenever it might change (render-time is fine for debug)
+    console.log("[Wallet] connected:", connected);
+    console.log("[Wallet] publicKey:", publicKey?.toBase58() ?? null);
+    console.log("[Wallet] adapter:", walletAdapter?.adapter?.name ?? null);
+    console.log("[Wallet] appMode:", appMode);
+  }
+
   // ── Market data ──────────────────────────────────────────────────────────────
   const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["collections", "trending"],
@@ -91,6 +119,7 @@ export default function AppPage() {
   });
 
   // ── Portfolio data ───────────────────────────────────────────────────────────
+  // Only fires when walletAddress is set AND appMode is "portfolio"
   const portfolioQuery = useQuery({
     queryKey: ["wallet-nfts", walletAddress],
     queryFn:  () => fetchWalletNfts(walletAddress!),
@@ -111,6 +140,7 @@ export default function AppPage() {
   // ── Collections to display ───────────────────────────────────────────────────
   const displayCollections = useMemo((): NFTCollection[] => {
     if (appMode === "portfolio") {
+      // Include all collections regardless of null floorPrice / floorChange24h
       const synth = portfolioCollections.map(portfolioToCollection);
       if (!searchQuery) return synth;
       const q = searchQuery.toLowerCase();
@@ -128,6 +158,7 @@ export default function AppPage() {
 
   const sorted = useMemo(() => {
     if (appMode === "portfolio") {
+      // Sort portfolio by estimated value, but keep collections with null floorPrice
       return [...displayCollections].sort(
         (a, b) => ((b.ownedNftCount ?? 0) * (b.floorPrice ?? 0)) - ((a.ownedNftCount ?? 0) * (a.floorPrice ?? 0))
       );
@@ -155,28 +186,19 @@ export default function AppPage() {
   }, [displayCollections, sortBy, appMode]);
 
   const isPortfolio  = appMode === "portfolio";
-  // Use portfolioQuery.isLoading directly to avoid the one-render delay from
-  // the Zustand store effect, which caused a flash of PortfolioEmpty before
-  // the loading spinner appeared.
   const isLoadingAny = isPortfolio
     ? (portfolioLoading || portfolioQuery.isLoading || portfolioQuery.isFetching)
     : isLoading;
   const portfolioSource  = portfolioQuery.data?.source;
   const portfolioIsError = portfolioQuery.isError || portfolioSource === "error";
+  // API key missing = server responded but has no Helius key configured
+  const portfolioKeyMissing = portfolioSource === "none" && !!walletAddress;
   const noResults    = !isLoadingAny && sorted.length === 0;
 
-  if (import.meta.env.DEV && isPortfolio) {
-    console.log("[Portfolio] appMode", appMode);
-    console.log("[Portfolio] walletAddress", walletAddress);
-    console.log("[Portfolio] isLoadingAny", isLoadingAny);
-    console.log("[Portfolio] portfolioCollections.length", portfolioCollections.length);
-    console.log("[Portfolio] sorted.length", sorted.length);
-    console.log("[Portfolio] portfolioSource", portfolioSource);
-    console.log("[Portfolio] portfolioIsError", portfolioIsError);
-  }
-
-  // ── Portfolio empty state (inside canvas) ────────────────────────────────────
+  // ── Portfolio canvas overlay ─────────────────────────────────────────────────
+  // Rendered inside the canvas area only.  Never shown in the below-fold section.
   const PortfolioEmpty = () => {
+    // Not connected: show connect CTA
     if (!walletAddress) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
@@ -196,16 +218,75 @@ export default function AppPage() {
         </div>
       );
     }
+
+    // Still loading: spinner is shown above this component — don't render
     if (portfolioLoading) return null;
+
+    // HELIUS_API_KEY missing: show a clear developer notice
+    if (portfolioKeyMissing) {
+      return (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
+          <div className="text-center max-w-sm px-4">
+            <div className="w-16 h-16 rounded-full bg-[#f5a623]/10 border border-[#f5a623]/20 flex items-center justify-center mx-auto mb-4">
+              <AlertTriangle className="w-7 h-7 text-[#f5a623]/70" />
+            </div>
+            <div className="text-white/80 text-sm font-bold mb-1">Helius API Key Required</div>
+            <div className="text-white/40 text-xs leading-relaxed mb-3">
+              The <code className="text-[#f5a623]/80 bg-white/5 px-1 rounded">HELIUS_API_KEY</code> secret is not set.
+              Add it in your Replit Secrets to enable wallet NFT loading.
+            </div>
+            <div className="bg-[#071d43] border border-white/[0.08] rounded-xl px-4 py-3 text-left mb-4">
+              <div className="text-[10px] text-white/30 uppercase tracking-widest mb-1.5">How to fix</div>
+              <ol className="text-xs text-white/50 space-y-1 list-decimal list-inside">
+                <li>Get a free API key at <a href="https://helius.dev" target="_blank" rel="noopener noreferrer" className="text-[#16ff9d]/70 hover:text-[#16ff9d] underline">helius.dev</a></li>
+                <li>Go to Replit Secrets (lock icon in sidebar)</li>
+                <li>Add <code className="text-white/70">HELIUS_API_KEY</code> = your key</li>
+                <li>Restart the API Server workflow</li>
+              </ol>
+            </div>
+            <button
+              onClick={refetchPortfolio}
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 text-xs hover:text-white/80 hover:bg-white/10 transition-all"
+            >
+              <RefreshCw className="w-3 h-3" />
+              Retry
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Error: API call failed
+    if (portfolioIsError) {
+      return (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <div className="text-center max-w-xs px-4">
+            <div className="text-4xl mb-3">⚠️</div>
+            <div className="text-white/75 text-sm font-semibold mb-1">Unable to load wallet NFTs</div>
+            <div className="text-white/35 text-xs leading-relaxed mb-4">
+              The Helius API call failed. Check the server logs for details.
+            </div>
+            <button
+              onClick={refetchPortfolio}
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 text-xs hover:text-white/80 hover:bg-white/10 transition-all"
+            >
+              <RefreshCw className="w-3 h-3" />
+              Retry
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // Loaded but empty: wallet has no Solana NFT collections
     return (
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="text-center max-w-xs px-4">
           <div className="text-4xl mb-3">🎒</div>
-          <div className="text-white/75 text-sm font-semibold mb-1">No Solana NFT collections found</div>
-          <div className="text-white/35 text-xs leading-relaxed mb-1">
-            {portfolioIsError ? "Couldn't load your wallet data right now." : "We couldn't detect any Solana NFT collections in this wallet yet."}
+          <div className="text-white/75 text-sm font-semibold mb-1">No Solana NFTs found in this wallet</div>
+          <div className="text-white/35 text-xs leading-relaxed mb-4">
+            We scanned your wallet but found no Solana NFT collections. Try another wallet or check back later.
           </div>
-          <div className="text-white/20 text-[11px] mb-4">Try another wallet or refresh in a moment.</div>
           <button
             onClick={refetchPortfolio}
             className="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 text-xs hover:text-white/80 hover:bg-white/10 transition-all"
@@ -272,14 +353,19 @@ export default function AppPage() {
                 </div>
               </div>
             </div>
-          ) : isPortfolio && (!walletAddress || sorted.length === 0) ? (
+          ) : isPortfolio && (sorted.length === 0 || portfolioKeyMissing) ? (
             <PortfolioEmpty />
-          ) : (
+          ) : isPortfolio && sorted.length > 0 ? (
+            <BubbleUniverse
+              key={`portfolio-${walletAddress}-${sorted.map(c => c.id).join(',')}`}
+              collections={sorted}
+            />
+          ) : !isPortfolio && sorted.length > 0 ? (
             <BubbleUniverse
               key={`${sortBy}-${searchQuery}-${sorted.map(c => c.id).join(',')}`}
               collections={sorted}
             />
-          )}
+          ) : null}
 
           {!isLoadingAny && noResults && !isPortfolio && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -305,10 +391,6 @@ export default function AppPage() {
       <section className="bg-[#041128] border-t border-white/[0.04]">
         {isPortfolio ? (
           <>
-            {/* Collection Summary — only when wallet address is known.
-                In portfolio mode without a connected wallet this section is
-                skipped, but CollectionTable still renders so the page is never
-                replaced by a bare empty-state message. */}
             {walletAddress && (
               <WalletCollectionSummary
                 collections={portfolioCollections}
@@ -317,13 +399,9 @@ export default function AppPage() {
                 onRefresh={refetchPortfolio}
               />
             )}
-            {/* Always render CollectionTable — it owns its own empty-state row.
-                The "No Solana NFT collections found" message lives ONLY inside
-                the canvas area above (PortfolioEmpty overlay), never here. */}
             <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
           </>
         ) : (
-          /* Market mode */
           <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
         )}
         <AppFooter />

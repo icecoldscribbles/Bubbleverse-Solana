@@ -1,0 +1,169 @@
+The wallet appears connected, but the app may not be calling the wallet NFT API/RPC correctly.
+
+Please debug and fix the connected-wallet NFT loading pipeline.
+
+CURRENT ISSUE:
+The wallet shows as connected in the header, but “My Wallet” still shows:
+“No Solana NFT collections found”
+
+This may mean:
+- publicKey is not being passed into the NFT fetch
+- the NFT fetch is not being triggered after wallet connection
+- the API/RPC call is failing silently
+- the Helius API key is missing or not being read
+- returned NFT data is not being mapped into BubbleVerse bubbles
+- compressed NFTs are not being included
+- the empty state is rendering before the API finishes loading
+
+DO NOT:
+- Do not fake wallet NFTs.
+- Do not show placeholder NFTs as real data.
+- Do not hide API errors during development.
+- Do not replace the whole Portfolio View with an empty state.
+
+TASK 1 — CHECK WALLET STATE:
+In the Portfolio View component, log:
+
+console.log("connected:", connected);
+console.log("publicKey:", publicKey?.toBase58());
+console.log("wallet adapter:", wallet?.adapter?.name);
+console.log("activeView:", activeView);
+
+Make sure publicKey exists before any wallet NFT fetch runs.
+
+TASK 2 — CHECK API KEY:
+Check if this env var exists:
+
+NEXT_PUBLIC_HELIUS_API_KEY
+
+If missing, show this dev-only warning inside the console:
+
+"Missing NEXT_PUBLIC_HELIUS_API_KEY — wallet NFT loading disabled."
+
+But do not crash the UI.
+
+TASK 3 — CALL HELIUS DAS API:
+Create or fix this API function:
+
+/lib/solana/fetchWalletNFTs.ts
+
+Use Helius DAS getAssetsByOwner.
+
+Endpoint:
+
+const endpoint = `https://mainnet.helius-rpc.com/?api-key=${process.env.NEXT_PUBLIC_HELIUS_API_KEY}`;
+
+Payload:
+
+{
+  "jsonrpc": "2.0",
+  "id": "bubbleverse-wallet-nfts",
+  "method": "getAssetsByOwner",
+  "params": {
+    "ownerAddress": walletAddress,
+    "page": 1,
+    "limit": 100,
+    "displayOptions": {
+      "showFungible": false,
+      "showNativeBalance": false,
+      "showUnverifiedCollections": true,
+      "showCollectionMetadata": true
+    }
+  }
+}
+
+TASK 4 — FETCH ONLY AFTER WALLET CONNECTS:
+In the wallet portfolio component, use:
+
+useEffect(() => {
+  if (!connected || !publicKey) return;
+
+  fetchWalletNFTs(publicKey.toBase58());
+}, [connected, publicKey]);
+
+Make sure the app does NOT fetch before publicKey exists.
+
+TASK 5 — ADD LOADING / ERROR / EMPTY STATES:
+The state flow should be:
+
+not connected:
+- show connect wallet CTA
+
+connected + loading:
+- show full Portfolio View layout
+- inside bubble canvas show “Loading wallet NFTs…”
+
+connected + loaded + NFTs found:
+- show wallet NFT bubbles
+
+connected + loaded + no NFTs:
+- show “No Solana NFTs found in this wallet.”
+- but keep the full Portfolio View layout, Collection Summary, and table
+
+connected + error:
+- show “Unable to load wallet NFTs right now.”
+- include console error with actual API response
+
+TASK 6 — LOG THE RAW API RESPONSE:
+During dev, log:
+
+console.log("Helius wallet NFT response:", data);
+
+If data.result.items is empty, log:
+console.warn("No NFTs returned for wallet:", walletAddress);
+
+If API returns error, log:
+console.error("Helius API error:", data.error);
+
+TASK 7 — MAP NFT DATA CORRECTLY:
+Map Helius returned items into BubbleVerse format:
+
+const mappedNFTs = items.map((asset) => ({
+  id: asset.id,
+  mintAddress: asset.id,
+  name: asset.content?.metadata?.name || asset.grouping?.[0]?.group_value || "Unnamed NFT",
+  image:
+    asset.content?.links?.image ||
+    asset.content?.files?.[0]?.uri ||
+    null,
+  collectionName:
+    asset.grouping?.find((g) => g.group_key === "collection")?.group_value ||
+    asset.content?.metadata?.symbol ||
+    "Unknown Collection",
+  floorPrice: null,
+  changePercent: null,
+  value: null
+}));
+
+Do not require floorPrice or changePercent for rendering wallet NFTs.
+If they are unavailable, show “—”.
+
+TASK 8 — CHECK COMPRESSED NFT SUPPORT:
+Make sure Helius DAS is used because it supports regular and compressed Solana NFTs better than basic RPC.
+
+Do not use only getParsedTokenAccountsByOwner because that can miss compressed NFTs and metadata.
+
+TASK 9 — FIX UI RENDERING:
+Once walletNFTs are mapped:
+- pass mappedNFTs into the same BubbleCanvas used for Market Bubbles
+- do not filter them out because floorPrice is null
+- do not filter them out because changePercent is null
+- do not filter them out because image is missing
+
+If image is missing, use BubbleVerse fallback icon.
+
+TASK 10 — ACCEPTANCE TEST:
+After fixing, I should see in console:
+- connected: true
+- publicKey: my wallet address
+- activeView: portfolio
+- Helius wallet NFT response: actual response object
+- mapped wallet NFTs: array
+
+And in UI:
+- connected wallet address in header
+- Portfolio View active
+- loading state while fetching
+- wallet NFT bubbles if found
+- full Portfolio View layout even if none found
+- clear dev warning if Helius API key is missing

@@ -196,16 +196,17 @@ router.get("/wallet-nfts", async (req, res) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           jsonrpc: "2.0",
-          id: 1,
+          id: "bubbleverse-wallet-nfts",
           method: "getAssetsByOwner",
           params: {
             ownerAddress: wallet,
             page: 1,
             limit: 1000,
             displayOptions: {
-              showCollectionMetadata: true,
-              showFungible: false,
-              showNativeBalance: false,
+              showCollectionMetadata:    true,
+              showFungible:              false,
+              showNativeBalance:         false,
+              showUnverifiedCollections: true,
             },
           },
         }),

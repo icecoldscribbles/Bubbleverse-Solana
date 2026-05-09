@@ -1,0 +1,143 @@
+The wallet modal is broken.
+
+Current issue:
+When I click Phantom, it gets stuck on “Connecting…” and the real Phantom wallet popup never opens. The wallet extension/app does not ask me to approve or sign in.
+
+This means the custom wallet modal is not properly wired to Solana wallet-adapter.
+
+Please fix the wallet connection flow properly.
+
+DO NOT:
+- Do not use a fake wallet modal.
+- Do not manually mark wallets as “Installed” unless wallet-adapter confirms it.
+- Do not leave the UI stuck on “Connecting…”.
+- Do not fake a connected wallet address.
+- Do not require a message signature just to connect wallet.
+
+REQUIRED FIX:
+
+1. Use the official Solana wallet-adapter connection flow.
+
+Use:
+- useWallet()
+- WalletProvider
+- WalletModalProvider
+- WalletMultiButton OR properly wired wallet.select(adapterName) + wallet.connect()
+
+2. Check the SolanaProvider setup.
+
+Make sure the whole app is wrapped in:
+
+<ConnectionProvider endpoint={endpoint}>
+  <WalletProvider wallets={wallets} autoConnect>
+    <WalletModalProvider>{children}</WalletModalProvider>
+  </WalletProvider>
+</ConnectionProvider>
+
+3. Make sure the wallet adapters are correctly included:
+
+import {
+  PhantomWalletAdapter,
+  SolflareWalletAdapter,
+  BackpackWalletAdapter
+} from "@solana/wallet-adapter-wallets";
+
+const wallets = useMemo(
+  () => [
+    new PhantomWalletAdapter(),
+    new SolflareWalletAdapter(),
+    new BackpackWalletAdapter()
+  ],
+  []
+);
+
+Do not include unrelated wallets like MetaMask, Brave Wallet, Ultimate, Glow, Pontem, or Magic Eden unless they are properly supported and tested for Solana wallet-adapter.
+
+For now, keep only:
+- Phantom
+- Solflare
+- Backpack
+
+4. Fix the connect button behavior.
+
+When user clicks Phantom:
+- call select(PhantomWalletName)
+- then call connect()
+- the actual Phantom extension popup should open
+- user approves connection
+- publicKey becomes available
+- UI changes to connected state
+
+If connection fails:
+- clear the connecting state
+- show a readable error
+- allow the user to try again
+
+5. Better option:
+Replace the custom modal temporarily with the official WalletMultiButton to prove real connection works first.
+
+Use:
+
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+
+Render:
+
+<WalletMultiButton />
+
+Once this works, then restyle it to match BubbleVerse.
+
+The priority is real wallet connection first, custom UI second.
+
+6. Remove the broken “Detected Wallets” modal for now if needed.
+
+The current modal looks nice but is not working. Replace it with the official wallet-adapter modal until connection is confirmed working.
+
+7. Add debugging logs during development only:
+
+console.log("wallets", wallets);
+console.log("wallet selected", wallet?.adapter?.name);
+console.log("connecting", connecting);
+console.log("connected", connected);
+console.log("publicKey", publicKey?.toBase58());
+
+8. Fix stuck connecting state.
+
+If connect() throws or times out:
+- set connecting false
+- show “Connection failed. Please try again.”
+- do not leave Phantom stuck forever
+
+9. Confirm browser wallet detection.
+
+Phantom should only show as installed if:
+window.phantom?.solana?.isPhantom === true
+
+Solflare should only show installed if detected by adapter.
+
+Backpack should only show installed if detected by adapter.
+
+10. Acceptance test:
+
+After fixing:
+- I click Connect Wallet
+- Official wallet modal opens
+- I select Phantom
+- Real Phantom popup opens
+- I approve connection
+- BubbleVerse shows shortened wallet address
+- My Wallet / Portfolio View becomes active
+- publicKey is available in useWallet()
+- NFT portfolio fetch only starts after publicKey exists
+- If I reject the wallet popup, the UI does not freeze
+- If I disconnect, the app returns to disconnected state
+
+Please audit and fix:
+- SolanaProvider location
+- missing "use client"
+- hydration issues
+- custom modal click handlers
+- wrong wallet names
+- connection state stuck on true
+- publicKey not updating
+- wallet-adapter CSS import
+- TypeScript errors

@@ -78,6 +78,10 @@ interface StoreState {
   portfolioLoading: boolean;
   setPortfolioLoading: (v: boolean) => void;
 
+  // ── Wallet error (set by SolanaProvider onError, read by modal) ──────────
+  walletError: string | null;
+  setWalletError: (err: string | null) => void;
+
   // ── Legacy compat ─────────────────────────────────────────────────────────
   walletCollections: string[];
   setWalletCollections: (slugs: string[]) => void;
@@ -152,6 +156,9 @@ export const useStore = create<StoreState>()(
 
       portfolioLoading: false,
       setPortfolioLoading: (portfolioLoading) => set({ portfolioLoading }),
+
+      walletError: null,
+      setWalletError: (walletError) => set({ walletError }),
 
       walletCollections: [],
       setWalletCollections: (walletCollections) => set({ walletCollections }),

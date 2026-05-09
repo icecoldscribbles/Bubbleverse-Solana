@@ -46,6 +46,12 @@ export default defineConfig({
         ]
       : []),
   ],
+  define: {
+    global: "globalThis",
+  },
+  optimizeDeps: {
+    include: ["@solana/web3.js"],
+  },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),

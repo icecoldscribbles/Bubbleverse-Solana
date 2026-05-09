@@ -1,0 +1,239 @@
+Please implement real Solana wallet connection and wallet NFT portfolio loading for BubbleVerse.
+
+Use this Solana wallet-adapter guide as the reference pattern:
+https://solana.com/developers/cookbook/wallets/connect-wallet-react
+
+GOAL:
+Users should be able to connect Phantom, Solflare, and Backpack wallets from the BubbleVerse UI. Once connected, BubbleVerse should read the connected wallet address and show the user’s NFT holdings inside a personalized “My BubbleVerse / My NFT Portfolio” bubble view.
+
+IMPORTANT:
+Do not just make a fake wallet modal.
+Do not use placeholder wallet connection.
+This must use real Solana wallet-adapter packages and real connected wallet public keys.
+
+INSTALL / CHECK DEPENDENCIES:
+Install or confirm these packages exist:
+
+npm install @solana/web3.js \
+@solana/wallet-adapter-base \
+@solana/wallet-adapter-react \
+@solana/wallet-adapter-react-ui \
+@solana/wallet-adapter-wallets
+
+Also make sure this CSS is imported globally:
+import "@solana/wallet-adapter-react-ui/styles.css";
+
+CREATE SOLANA PROVIDER:
+Create a client component at:
+
+/components/providers/SolanaProvider.tsx
+
+Use this structure:
+
+"use client";
+
+import React, { FC, ReactNode, useMemo } from "react";
+import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
+import { WalletAdapterNetwork } from "@solana/wallet-adapter-base";
+import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
+import {
+  PhantomWalletAdapter,
+  SolflareWalletAdapter,
+  BackpackWalletAdapter
+} from "@solana/wallet-adapter-wallets";
+import { clusterApiUrl } from "@solana/web3.js";
+import "@solana/wallet-adapter-react-ui/styles.css";
+
+interface SolanaProviderProps {
+  children: ReactNode;
+}
+
+export const SolanaProvider: FC<SolanaProviderProps> = ({ children }) => {
+  const network = WalletAdapterNetwork.Mainnet;
+  const endpoint = useMemo(() => {
+    return process.env.NEXT_PUBLIC_SOLANA_RPC_URL || clusterApiUrl(network);
+  }, [network]);
+
+  const wallets = useMemo(
+    () => [
+      new PhantomWalletAdapter(),
+      new SolflareWalletAdapter(),
+      new BackpackWalletAdapter()
+    ],
+    []
+  );
+
+  return (
+    <ConnectionProvider endpoint={endpoint}>
+      <WalletProvider wallets={wallets} autoConnect>
+        <WalletModalProvider>{children}</WalletModalProvider>
+      </WalletProvider>
+    </ConnectionProvider>
+  );
+};
+
+WRAP APP:
+In the app root layout, wrap the full BubbleVerse app with SolanaProvider.
+
+Example:
+
+import "./globals.css";
+import "@solana/wallet-adapter-react-ui/styles.css";
+import { SolanaProvider } from "@/components/providers/SolanaProvider";
+
+export default function RootLayout({
+  children
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <SolanaProvider>{children}</SolanaProvider>
+      </body>
+    </html>
+  );
+}
+
+WALLET SECTION UI:
+Update the wallet section to match the attached Figma wallet section image and BubbleVerse UI style.
+
+Required UI:
+1. Main heading:
+“Connect your wallet”
+
+2. Subheading:
+“See your NFT portfolio come alive as bubbles.”
+
+3. Wallet buttons/cards:
+- Phantom
+- Solflare
+- Backpack
+
+Use the real wallet logos, not text-only placeholders.
+Use clean cards/buttons in the BubbleVerse style.
+Remove any jargon under the wallet labels.
+Keep the labels large and readable.
+
+4. Add a main CTA button:
+“Connect Wallet”
+
+This button should open the Solana wallet modal using wallet-adapter.
+
+Use:
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+
+Style the button so it fits BubbleVerse’s neon green / dark UI.
+Do not leave the default purple wallet-adapter style if it clashes.
+
+CONNECTED STATE:
+When a wallet is connected:
+1. Show shortened wallet address.
+Example:
+Connected: 8xYz...92kL
+
+2. Change CTA text / state to show connected.
+
+3. Show a section called:
+“My BubbleVerse”
+
+4. Start loading the connected wallet’s NFTs.
+
+NFT PORTFOLIO DATA:
+Create a function/hook to fetch NFTs owned by the connected wallet.
+
+Preferred data source:
+Use Helius DAS API if available.
+
+Create env var:
+NEXT_PUBLIC_HELIUS_API_KEY=
+
+Endpoint:
+https://mainnet.helius-rpc.com/?api-key=${NEXT_PUBLIC_HELIUS_API_KEY}
+
+Use getAssetsByOwner with the connected publicKey.
+
+Example payload:
+{
+  "jsonrpc": "2.0",
+  "id": "bubbleverse-nfts",
+  "method": "getAssetsByOwner",
+  "params": {
+    "ownerAddress": walletAddress,
+    "page": 1,
+    "limit": 100,
+    "displayOptions": {
+      "showFungible": false,
+      "showNativeBalance": false
+    }
+  }
+}
+
+Map returned NFT data into BubbleVerse bubbles:
+- name
+- image
+- collection name if available
+- mint address
+- floor price if available
+- last sale if available
+- fallback image if missing
+
+If no Helius key exists, show a clear dev message:
+“Add NEXT_PUBLIC_HELIUS_API_KEY to load wallet NFTs.”
+
+Do not crash the app if the API key is missing.
+
+MY BUBBLEVERSE BUBBLE VIEW:
+When NFTs are loaded, display the connected wallet NFTs as bubbles using the existing BubbleVerse bubble animation system.
+
+Rules:
+1. Each NFT becomes a bubble.
+2. Bubble image should use the NFT image.
+3. Bubble label should use NFT name or collection name.
+4. Bubbles should keep moving and not jam together.
+5. If wallet has no NFTs, show:
+“No Solana NFTs found in this wallet.”
+
+Add tabs or toggle:
+- Market Bubbles
+- My Wallet Bubbles
+
+“Market Bubbles” shows the public NFT market data.
+“My Wallet Bubbles” shows connected wallet NFTs.
+
+ERROR HANDLING:
+Add proper states:
+- not connected
+- connecting
+- connected
+- loading NFTs
+- loaded NFTs
+- no NFTs
+- API error
+
+Show user-friendly errors only. Do not dump raw JSON errors into the UI.
+
+IMPORTANT DESIGN REQUIREMENTS:
+- Match the attached Figma wallet section image.
+- Keep BubbleVerse dark/neon green branding.
+- Use larger fonts in the wallet rows/cards.
+- Use real Phantom, Solflare, and Backpack logos.
+- Remove extra jargon below wallet labels.
+- Make the wallet section feel native to BubbleVerse, not a generic Solana demo.
+- Keep mobile responsive.
+- Make sure this works across desktop and mobile.
+
+ACCEPTANCE TEST:
+After implementation, I should be able to:
+
+1. Open BubbleVerse.
+2. Click Connect Wallet.
+3. See Phantom, Solflare, and Backpack options.
+4. Connect a wallet.
+5. See my shortened wallet address.
+6. See “My BubbleVerse”.
+7. See my wallet NFTs loaded as bubbles.
+8. Switch between public NFT market bubbles and my wallet NFT bubbles.
+9. Disconnect and reconnect without breaking the app.
+
+Please audit for TypeScript errors, hydration errors, missing imports, and broken wallet-adapter setup before finishing.

@@ -2,6 +2,8 @@ import { Switch, Route, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SolanaProvider } from "@/components/providers/SolanaProvider";
+import { WalletSync } from "@/components/WalletSync";
 import AppPage from "@/pages/AppPage";
 import TrendingPage from "@/pages/TrendingPage";
 import WatchlistPage from "@/pages/WatchlistPage";
@@ -31,12 +33,15 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Router />
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <SolanaProvider>
+      <WalletSync />
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <Router />
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </SolanaProvider>
   );
 }
 

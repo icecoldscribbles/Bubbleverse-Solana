@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Star, LayoutGrid, List, RefreshCw, Package, Wallet } from "lucide-react";
+import { Star, LayoutGrid, List, RefreshCw, BarChart2, Wallet } from "lucide-react";
 
 interface ControlsBarProps {
   onRefresh?: () => void;
@@ -29,8 +29,16 @@ const PILL = (active: boolean) =>
       : "bg-transparent border-transparent text-white/50 hover:text-white/80"
   }`;
 
-// Market filter tabs — each one also forces market mode
-const MARKET_TABS = [
+// Timeframe tabs — always visible
+const TIMEFRAME_TABS = [
+  { value: "24h", label: "Day"   },
+  { value: "7d",  label: "Week"  },
+  { value: "30d", label: "Month" },
+  { value: "all", label: "Year"  },
+] as const;
+
+// Market sort tabs — only in market mode
+const SORT_TABS = [
   { value: "volume24h",  label: "Trending"   },
   { value: "gainers",    label: "Gainers"    },
   { value: "losers",     label: "Losers"     },
@@ -40,6 +48,7 @@ const MARKET_TABS = [
 export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: ControlsBarProps) {
   const {
     sortBy, setSortBy,
+    timeframe, setTimeframe,
     sizeMetric, setSizeMetric,
     viewMode, setViewMode,
     watchlistOnly, setWatchlistOnly,
@@ -47,17 +56,22 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
     walletAddress, setWalletModalOpen,
   } = useStore();
 
-  const isPortfolio = appMode === 'portfolio';
+  const isPortfolio = appMode === "portfolio";
 
-  const handleMarketTab = (value: string) => {
-    setAppMode('market');
+  const handleSortTab = (value: string) => {
+    setAppMode("market");
     setWatchlistOnly(false);
     setSortBy(value);
   };
 
-  const handleMyWallet = () => {
+  const handleMarketView = () => {
+    setAppMode("market");
+    setWatchlistOnly(false);
+  };
+
+  const handlePortfolioView = () => {
     if (walletAddress) {
-      setAppMode('portfolio');
+      setAppMode("portfolio");
     } else {
       setWalletModalOpen(true);
     }
@@ -65,53 +79,49 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
 
   return (
     <div
-      className="flex items-center gap-2 px-3 py-2 bg-[#041128] border-b border-white/[0.06] overflow-x-auto shrink-0 min-h-[52px] [&::-webkit-scrollbar]:hidden"
+      className="flex items-center gap-2 px-3 py-1.5 bg-[#041128] border-b border-white/[0.06] overflow-x-auto shrink-0 min-h-[52px] [&::-webkit-scrollbar]:hidden"
       style={{ scrollbarWidth: "none" }}
     >
-      {/* ── Unified tab bar ── */}
+
+      {/* ── LEFT: Timeframe tabs ── */}
       <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
-        {MARKET_TABS.map(({ value, label }) => (
+        {TIMEFRAME_TABS.map(({ value, label }) => (
           <button
             key={value}
-            onClick={() => handleMarketTab(value)}
-            className={PILL(!isPortfolio && sortBy === value)}
+            onClick={() => setTimeframe(value)}
+            className={PILL(timeframe === value)}
           >
             {label}
           </button>
         ))}
-
-        {/* My Wallet — activates portfolio mode or opens connect modal */}
-        <button
-          onClick={handleMyWallet}
-          className={PILL(isPortfolio)}
-          title={walletAddress ? 'View your wallet NFTs' : 'Connect a Solana wallet'}
-        >
-          <span className="flex items-center gap-1">
-            My Wallet
-            {!walletAddress && <Wallet className="w-3 h-3 text-white/30" />}
-          </span>
-        </button>
       </div>
 
-      {/* ── Portfolio sort label (replaces sort pills in portfolio mode) ── */}
-      {isPortfolio && (
-        <div className="flex items-center gap-1.5 px-3 py-1 bg-[#071d43]/70 rounded-[8px] border border-white/[0.06] text-[10px] text-white/30 shrink-0">
-          <Package className="w-3 h-3" />
-          <span>Sorted by est. value</span>
+      {/* ── MIDDLE: sort pills (market mode only) ── */}
+      {!isPortfolio && (
+        <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
+          {SORT_TABS.map(({ value, label }) => (
+            <button
+              key={value}
+              onClick={() => handleSortTab(value)}
+              className={PILL(sortBy === value)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       )}
 
-      {/* ── Spacer ── */}
+      {/* Spacer */}
       <div className="flex-1" />
 
-      {/* ── Right cluster ── */}
+      {/* ── RIGHT cluster ── */}
       <div className="flex items-center gap-2 shrink-0">
 
-        {/* Watchlist toggle — only in market mode */}
+        {/* Watchlist toggle — market mode only */}
         {!isPortfolio && (
           <button
-            onClick={() => { setWatchlistOnly(!watchlistOnly); }}
-            title={watchlistOnly ? "Show all collections" : "Show watchlist only"}
+            onClick={() => setWatchlistOnly(!watchlistOnly)}
+            title={watchlistOnly ? "Show all" : "Watchlist only"}
             className={`h-8 w-8 flex items-center justify-center rounded-[8px] border transition-all ${
               watchlistOnly
                 ? "bg-[#f5a623]/10 border-[#f5a623]/50 text-[#f5a623]"
@@ -137,7 +147,7 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
           </Select>
         )}
 
-        {/* Last updated label */}
+        {/* Last updated */}
         {lastUpdatedAt && !isRefreshing && (
           <span className="text-[10px] text-white/25 tabular-nums whitespace-nowrap hidden sm:inline">
             {formatAgo(lastUpdatedAt)}
@@ -147,20 +157,45 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
         {/* Refresh */}
         <button
           onClick={onRefresh}
-          title={lastUpdatedAt ? `Last updated ${formatAgo(lastUpdatedAt)} — click to refresh` : "Refresh data"}
           disabled={isRefreshing}
+          title="Refresh data"
           className="h-8 w-8 flex items-center justify-center rounded-[8px] border bg-[#071d43] border-white/[0.08] text-white/50 hover:text-white/80 transition-all disabled:opacity-40"
         >
           <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
         </button>
 
-        {/* View toggle */}
+        {/* View toggle (bubble / list) */}
         <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06]">
           <button onClick={() => setViewMode("bubbles")} className={PILL(viewMode === "bubbles")} title="Bubble view">
             <LayoutGrid className="w-3.5 h-3.5" />
           </button>
           <button onClick={() => setViewMode("list")} className={PILL(viewMode === "list")} title="List view">
             <List className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {/* ── Market View | Portfolio View tab toggle ── */}
+        <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
+          <button
+            onClick={handleMarketView}
+            className={PILL(!isPortfolio)}
+            title="Market view"
+          >
+            <span className="flex items-center gap-1">
+              <BarChart2 className="w-3 h-3" />
+              Market View
+            </span>
+          </button>
+          <button
+            onClick={handlePortfolioView}
+            className={PILL(isPortfolio)}
+            title={walletAddress ? "Your wallet portfolio" : "Connect wallet to view portfolio"}
+          >
+            <span className="flex items-center gap-1">
+              <Wallet className="w-3 h-3" />
+              Portfolio View
+              {!walletAddress && <span className="text-white/30 text-[10px]">↗</span>}
+            </span>
           </button>
         </div>
 

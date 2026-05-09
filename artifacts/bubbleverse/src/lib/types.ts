@@ -73,7 +73,7 @@ export interface PortfolioCollection {
   volume24hSol: number | null;
   marketplaceUrl: string | null;
   dataSources: {
-    wallet: "orbis_rpc" | "helius";
+    wallet: "helius" | "orbis_rpc";
     market: "orbis" | "magiceden" | "none";
   };
 }

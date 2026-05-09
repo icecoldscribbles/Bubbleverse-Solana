@@ -1,0 +1,188 @@
+The wallet connection is working, but the connected wallet UI/UX has NOT been integrated properly.
+
+Right now, when I click “My Wallet”, it only shows a basic empty message:
+“No NFT collections found”.
+
+This is wrong.
+
+The connected-wallet experience needs to match the attached Figma “Landing Page - Connected Wallet / Portfolio View” design.
+
+DO NOT just show a plain empty-state screen.
+
+GOAL:
+When a wallet is connected, BubbleVerse should switch into a full “Portfolio View” experience that uses the same UI/UX layout from the Figma image.
+
+REQUIRED CONNECTED WALLET UI:
+
+1. Top navigation
+Keep the BubbleVerse header, but when wallet is connected show:
+- connected wallet avatar/icon
+- shortened wallet address
+- settings icon
+- hamburger/menu icon
+- Portfolio View / Market View toggle
+
+Example:
+Market View | Portfolio View
+
+Portfolio View should be active when viewing connected-wallet NFTs.
+
+2. Portfolio bubble canvas
+The wallet portfolio page should show the full bubble canvas, not an empty blank screen.
+
+Use the Figma connected-wallet layout:
+- large animated NFT bubbles
+- NFT image inside the bubble
+- collection/name label underneath or inside the bubble
+- floor price/value
+- percentage change
+- green for gainers
+- pink/purple for losers
+- bubbles should move and collide like the market view
+
+3. Use real wallet NFT data where available
+When a wallet is connected:
+- fetch owned NFTs/collections from the wallet
+- map them into the same bubble component used by market bubbles
+- each wallet NFT/collection becomes a bubble
+
+If the connected wallet has very few or no NFTs:
+DO NOT show only a dead blank page.
+
+Instead, show the Portfolio View UI with a helpful state:
+- keep the full connected-wallet layout
+- show the wallet address
+- show the Portfolio View tab active
+- show a styled empty state inside the bubble canvas
+- include CTA: “Try another wallet” or “Refresh portfolio”
+- do not destroy the designed page layout
+
+4. Collection Summary section
+Under the wallet bubble canvas, add the Figma-style “Collection Summary” section.
+
+Include:
+- Total Value
+- Change
+- Top Gainer
+- Top Loser
+- Collection Size
+- Total NFTs
+- donut/pie visual like the Figma design
+- table of wallet collections/NFTs
+
+If live values are unavailable from the wallet NFT API, use safe fallbacks:
+- show “—” instead of fake prices
+- do not invent fake market cap or volume
+- do not show placeholder values as real data
+
+5. Portfolio table
+Add a portfolio table below the summary.
+
+Columns:
+- Collection Name
+- Floor Price
+- Market Cap or Value
+- Top Offer
+- Volume
+- Change
+
+If certain fields are unavailable, show “—”.
+Do not fake data.
+
+6. Market View vs Portfolio View
+Fix the toggle logic:
+
+Market View:
+- shows global NFT market bubbles from the market API
+
+Portfolio View:
+- shows connected wallet NFT bubbles
+- shows connected wallet summary
+- shows connected wallet table
+
+The “My Wallet” tab and “Portfolio View” should route/render the same connected-wallet portfolio page.
+
+7. Do not break the current market bubbles
+The existing Market Bubbles view is closer to correct.
+Keep it working.
+
+Only fix the wallet-connected Portfolio View integration.
+
+8. Empty wallet handling
+If wallet has no detectable Solana NFTs, the page should still look like the Figma connected-wallet screen.
+
+Display:
+“No Solana NFTs found in this wallet.”
+“Try another wallet or refresh in a moment.”
+
+But keep:
+- BubbleVerse header
+- wallet connected state
+- Portfolio View active
+- canvas area
+- Collection Summary section
+- footer
+
+9. Code structure
+Create or update these components if needed:
+
+/components/wallet/ConnectedWalletPortfolio.tsx
+/components/wallet/WalletPortfolioBubbles.tsx
+/components/wallet/WalletCollectionSummary.tsx
+/components/wallet/WalletPortfolioTable.tsx
+
+Use existing Bubble components where possible instead of creating separate dead UI.
+
+10. Data mapping
+Create a clean mapper:
+
+walletNFTs -> bubbleData
+
+Required fields:
+{
+  id,
+  name,
+  image,
+  collectionName,
+  floorPrice,
+  changePercent,
+  value,
+  mintAddress
+}
+
+If floorPrice, value, or changePercent are unavailable, use null and render “—”.
+
+11. Design requirements
+Match the attached Figma connected-wallet design:
+- same dark navy background
+- neon green/pink gradient borders
+- same bubble canvas feel
+- same top wallet display
+- same Portfolio View / Market View switch
+- same Collection Summary section
+- same lower table layout
+- mobile responsive
+
+12. Acceptance test
+After fixing, I should be able to:
+
+- Connect wallet
+- Click My Wallet
+- See the full Figma-style connected-wallet Portfolio View
+- See my shortened wallet address
+- See Portfolio View active
+- See wallet NFTs as bubbles if detected
+- If no NFTs exist, still see the proper designed connected-wallet layout
+- See Collection Summary section
+- See portfolio table
+- Switch back to Market View without breaking global bubbles
+
+Please audit for:
+- broken wallet state
+- publicKey not passed into portfolio components
+- portfolio tab not rendering correct page
+- dead blank empty state
+- fake placeholder data
+- missing Figma sections
+- TypeScript errors
+- hydration errors

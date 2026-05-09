@@ -190,10 +190,6 @@ export default function AppPage() {
   const isPortfolio  = appMode === "portfolio";
   const isLoadingAny = isPortfolio ? portfolioLoading : isLoading;
   const noResults    = !isLoadingAny && sorted.length === 0;
-  const source       = isPortfolio
-    ? (portfolioCollections.length > 0 ? "magiceden" : null)
-    : (data?.source ?? null);
-
   // ── Portfolio empty / error states ────────────────────────────────────────────
   const portfolioSource  = portfolioQuery.data?.source;   // "helius" | "none" | "error"
   const portfolioIsError = portfolioQuery.isError || portfolioSource === "error";
@@ -260,7 +256,6 @@ export default function AppPage() {
         <Navbar />
         <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
           <ControlsBar
-            source={source as "orbis" | "magiceden" | "mock" | null}
             onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
             isRefreshing={isPortfolio ? portfolioLoading : isFetching}
             lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
@@ -288,7 +283,6 @@ export default function AppPage() {
         <div className="h-[57px] shrink-0" />
 
         <ControlsBar
-          source={source as "orbis" | "magiceden" | "mock" | null}
           onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
           isRefreshing={isPortfolio ? portfolioLoading : isFetching}
           lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}

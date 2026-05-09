@@ -1,5 +1,4 @@
 import { useStore } from "@/store/useStore";
-import { DataStatusBadge } from "./DataStatusBadge";
 import {
   Select,
   SelectContent,
@@ -9,10 +8,7 @@ import {
 } from "@/components/ui/select";
 import { Star, LayoutGrid, List, RefreshCw, Package, Wallet } from "lucide-react";
 
-type DataSource = 'orbis' | 'magiceden' | 'mock' | null;
-
 interface ControlsBarProps {
-  source: DataSource;
   onRefresh?: () => void;
   isRefreshing?: boolean;
   lastUpdatedAt?: number;
@@ -41,7 +37,7 @@ const MARKET_TABS = [
   { value: "floorPrice", label: "High Floor" },
 ] as const;
 
-export function ControlsBar({ source, onRefresh, isRefreshing, lastUpdatedAt }: ControlsBarProps) {
+export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: ControlsBarProps) {
   const {
     sortBy, setSortBy,
     sizeMetric, setSizeMetric,
@@ -168,7 +164,6 @@ export function ControlsBar({ source, onRefresh, isRefreshing, lastUpdatedAt }: 
           </button>
         </div>
 
-        <DataStatusBadge source={source} />
       </div>
     </div>
   );

@@ -50,12 +50,13 @@ export default defineConfig({
     global: "globalThis",
   },
   optimizeDeps: {
-    include: ["@solana/web3.js"],
+    include: ["@solana/web3.js", "buffer"],
   },
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
       "@assets": path.resolve(import.meta.dirname, "..", "..", "attached_assets"),
+      buffer: "buffer/",
     },
     dedupe: ["react", "react-dom"],
   },

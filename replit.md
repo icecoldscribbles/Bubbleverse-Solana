@@ -42,7 +42,6 @@ CryptoBubbles-style **Solana-only** NFT market visualization app. React + Vite +
 - `/app` — Main bubble universe dashboard (bubbles + data table)
 - `/trending` — Trending collections page
 - `/watchlist` — User's watchlisted collections (persisted via zustand/localStorage)
-- `/portfolio` — Portfolio visualizer (wallet connect via Phantom/Solflare)
 - `/about` — About page with team cards
 - `/contact` — Contact Us page (address, phone, social links)
 - `/paperworks` — Paperworks accordion (What are NFTs?, How to Embed, NFT Market, T&C, Privacy)
@@ -51,32 +50,48 @@ CryptoBubbles-style **Solana-only** NFT market visualization app. React + Vite +
 - Full-width `BubbleUniverse` physics canvas (flex-1, no sidebar)
 - `CollectionTable` sticky bottom panel (260px, collapsible)
 - `AppFooter` slim footer with nav links
-- Overlays: `CollectionDrawer` (centered modal), `SettingsPanel` (bottom-left), `MenuPanel` (bottom-right)
+- Overlays: `CollectionDrawer` (centered modal), `SettingsPanel` (top-left), `MenuPanel` (top-right)
+- `WalletConnectModal` — full-screen modal for wallet selection
+- `WalletMenu` — dropdown from connected address chip
+
+**App modes (appMode in store):**
+- `'market'` — Default: shows all Solana collections from Magic Eden, sorted/filtered by user controls
+- `'portfolio'` — Requires connected wallet: fetches Helius DAS data, groups NFTs by collection, displays as portfolio bubbles sized by estimated value (ownedCount × floorPrice)
 
 **Key components:**
 - `BubbleUniverse` — Physics-based bubble canvas using RAF + direct DOM updates
+  - Market mode: sized by sizeMetric (% Change 24h / Vol / Floor / Listed)
+  - Portfolio mode: sized by ownedCount × floorPrice (estimated value)
+  - Reduce Motion: lowers MAX_SPEED (0.22) and DRIFT_RANDOM (0.001)
   - Gentle drift, elastic collisions, drag with velocity throw, hover scale
   - Neon glass aesthetic: layered gradients, glow box-shadow
 - `CollectionDrawer` — Centered modal popup
   - 3×2 stats grid: Supply, Floor Price, 24h Vol, Holders, Top Offer, Listed
+  - Portfolio: shows Est. Portfolio Value row + NFT grid (click → NftDetailPopup)
   - Recharts `AreaChart` sparkline (seeded random data based on trend direction)
   - Watch toggle, "View on Magic Eden" CTA
 - `CollectionTable` — Sortable data table below bubble canvas
-  - Columns: #, Collection, Floor Price, Mkt Cap, Top Offer, Volume 24h, Change 24h
+  - Market columns: #, Collection, Floor Price, Mkt Cap, Top Offer, Volume 24h, Change 24h
+  - Portfolio columns: #, Collection, Owned, Floor Price, Est. Value, Change 24h
   - Click row → opens CollectionDrawer modal
   - Collapse/expand toggle
-- `ControlsBar` — Sort pills (Top Volume / Gainers / Losers / Floor Price / Listed), refresh button, My BubbleVerse toggle
-- `Navbar` — Fixed top bar with logo, search, nav links, Connect Wallet button (Phantom/Solflare), Settings icon, Menu icon
-- `SettingsPanel` — Slide-in panel (gear icon): Language, Show as currency, Hide zero movements, Account/wallet
-- `MenuPanel` — Slide-in panel (hamburger icon): Sign Up/In tabs, Linked Wallet, 2FA, Terms, Privacy
-- `AppFooter` — Footer with copyright + nav links to Contact, Paperworks, About, etc.
+- `ControlsBar` — Market|Portfolio mode toggle + sort pills (Top Volume / Gainers / Losers / Floor Price / Listed) + watchlist star + size dropdown + refresh + view toggle
+- `Navbar` — Fixed top bar: BubbleVerse logo, search, nav links, Connect Wallet (opens modal) / wallet chip (opens WalletMenu), Settings icon, Menu icon
+- `WalletConnectModal` — Detects installed wallets (Phantom/Solflare/Backpack/Glow), shows install links for others, loading/error states
+- `WalletMenu` — Dropdown from connected address: Copy, View on Solscan, Portfolio View, Disconnect
+- `NftDetailPopup` — Individual NFT detail: image, name, collection, mint, owner, Solscan/ME links
+- `SettingsPanel` — Slide-in panel (gear icon): Language, Show as currency, Hide zero movements, Reduce Motion, Wallet
+- `MenuPanel` — Slide-in panel (hamburger icon): Views (Market/Portfolio/Watchlist), App (Settings/About), Legal (Paperworks/T&C/Privacy)
+- `AppFooter` — "BubbleVerse 2026" + nav links to Contact, Paperworks, NFT Market, About
 - `CollectionAvatar` — Image with graceful initials fallback
 - `DataStatusBadge` — "Magic Eden live" (green pulse) or "Demo data" (amber)
-- `useStore` — Zustand store (persists watchlist, showAsCurrency, hideZeroMovements, tableCollapsed):
+- `useStore` — Zustand store (persists: watchlist, showAsCurrency, hideZeroMovements, tableCollapsed, reduceMotion, appMode):
+  - `appMode: 'market' | 'portfolio'`, `setAppMode`
   - `selectedCollection`, `watchlist`, `sortBy`, `timeframe`, `sizeMetric`, `searchQuery`
-  - `viewMode`, `verifiedOnly`, `watchlistOnly`, `myBubbleVerse`
-  - `walletAddress`, `walletCollections`
-  - `settingsOpen`, `menuOpen`, `showAsCurrency`, `hideZeroMovements`, `tableCollapsed`
+  - `viewMode`, `verifiedOnly`, `watchlistOnly`
+  - `walletAddress`, `walletModalOpen`, `walletMenuOpen`
+  - `portfolioCollections: PortfolioCollection[]`, `portfolioLoading`
+  - `settingsOpen`, `menuOpen`, `showAsCurrency`, `hideZeroMovements`, `tableCollapsed`, `reduceMotion`
 
 **Design tokens:**
 - Background: `#041128`, Header: `#071d43`
@@ -86,8 +101,9 @@ CryptoBubbles-style **Solana-only** NFT market visualization app. React + Vite +
 - Active pill: `border-[#16ff9d]/60 rounded-[6px]`
 
 **Bubble physics constants:**
-- `MAX_SPEED=0.9`, `MIN_SPEED=0.06`, `DAMPING=0.988`, `WALL_BOUNCE=0.50`
-- `DRIFT_RANDOM=0.005`, `INJECT_STR=0.10`, `RELAX_PASSES=8`
+- Normal: `MAX_SPEED=0.9`, `MIN_SPEED=0.06`, `DAMPING=0.988`, `WALL_BOUNCE=0.50`
+- Reduce Motion: `MAX_SPEED=0.22`, `MIN_SPEED=0.015`, `DRIFT_RANDOM=0.001`
+- `INJECT_STR=0.10`, `RELAX_PASSES=8`
 
 **Mock data (fallback):**
 - 30 Solana NFT collections in `artifacts/api-server/src/lib/providers/mock.ts`
@@ -104,7 +120,8 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
 - `GET /api/collections/:slug` — Single collection detail
 - `GET /api/status/data-source` — `{ source: "magiceden"|"mock", apiKeyPresent: boolean }`
 - `GET /api/out/magiceden?collection=slug` — Redirects to Magic Eden collection page
-- `GET /api/wallet/:address/holdings` — Returns `{ collections: string[], source: "helius"|"none"|"error" }`
+- `GET /api/wallet-nfts?wallet=<address>` — Returns `{ collections: PortfolioCollection[], source: "helius"|"none"|"error", total: number }` — requires `HELIUS_API_KEY` secret
+- `GET /api/wallet/:address/holdings` — Legacy: returns `{ collections: string[], source: "helius"|"none"|"error" }`
 
 **Data providers:**
 - `src/lib/providers/magiceden.ts` — Magic Eden Solana API v2 (live, no API key required)
@@ -129,5 +146,13 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
 - `marketplaceUrl: string` — always a Magic Eden URL
 - `dataSource: "magiceden" | "mock"`
 - `chain: "solana"` — always
+- `ownedNftCount?: number` — only set for portfolio synthetic collections
 
-**To enable Helius wallet holdings:** Add `HELIUS_API_KEY` as a secret — wallet endpoint uses Helius DAS (`getAssetsByOwner`).
+**Portfolio flow (wallet-nfts route):**
+1. Calls Helius DAS `getAssetsByOwner` (requires `HELIUS_API_KEY` env secret)
+2. Normalizes each asset → `WalletNft` (mint, name, image, collectionName, collectionAddress, symbol, owner, compressed, marketplaceUrl)
+3. Groups NFTs by `collectionAddress ?? collectionName`
+4. Merges with ME market data (from cache) by symbol/name → fills floorPriceSol, floorChange24hPercent, volume24hSol
+5. Returns `PortfolioCollection[]` sorted by estimated value (ownedCount × floorPrice)
+
+**To enable portfolio:** Add `HELIUS_API_KEY` as a secret.

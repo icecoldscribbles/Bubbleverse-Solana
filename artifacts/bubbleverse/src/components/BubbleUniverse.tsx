@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { NFTCollection } from '@/lib/types';
 import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
-import { BadgeCheck } from 'lucide-react';
+import { BadgeCheck, Package } from 'lucide-react';
 import { formatPercent, formatFloor, getChangeForTimeframe } from '@/lib/format';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
@@ -24,6 +24,12 @@ const SPREAD_THRESH    = 4;
 const INJECT_MS        = 8_000;
 const INJECT_STR       = 0.10;
 const RELAX_PASSES     = 8;
+
+// Reduce-motion modifiers
+const RM_MAX_SPEED    = 0.22;
+const RM_MIN_SPEED    = 0.015;
+const RM_DRIFT_RANDOM = 0.001;
+const RM_INJECT_STR   = 0.03;
 
 // ─── Debug mode — enabled via ?debug=true in the URL ─────────────────────────
 const IS_DEBUG = typeof window !== 'undefined' &&
@@ -58,16 +64,16 @@ type BubbleHandlers = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-const clampSpeed = (b: PhysicsBubble) => {
+const makeClampSpeed = (maxSpd: number, minSpd: number) => (b: PhysicsBubble) => {
   const spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-  if (spd > MAX_SPEED) {
-    const f = MAX_SPEED / spd; b.vx *= f; b.vy *= f;
-  } else if (spd < MIN_SPEED && spd > 0.0001) {
-    const f = MIN_SPEED / spd; b.vx *= f; b.vy *= f;
+  if (spd > maxSpd) {
+    const f = maxSpd / spd; b.vx *= f; b.vy *= f;
+  } else if (spd < minSpd && spd > 0.0001) {
+    const f = minSpd / spd; b.vx *= f; b.vy *= f;
   } else if (spd < 0.0001) {
     const a = Math.random() * Math.PI * 2;
-    b.vx = Math.cos(a) * MIN_SPEED;
-    b.vy = Math.sin(a) * MIN_SPEED;
+    b.vx = Math.cos(a) * minSpd;
+    b.vy = Math.sin(a) * minSpd;
   }
 };
 
@@ -81,23 +87,15 @@ const DebugOverlay = React.memo(function DebugOverlay({
   radius: number;
   timeframe: string;
 }) {
-  const change = getChangeForTimeframe(collection, timeframe);
+  const chg = getChangeForTimeframe(collection, timeframe);
   return (
     <div
-      className="absolute inset-0 rounded-full overflow-hidden pointer-events-none"
-      style={{ zIndex: 50 }}
+      className="absolute inset-0 flex flex-col items-center justify-end pb-2 text-center pointer-events-none"
+      style={{ fontSize: 7, color: 'rgba(255,255,255,0.55)', zIndex: 2 }}
     >
-      <div
-        className="absolute bottom-0 left-0 right-0 bg-black/80 text-[6px] text-green-400 font-mono leading-tight px-1 py-0.5 text-left"
-        style={{ fontSize: Math.max(5, Math.min(8, radius / 9)) }}
-      >
-        <div className="text-yellow-300 font-bold truncate">{collection.slug}</div>
-        <div>floor: {collection.floorPrice ?? 'N/A'} {collection.floorCurrency ?? 'SOL'}</div>
-        <div>chg {timeframe}: {change?.toFixed(2) ?? 'N/A'}%</div>
-        <div>vol24h: {collection.volume24h ?? 'N/A'}</div>
-        <div>r: {Math.round(radius)}px</div>
-        <div className="text-cyan-300">src: {collection.dataSource}</div>
-      </div>
+      <div>r={radius.toFixed(0)}</div>
+      <div>chg={chg?.toFixed(2) ?? 'N/A'}%</div>
+      <div className="font-mono break-all px-1" style={{ fontSize: 6 }}>{collection.slug.slice(0, 14)}</div>
     </div>
   );
 });
@@ -108,16 +106,16 @@ const BubbleNode = React.memo(function BubbleNode({
   isSelected,
   handlers,
   timeframe,
+  isPortfolio,
 }: {
   bubble: PhysicsBubble;
   isSelected: boolean;
   handlers: BubbleHandlers;
   timeframe: string;
+  isPortfolio: boolean;
 }) {
   const { collection, radius, color, glowColor } = bubble;
 
-  // Floor price is current — never timeframe-scoped.
-  // Only the displayed % change varies by timeframe.
   const change = getChangeForTimeframe(collection, timeframe);
   const changeColor = change == null ? '#6193ea' : change > 0 ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
   const r = radius;
@@ -125,6 +123,7 @@ const BubbleNode = React.memo(function BubbleNode({
   const showName     = r > 34;
   const showChange   = r > 26;
   const showFloor    = r > 52;
+  const showOwned    = isPortfolio && r > 40 && (collection.ownedNftCount ?? 0) > 0;
   const showVerified = r > 48 && collection.verified;
   const avatarSize   = r > 55 ? 'lg' : r > 36 ? 'md' : 'sm';
 
@@ -194,6 +193,20 @@ const BubbleNode = React.memo(function BubbleNode({
               : collection.name}
           </span>
         )}
+        {showOwned && (
+          <span
+            className="flex items-center gap-0.5 leading-none"
+            style={{
+              fontSize: Math.max(8, Math.min(11, r / 7)),
+              color: '#16ff9d',
+              textShadow: '0 0 6px rgba(22,255,157,0.6)',
+              marginTop: 1,
+            }}
+          >
+            <Package style={{ width: Math.max(7, Math.min(9, r / 8)), height: Math.max(7, Math.min(9, r / 8)) }} />
+            {collection.ownedNftCount}
+          </span>
+        )}
         {showChange && (
           <span
             className="font-black leading-none"
@@ -235,10 +248,16 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   const handlersRef = useRef<Map<string, BubbleHandlers>>(new Map());
 
   const [renderedIds, setRenderedIds] = useState<string[]>([]);
-  const { sizeMetric, timeframe, selectedCollection, setSelectedCollection } = useStore();
+  const { sizeMetric, timeframe, selectedCollection, setSelectedCollection, appMode, reduceMotion } = useStore();
 
+  const isPortfolio = appMode === 'portfolio';
+
+  // Keep refs in sync so physics tick always sees current value
   const selectedCollectionRef = useRef(selectedCollection);
   useEffect(() => { selectedCollectionRef.current = selectedCollection; }, [selectedCollection]);
+
+  const reduceMotionRef = useRef(reduceMotion);
+  useEffect(() => { reduceMotionRef.current = reduceMotion; }, [reduceMotion]);
 
   // ── Container measurement ─────────────────────────────────────────────────
   const measure = useCallback(() => {
@@ -266,13 +285,15 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const { w, h } = dimRef.current;
       if (!w || !h) return;
 
-      // Floor price is NEVER used for sizing — only the selected sizeMetric.
-      // When sizeMetric is the virtual 'floorChange' key (or legacy 'floorChange24h'),
-      // use the active timeframe's change magnitude for bubble size.
-      const isPercentMetric = sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h';
+      const isPercentMetric = !isPortfolio && (sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h');
       const rawVals = collections.map((c) => {
+        if (isPortfolio) {
+          // Portfolio mode: size by estimated value (ownedCount × floorPrice)
+          const owned = c.ownedNftCount ?? 1;
+          const floor = c.floorPrice ?? 0;
+          return Math.max(owned, owned * floor);
+        }
         if (isPercentMetric) {
-          // Size by absolute magnitude of the timeframe-selected % change
           return Math.abs(getChangeForTimeframe(c, timeframe) ?? 0);
         }
         return Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0);
@@ -299,16 +320,24 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : 22;
         r = Math.max(22, Math.min(Math.min(w, h) * 0.15, r));
 
-        // Color is driven by the active-timeframe % change, not the metric used for sizing
-        const chg   = getChangeForTimeframe(c, timeframe) ?? 0;
-        const score = c.bubbleScore ?? 0;
+        // Color driven by change, never by bubble score
+        const chg = getChangeForTimeframe(c, timeframe) ?? 0;
         let glowColor: string; let color: string;
-        if      (score > 85)  { glowColor = '#f5a623'; color = 'rgba(245,166,35,0.38)'; }
-        else if (chg > 5)     { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.48)'; }
-        else if (chg > 0)     { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.28)'; }
-        else if (chg < -5)    { glowColor = '#f645de'; color = 'rgba(246,69,222,0.48)'; }
-        else if (chg < 0)     { glowColor = '#f645de'; color = 'rgba(246,69,222,0.28)'; }
-        else                  { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.22)'; }
+
+        if (isPortfolio) {
+          // Portfolio: no floor-change coloring bias — neutral unless data is available
+          if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.38)'; }
+          else if (chg > 0)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.22)'; }
+          else if (chg < -5) { glowColor = '#f645de'; color = 'rgba(246,69,222,0.38)'; }
+          else if (chg < 0)  { glowColor = '#f645de'; color = 'rgba(246,69,222,0.22)'; }
+          else               { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.30)'; }
+        } else {
+          if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.48)'; }
+          else if (chg > 0)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.28)'; }
+          else if (chg < -5) { glowColor = '#f645de'; color = 'rgba(246,69,222,0.48)'; }
+          else if (chg < 0)  { glowColor = '#f645de'; color = 'rgba(246,69,222,0.28)'; }
+          else               { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.22)'; }
+        }
 
         const prev   = prevMap.get(c.id);
         const margin = r + 2;
@@ -393,7 +422,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           },
           pointerLeave: () => {
             const bbl = bubblesRef.current.find((x) => x.id === id);
-            if (bbl) { bbl.hovered = false; clampSpeed(bbl); }
+            if (bbl) { bbl.hovered = false; }
           },
           click: () => {
             const bbl = bubblesRef.current.find((x) => x.id === id);
@@ -416,7 +445,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
       setRenderedIds(next.map((b) => b.id));
     });
-  }, [collections, sizeMetric, timeframe, measure, setSelectedCollection]);
+  }, [collections, sizeMetric, timeframe, measure, setSelectedCollection, isPortfolio]);
 
   // ── Physics loop ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -424,6 +453,13 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
     let last = performance.now();
 
     const tick = (now: number) => {
+      const rm = reduceMotionRef.current;
+      const maxSpd = rm ? RM_MAX_SPEED : MAX_SPEED;
+      const minSpd = rm ? RM_MIN_SPEED : MIN_SPEED;
+      const driftRnd = rm ? RM_DRIFT_RANDOM : DRIFT_RANDOM;
+      const injectStr = rm ? RM_INJECT_STR : INJECT_STR;
+      const clampSpeed = makeClampSpeed(maxSpd, minSpd);
+
       const dt = Math.min((now - last) / 16, 3);
       last = now;
       const { w: W, h: H } = dimRef.current;
@@ -440,8 +476,8 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
           const b = bs[i];
           if (b.dragging || b.hovered) continue;
           const a = Math.random() * Math.PI * 2;
-          b.vx += Math.cos(a) * INJECT_STR * (0.6 + Math.random() * 0.8);
-          b.vy += Math.sin(a) * INJECT_STR * (0.6 + Math.random() * 0.8);
+          b.vx += Math.cos(a) * injectStr * (0.6 + Math.random() * 0.8);
+          b.vy += Math.sin(a) * injectStr * (0.6 + Math.random() * 0.8);
         }
       }
 
@@ -456,8 +492,8 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         } else {
           b.vx += Math.cos(t * 0.38 + b.seed)         * DRIFT_SINE * dt;
           b.vy += Math.sin(t * 0.27 + b.seed * 1.618) * DRIFT_SINE * dt;
-          b.vx += (Math.random() - 0.5) * DRIFT_RANDOM * dt;
-          b.vy += (Math.random() - 0.5) * DRIFT_RANDOM * dt;
+          b.vx += (Math.random() - 0.5) * driftRnd * dt;
+          b.vy += (Math.random() - 0.5) * driftRnd * dt;
           if (b.x < EDGE_BUFFER)           b.vx += (EDGE_BUFFER - b.x)           * EDGE_K * dt;
           else if (b.x > W - EDGE_BUFFER)  b.vx -= (b.x - (W - EDGE_BUFFER))     * EDGE_K * dt;
           if (b.y < EDGE_BUFFER)           b.vy += (EDGE_BUFFER - b.y)           * EDGE_K * dt;
@@ -472,17 +508,17 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
         if (b.x - b.radius < 0) {
           b.x  = b.radius;
-          b.vx = Math.max(MIN_SPEED * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
+          b.vx = Math.max(minSpd * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
         } else if (b.x + b.radius > W) {
           b.x  = W - b.radius;
-          b.vx = -Math.max(MIN_SPEED * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
+          b.vx = -Math.max(minSpd * 1.5, Math.abs(b.vx) * WALL_BOUNCE);
         }
         if (b.y - b.radius < 0) {
           b.y  = b.radius;
-          b.vy = Math.max(MIN_SPEED * 1.5, Math.abs(b.vy) * WALL_BOUNCE);
+          b.vy = Math.max(minSpd * 1.5, Math.abs(b.vy) * WALL_BOUNCE);
         } else if (b.y + b.radius > H) {
           b.y  = H - b.radius;
-          b.vy = -Math.max(MIN_SPEED * 1.5, Math.abs(b.vy) * WALL_BOUNCE);
+          b.vy = -Math.max(minSpd * 1.5, Math.abs(b.vy) * WALL_BOUNCE);
         }
       }
 
@@ -612,9 +648,9 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const b = bubblesRef.current.find((x) => x.id === dr.id);
       if (b) {
         b.dragging = false;
-        b.vx = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, dr.pvx * 0.55));
-        b.vy = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, dr.pvy * 0.55));
-        clampSpeed(b);
+        const maxSpd = reduceMotionRef.current ? RM_MAX_SPEED : MAX_SPEED;
+        b.vx = Math.max(-maxSpd, Math.min(maxSpd, dr.pvx * 0.55));
+        b.vy = Math.max(-maxSpd, Math.min(maxSpd, dr.pvy * 0.55));
       }
       dragRef.current = null;
     };
@@ -645,6 +681,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
             isSelected={selectedCollection?.id === b.id}
             handlers={handlers}
             timeframe={timeframe}
+            isPortfolio={isPortfolio}
           />
         );
       })}

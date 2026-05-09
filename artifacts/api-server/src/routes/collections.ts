@@ -2,9 +2,11 @@ import { Router, type IRouter } from "express";
 import { createProvider } from "../lib/providers/index.js";
 import { MagicEdenProvider } from "../lib/providers/magiceden.js";
 import { MockProvider } from "../lib/providers/mock.js";
+import type { NFTCollection } from "../lib/providers/types.js";
 
 const router: IRouter = Router();
 
+// ── Trending collections ───────────────────────────────────────────────────────
 router.get("/collections/trending", async (req, res) => {
   const { provider, source } = createProvider();
   const limit  = Math.min(Number(req.query.limit)  || 100, 200);
@@ -21,6 +23,7 @@ router.get("/collections/trending", async (req, res) => {
   }
 });
 
+// ── Search ────────────────────────────────────────────────────────────────────
 router.get("/collections/search", async (req, res) => {
   const q = String(req.query.q || "").trim();
   if (!q) {
@@ -40,6 +43,7 @@ router.get("/collections/search", async (req, res) => {
   }
 });
 
+// ── Single collection ─────────────────────────────────────────────────────────
 router.get("/collections/:slug", async (req, res) => {
   const { slug } = req.params;
   const { provider, source } = createProvider();
@@ -63,12 +67,239 @@ router.get("/collections/:slug", async (req, res) => {
   }
 });
 
+// ── Data source status ────────────────────────────────────────────────────────
 router.get("/status/data-source", (_req, res) => {
   const { source } = createProvider();
   const apiKeyPresent = !!process.env.MAGIC_EDEN_API_KEY;
   res.json({ source, apiKeyPresent });
 });
 
+// ── Helius DAS types (internal) ───────────────────────────────────────────────
+interface HeliusAsset {
+  id: string;
+  content?: {
+    metadata?: {
+      name?: string;
+      symbol?: string;
+      description?: string;
+      collection?: { name?: string; family?: string };
+    };
+    links?: { image?: string };
+    json_uri?: string;
+  };
+  grouping?: Array<{
+    group_key: string;
+    group_value: string;
+    collection_metadata?: { name?: string; symbol?: string; image?: string };
+  }>;
+  compression?: { compressed?: boolean };
+  ownership?: { owner?: string };
+  burnt?: boolean;
+}
+
+interface WalletNft {
+  mint: string;
+  name: string;
+  image: string | null;
+  collectionName: string | null;
+  collectionAddress: string | null;
+  symbol: string | null;
+  owner: string;
+  compressed: boolean;
+  marketplaceUrl: string | null;
+}
+
+interface PortfolioCollection {
+  collectionName: string;
+  collectionAddress: string | null;
+  symbol: string | null;
+  image: string | null;
+  ownedCount: number;
+  nfts: WalletNft[];
+  floorPriceSol: number | null;
+  floorChange24hPercent: number | null;
+  volume24hSol: number | null;
+  marketplaceUrl: string | null;
+  dataSources: { wallet: "helius"; market: "magiceden" | "none" };
+}
+
+function normalizeAsset(item: HeliusAsset, walletAddr: string): WalletNft | null {
+  if (item.burnt) return null;
+  const meta = item.content?.metadata;
+  const name = meta?.name || `NFT ${item.id.slice(0, 6)}`;
+  const image = item.content?.links?.image ?? null;
+
+  const collGrouping = (item.grouping ?? []).find((g) => g.group_key === "collection");
+  const collectionAddress = collGrouping?.group_value ?? null;
+  const collectionName =
+    collGrouping?.collection_metadata?.name ??
+    meta?.collection?.name ??
+    null;
+  const symbol =
+    collGrouping?.collection_metadata?.symbol ??
+    meta?.symbol ??
+    null;
+
+  const meUrl = collectionAddress
+    ? `https://magiceden.io/marketplace/${collectionAddress}`
+    : null;
+
+  return {
+    mint: item.id,
+    name,
+    image,
+    collectionName,
+    collectionAddress,
+    symbol,
+    owner: item.ownership?.owner ?? walletAddr,
+    compressed: item.compression?.compressed ?? false,
+    marketplaceUrl: meUrl,
+  };
+}
+
+function groupNfts(nfts: WalletNft[]): Map<string, WalletNft[]> {
+  const groups = new Map<string, WalletNft[]>();
+  for (const nft of nfts) {
+    const key = nft.collectionAddress ?? nft.collectionName ?? `unknown:${nft.mint.slice(0, 8)}`;
+    const arr = groups.get(key) ?? [];
+    arr.push(nft);
+    groups.set(key, arr);
+  }
+  return groups;
+}
+
+// ── Wallet NFTs endpoint ──────────────────────────────────────────────────────
+router.get("/wallet-nfts", async (req, res) => {
+  const wallet = String(req.query.wallet || "").trim();
+  if (!wallet || wallet.length < 32) {
+    res.status(400).json({ error: "Invalid wallet address" });
+    return;
+  }
+
+  const heliusKey = process.env.HELIUS_API_KEY;
+  if (!heliusKey) {
+    res.json({ collections: [], source: "none", total: 0 });
+    return;
+  }
+
+  try {
+    // Fetch all NFTs — one page of 1000 covers most wallets
+    const heliusRes = await fetch(
+      `https://mainnet.helius-rpc.com/?api-key=${heliusKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "getAssetsByOwner",
+          params: {
+            ownerAddress: wallet,
+            page: 1,
+            limit: 1000,
+            displayOptions: {
+              showCollectionMetadata: true,
+              showFungible: false,
+              showNativeBalance: false,
+            },
+          },
+        }),
+        signal: AbortSignal.timeout(20_000),
+      }
+    );
+
+    if (!heliusRes.ok) {
+      req.log.warn({ status: heliusRes.status }, "Helius request failed");
+      res.json({ collections: [], source: "error", total: 0 });
+      return;
+    }
+
+    const heliusData = (await heliusRes.json()) as {
+      result?: { items?: HeliusAsset[]; total?: number };
+    };
+
+    const items = heliusData.result?.items ?? [];
+    const nfts: WalletNft[] = [];
+    for (const item of items) {
+      const nft = normalizeAsset(item, wallet);
+      if (nft) nfts.push(nft);
+    }
+
+    // Group by collection
+    const grouped = groupNfts(nfts);
+
+    // Load ME market data from cache (fast — uses in-memory TTL cache)
+    let marketData: NFTCollection[] = [];
+    try {
+      const { provider } = createProvider();
+      if (provider instanceof MagicEdenProvider) {
+        marketData = await provider.getTrendingCollections({ limit: 100 });
+      }
+    } catch { /* market data optional */ }
+
+    // Build a lookup map from ME data by symbol and name
+    const marketBySymbol = new Map<string, NFTCollection>();
+    const marketByName   = new Map<string, NFTCollection>();
+    for (const mc of marketData) {
+      if (mc.symbol) marketBySymbol.set(mc.symbol.toLowerCase(), mc);
+      marketByName.set(mc.name.toLowerCase(), mc);
+    }
+
+    // Build portfolio collections
+    const portfolioCollections: PortfolioCollection[] = [];
+    for (const [, groupNftList] of grouped) {
+      const first = groupNftList[0];
+      const colName  = first.collectionName ?? "Unknown Collection";
+      const colSymbol = first.symbol;
+
+      // Try to match with ME market data
+      let market: NFTCollection | undefined;
+      if (colSymbol) market = marketBySymbol.get(colSymbol.toLowerCase());
+      if (!market)   market = marketByName.get(colName.toLowerCase());
+
+      // Use collection image: prefer market data image, then first NFT with image
+      const image =
+        market?.image ??
+        first.image ??
+        groupNftList.find((n) => n.image)?.image ??
+        null;
+
+      const meUrl =
+        market?.marketplaceUrl ??
+        first.marketplaceUrl ??
+        null;
+
+      portfolioCollections.push({
+        collectionName:      colName,
+        collectionAddress:   first.collectionAddress,
+        symbol:              colSymbol,
+        image,
+        ownedCount:          groupNftList.length,
+        nfts:                groupNftList,
+        floorPriceSol:       market?.floorPrice ?? null,
+        floorChange24hPercent: market?.floorChange24h ?? null,
+        volume24hSol:        market?.volume24h ?? null,
+        marketplaceUrl:      meUrl,
+        dataSources:         { wallet: "helius", market: market ? "magiceden" : "none" },
+      });
+    }
+
+    // Sort by estimated value descending (ownedCount × floorPrice, then ownedCount)
+    portfolioCollections.sort((a, b) => {
+      const av = a.ownedCount * (a.floorPriceSol ?? 0);
+      const bv = b.ownedCount * (b.floorPriceSol ?? 0);
+      if (bv !== av) return bv - av;
+      return b.ownedCount - a.ownedCount;
+    });
+
+    res.json({ collections: portfolioCollections, source: "helius", total: nfts.length });
+  } catch (err) {
+    req.log.warn({ err }, "Wallet NFT fetch failed");
+    res.json({ collections: [], source: "error", total: 0 });
+  }
+});
+
+// ── Legacy wallet holdings ────────────────────────────────────────────────────
 router.get("/wallet/:address/holdings", async (req, res) => {
   const { address } = req.params;
   if (!address || address.length < 32) {
@@ -90,6 +321,7 @@ router.get("/wallet/:address/holdings", async (req, res) => {
   }
 });
 
+// ── Magic Eden redirect ───────────────────────────────────────────────────────
 router.get("/out/magiceden", async (req, res) => {
   const slug = String(req.query.collection || "");
   if (!slug) {

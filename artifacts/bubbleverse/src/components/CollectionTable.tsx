@@ -18,11 +18,14 @@ interface Props {
 export function CollectionTable({ collections, isLoading }: Props) {
   const {
     timeframe,
+    appMode,
     setSelectedCollection, isWatched, addToWatchlist, removeFromWatchlist,
     tableCollapsed, setTableCollapsed,
   } = useStore();
 
-  const [sortCol, setSortCol] = useState<string>('volume24h');
+  const isPortfolio = appMode === 'portfolio';
+
+  const [sortCol, setSortCol] = useState<string>(isPortfolio ? 'ownedNftCount' : 'volume24h');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
 
   const toggleSort = (key: string) => {
@@ -34,7 +37,7 @@ export function CollectionTable({ collections, isLoading }: Props) {
   const sorted = useMemo(() => {
     return [...collections].sort((a, b) => {
       let av: number, bv: number;
-      if (sortCol === 'marketCap') {
+      if (sortCol === 'marketCap' || sortCol === 'estValue') {
         av = a.marketCapEstimate ?? 0; bv = b.marketCapEstimate ?? 0;
       } else if (sortCol === 'topOffer') {
         av = a.topOffer ?? 0; bv = b.topOffer ?? 0;
@@ -44,6 +47,8 @@ export function CollectionTable({ collections, isLoading }: Props) {
       } else if (sortCol === 'volume') {
         av = getVolumeForTimeframe(a, timeframe) ?? 0;
         bv = getVolumeForTimeframe(b, timeframe) ?? 0;
+      } else if (sortCol === 'ownedNftCount') {
+        av = a.ownedNftCount ?? 0; bv = b.ownedNftCount ?? 0;
       } else {
         av = (a as unknown as Record<string, number>)[sortCol] ?? 0;
         bv = (b as unknown as Record<string, number>)[sortCol] ?? 0;
@@ -62,15 +67,24 @@ export function CollectionTable({ collections, isLoading }: Props) {
 
   const tf = timeframeLabel(timeframe);
 
-  // Column defs are computed from timeframe so labels stay in sync
-  const COLS = [
-    { key: 'name',       label: 'Collection',      align: 'left'  as const },
-    { key: 'floorPrice', label: 'Floor Price',      align: 'right' as const },
-    { key: 'marketCap',  label: 'Mkt Cap',          align: 'right' as const },
-    { key: 'topOffer',   label: 'Top Offer',        align: 'right' as const },
-    { key: 'volume',     label: `Vol ${tf}`,        align: 'right' as const },
-    { key: 'change',     label: `Change ${tf}`,     align: 'right' as const },
+  const MARKET_COLS = [
+    { key: 'name',       label: 'Collection',  align: 'left'  as const },
+    { key: 'floorPrice', label: 'Floor Price', align: 'right' as const },
+    { key: 'marketCap',  label: 'Mkt Cap',     align: 'right' as const },
+    { key: 'topOffer',   label: 'Top Offer',   align: 'right' as const },
+    { key: 'volume',     label: `Vol ${tf}`,   align: 'right' as const },
+    { key: 'change',     label: `Chg ${tf}`,   align: 'right' as const },
   ];
+
+  const PORTFOLIO_COLS = [
+    { key: 'name',          label: 'Collection',  align: 'left'  as const },
+    { key: 'ownedNftCount', label: 'Owned',       align: 'right' as const },
+    { key: 'floorPrice',    label: 'Floor Price', align: 'right' as const },
+    { key: 'estValue',      label: 'Est. Value',  align: 'right' as const },
+    { key: 'change',        label: `Chg ${tf}`,   align: 'right' as const },
+  ];
+
+  const COLS = isPortfolio ? PORTFOLIO_COLS : MARKET_COLS;
 
   return (
     <div
@@ -79,7 +93,7 @@ export function CollectionTable({ collections, isLoading }: Props) {
     >
       <div className="flex items-center justify-between px-4 py-1.5 bg-[#071d43]/60 border-b border-white/[0.06] shrink-0">
         <span className="text-[10px] font-semibold text-white/40 uppercase tracking-widest">
-          Collections ({collections.length})
+          {isPortfolio ? 'Portfolio' : 'Collections'} ({collections.length})
         </span>
         <button
           onClick={() => setTableCollapsed(!tableCollapsed)}
@@ -98,7 +112,7 @@ export function CollectionTable({ collections, isLoading }: Props) {
             className="flex-1 overflow-auto"
             style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' }}
           >
-            <table className="w-full text-xs min-w-[640px]">
+            <table className="w-full text-xs min-w-[580px]">
               <thead className="sticky top-0 z-10 bg-[#041128]">
                 <tr className="border-b border-white/[0.06]">
                   <th className="text-left pl-4 pr-2 py-2 text-[10px] text-white/30 uppercase tracking-widest font-medium w-8">#</th>
@@ -135,6 +149,7 @@ export function CollectionTable({ collections, isLoading }: Props) {
                     const chg = getChangeForTimeframe(col, timeframe);
                     const vol = getVolumeForTimeframe(col, timeframe);
                     const cc  = changeTextColor(chg);
+                    const estVal = col.marketCapEstimate;
                     return (
                       <tr
                         key={col.id}
@@ -158,24 +173,47 @@ export function CollectionTable({ collections, isLoading }: Props) {
                             </button>
                           </div>
                         </td>
-                        {/* Floor price — always current, never timeframe-scoped */}
-                        <td className="px-3 py-2 text-right text-white/80 font-medium tabular-nums">
-                          {formatFloor(col.floorPrice, col.floorCurrency)}
-                        </td>
-                        <td className="px-3 py-2 text-right text-white/60 tabular-nums">
-                          {col.marketCapEstimate ? formatVolume(col.marketCapEstimate, col.floorCurrency) : '—'}
-                        </td>
-                        <td className="px-3 py-2 text-right text-white/60 tabular-nums">
-                          {col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}
-                        </td>
-                        {/* Volume — uses timeframe-appropriate field */}
-                        <td className="px-3 py-2 text-right text-white/70 tabular-nums">
-                          {formatVolume(vol, col.floorCurrency)}
-                        </td>
-                        {/* Change — uses timeframe-appropriate floorChange* field */}
-                        <td className={`px-3 py-2 text-right font-semibold tabular-nums ${cc}`}>
-                          {chg != null ? formatPercent(chg) : '—'}
-                        </td>
+
+                        {isPortfolio ? (
+                          <>
+                            {/* Owned count */}
+                            <td className="px-3 py-2 text-right text-white font-bold tabular-nums">
+                              {col.ownedNftCount ?? '—'}
+                            </td>
+                            {/* Floor price */}
+                            <td className="px-3 py-2 text-right text-white/80 font-medium tabular-nums">
+                              {formatFloor(col.floorPrice, col.floorCurrency)}
+                            </td>
+                            {/* Est. Value = owned × floor */}
+                            <td className="px-3 py-2 text-right text-white/70 tabular-nums">
+                              {col.ownedNftCount && col.floorPrice
+                                ? formatVolume(col.ownedNftCount * col.floorPrice, col.floorCurrency)
+                                : '—'}
+                            </td>
+                            {/* Change */}
+                            <td className={`px-3 py-2 text-right font-semibold tabular-nums ${cc}`}>
+                              {chg != null ? formatPercent(chg) : '—'}
+                            </td>
+                          </>
+                        ) : (
+                          <>
+                            <td className="px-3 py-2 text-right text-white/80 font-medium tabular-nums">
+                              {formatFloor(col.floorPrice, col.floorCurrency)}
+                            </td>
+                            <td className="px-3 py-2 text-right text-white/60 tabular-nums">
+                              {col.marketCapEstimate ? formatVolume(col.marketCapEstimate, col.floorCurrency) : '—'}
+                            </td>
+                            <td className="px-3 py-2 text-right text-white/60 tabular-nums">
+                              {col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}
+                            </td>
+                            <td className="px-3 py-2 text-right text-white/70 tabular-nums">
+                              {formatVolume(vol, col.floorCurrency)}
+                            </td>
+                            <td className={`px-3 py-2 text-right font-semibold tabular-nums ${cc}`}>
+                              {chg != null ? formatPercent(chg) : '—'}
+                            </td>
+                          </>
+                        )}
                       </tr>
                     );
                   })}

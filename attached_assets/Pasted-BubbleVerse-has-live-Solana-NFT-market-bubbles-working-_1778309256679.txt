@@ -1,0 +1,469 @@
+BubbleVerse has live Solana NFT market bubbles working, but it has NOT implemented the full UI/UX utility from the Figma design.
+
+Do not rebuild the whole app.
+Do not change the Magic Eden API provider unless required.
+Do not reintroduce Ethereum/OpenSea.
+Keep BubbleVerse Solana-only.
+
+Now implement the missing Figma utility and interaction layer.
+
+Core product concept:
+BubbleVerse has two main modes:
+
+1. Market View
+Shows the wider Solana NFT market using live Magic Eden data.
+
+2. Portfolio View / My BubbleVerse
+After wallet connect, shows the connected wallet’s Solana NFT collections and owned NFTs using Helius DAS.
+
+The current app only visually connects the wallet. That is not enough.
+Wallet connection must unlock useful portfolio features.
+
+Required UI/UX fixes and additions:
+
+--------------------------------------------------
+1. Add Market View / Portfolio View toggle
+--------------------------------------------------
+
+Add a clear toggle near the filters:
+
+- Market View
+- Portfolio View
+
+Market View:
+- default mode
+- shows all live Solana NFT market collections
+- uses Magic Eden market data
+
+Portfolio View:
+- only available after wallet connection
+- fetches connected wallet NFTs using Helius DAS
+- groups NFTs by collection
+- shows only collections owned by the connected wallet
+- matches owned collections against the live market data where possible
+- displays owned collection bubbles
+
+If user clicks Portfolio View before connecting wallet:
+- open the Connect Wallet modal
+- show message:
+  “Connect your Solana wallet to view your personal BubbleVerse.”
+
+If wallet connects successfully:
+- switch to Portfolio View option should work
+- show shortened wallet address
+- show owned collection count
+- show owned NFT count
+
+If no NFTs are found:
+- show empty state:
+  “No Solana NFTs found in this wallet yet.”
+
+If NFTs are found but no market match:
+- still show portfolio collection bubbles using Helius metadata
+- market values can show “Market data unavailable”
+
+--------------------------------------------------
+2. Connect Wallet modal
+--------------------------------------------------
+
+Build the Connect Wallet modal from the Figma design.
+
+When user clicks Connect Wallet:
+Open a modal showing Solana wallet options:
+- Phantom
+- Solflare
+- Backpack if available
+- Glow if available
+
+The modal should:
+- open/close properly
+- close on X
+- close when clicking outside
+- close on Escape key
+- show connection loading state
+- show error if wallet connection fails
+- after connection, close modal and update navbar wallet state
+
+Connected wallet navbar state:
+- show wallet icon
+- shortened address, e.g. 3ZKp...6raA
+- clicking connected wallet opens wallet menu
+
+--------------------------------------------------
+3. Wallet menu utility
+--------------------------------------------------
+
+When connected wallet address is clicked, open a small wallet menu with:
+
+- Wallet address
+- Copy address
+- View on Solscan
+- Portfolio View
+- Disconnect
+
+Required behaviour:
+- Copy address copies full wallet address
+- View on Solscan opens Solscan wallet page in new tab
+- Portfolio View switches to Portfolio View mode
+- Disconnect disconnects wallet and returns to Market View
+
+--------------------------------------------------
+4. Portfolio data fetching
+--------------------------------------------------
+
+Create/complete backend route:
+
+/api/wallet-nfts?wallet=<address>
+
+Use Helius DAS to fetch NFTs owned by the connected Solana wallet.
+
+Do NOT expose Helius API key in frontend.
+Use Replit Secret:
+HELIUS_API_KEY
+
+Normalize wallet NFT response into:
+
+{
+  mint: string,
+  name: string,
+  image: string | null,
+  collectionName: string | null,
+  collectionAddress: string | null,
+  symbol: string | null,
+  owner: string,
+  compressed: boolean,
+  marketplaceUrl: string | null
+}
+
+Then group NFTs by collection:
+
+{
+  collectionName: string,
+  collectionAddress: string | null,
+  symbol: string | null,
+  image: string | null,
+  ownedCount: number,
+  nfts: WalletNft[],
+  floorPriceSol: number | null,
+  floorChange24hPercent: number | null,
+  volume24hSol: number | null,
+  marketplaceUrl: string | null,
+  dataSources: {
+    wallet: "helius",
+    market: "magiceden" | "none"
+  }
+}
+
+--------------------------------------------------
+5. Portfolio bubble behaviour
+--------------------------------------------------
+
+In Portfolio View, bubbles should represent owned collections.
+
+Bubble label should show:
+- collection name
+- owned NFT count
+- floor price if matched
+- 24h change if available
+
+Example:
+Mad Lads
+Owned: 2
+Floor: 45.2 SOL
++3.4%
+
+Bubble size in Portfolio View:
+Priority:
+1. estimated collection value = ownedCount x floorPriceSol
+2. ownedCount
+3. fallback neutral size
+
+Bubble colour in Portfolio View:
+- green if floorChange24hPercent positive
+- red/pink if negative
+- blue/neutral if no market data
+
+Clicking a portfolio bubble should open the Collection Detail Panel.
+
+--------------------------------------------------
+6. Collection Detail Panel / NFT Page
+--------------------------------------------------
+
+Implement the Figma-style Collection Detail Panel.
+
+When user clicks a bubble or table row:
+Open a collection detail panel/page/modal showing:
+
+- collection image
+- collection name
+- floor price
+- 24h change
+- 24h volume
+- listed count
+- Magic Eden trade button
+- Accept offer button if available or disabled placeholder
+- collection summary stats
+- NFT grid
+
+For Market View:
+- NFT grid can show sample/listed NFTs if available from API
+- if not available, show collection stats only and a message:
+  “NFT item data coming soon.”
+
+For Portfolio View:
+- NFT grid must show NFTs owned by the connected wallet in that collection
+- each NFT card shows image, name, mint shortened
+- clicking NFT card opens NFT Detail Popup
+
+--------------------------------------------------
+7. NFT Detail Popup
+--------------------------------------------------
+
+Implement NFT Detail Popup from Figma.
+
+When clicking an NFT card:
+Open modal with:
+- NFT image
+- NFT name
+- collection name
+- mint address shortened
+- owner address shortened
+- View on Solscan button
+- View collection on Magic Eden button if marketplaceUrl exists
+- close button
+
+If market/listing data is unavailable:
+- do not fake price
+- show “Listing data unavailable”
+
+--------------------------------------------------
+8. Hamburger menu
+--------------------------------------------------
+
+Fix hamburger menu.
+
+Clicking hamburger opens a menu modal/dropdown from the Figma design.
+
+Menu items:
+- Market View
+- Portfolio View
+- Watchlist
+- Settings
+- Paperworks
+- About BubbleVerse
+- Terms & Conditions
+- Privacy Policy
+
+Behaviour:
+- Market View switches to Market View
+- Portfolio View switches to Portfolio View or opens wallet modal if not connected
+- Settings opens Settings modal
+- Paperworks opens inner page/modal
+- About BubbleVerse opens inner page/modal
+- Terms & Conditions opens placeholder inner page/modal
+- Privacy Policy opens placeholder inner page/modal
+- menu closes on outside click and Escape
+
+Do not leave hamburger as a dead button.
+
+--------------------------------------------------
+9. Settings modal
+--------------------------------------------------
+
+Build the Settings modal from the Figma design.
+
+Settings should include:
+
+- Currency display:
+  SOL / USD
+  Default: SOL
+
+- Hide zero movement:
+  toggle
+  If enabled, hide collections with 0% or unavailable change.
+
+- Reduce motion:
+  toggle
+  If enabled, slow down or pause bubble movement.
+
+- Language:
+  show dropdown but only English active for now.
+
+Settings should persist in localStorage.
+
+Do not add fake settings that do nothing.
+If a setting is visible, it must affect the UI or be clearly marked “Coming soon”.
+
+--------------------------------------------------
+10. Watchlist utility
+--------------------------------------------------
+
+Add simple client-side Watchlist.
+
+Each collection detail panel should have:
+- Add to Watchlist / Remove from Watchlist
+
+Watchlist should:
+- store collection symbols/slugs in localStorage
+- have navbar/menu entry
+- when clicked, show only watched collections
+- show empty state if none:
+  “No collections in your watchlist yet.”
+
+--------------------------------------------------
+11. Search and filters must work in both modes
+--------------------------------------------------
+
+Search bar must work in:
+- Market View
+- Portfolio View
+- Watchlist View
+
+Search by:
+- collection name
+- symbol
+- slug
+- NFT name if in Portfolio View
+
+Filters must work:
+- Top Volume
+- Gainers
+- Losers
+- Floor Price
+- Listed
+
+In Portfolio View:
+- Top Volume uses matched market volume if available
+- Gainers uses matched 24h change
+- Losers uses matched 24h change
+- Floor Price uses matched floor price
+- Listed can be disabled or replaced with “Owned”
+- If replaced with Owned, sort by ownedCount descending
+
+--------------------------------------------------
+12. Remove Bubble Score
+--------------------------------------------------
+
+Remove Bubble Score completely.
+It is buggy and not needed for MVP.
+
+Remove:
+- dropdown
+- state
+- sorting logic
+- UI references
+- dead code
+
+--------------------------------------------------
+13. Logo/favicon/branding fixes
+--------------------------------------------------
+
+Fix BubbleVerse branding.
+
+Use consistent name:
+BubbleVerse
+
+Not:
+bubbleverse
+Bubbleverse
+
+Update footer:
+“BubbleVerse 2026 — All rights reserved”
+
+Fix logo:
+- navbar logo should load clearly
+- favicon should be square and not blurry
+- use the existing B gradient logo if available
+- ensure mobile logo is not stretched
+- use correct image sizing/object-fit
+
+--------------------------------------------------
+14. Bottom collection list/table
+--------------------------------------------------
+
+The bottom collection list/table should be functional.
+
+In Market View show:
+- Collection
+- Floor Price
+- 24h Change
+- 24h Volume
+- Listed
+- Link
+
+In Portfolio View show:
+- Collection
+- Owned NFTs
+- Floor Price
+- Estimated Value
+- 24h Change
+- Link
+
+Clicking a row opens Collection Detail Panel.
+
+--------------------------------------------------
+15. Do not fake unavailable data
+--------------------------------------------------
+
+Important:
+Do not invent prices, offers, or listed NFTs.
+
+If the API does not provide data:
+- show “Unavailable”
+- show “Coming soon”
+- show disabled button
+- or hide the section
+
+Do not hardcode fake BAYC/Pudgy style mock data in production mode.
+
+--------------------------------------------------
+16. Final QA
+--------------------------------------------------
+
+After implementing, manually test:
+
+General:
+- app loads
+- Solana-only data
+- no ETH
+- no OpenSea
+- no Bubble Score
+- footer says BubbleVerse 2026
+- logo and favicon work
+
+Market View:
+- bubbles render
+- filters work
+- search works
+- table/list works
+- clicking bubble opens collection panel
+
+Wallet:
+- connect wallet opens modal
+- wallet connects
+- address shows
+- copy address works
+- view on Solscan works
+- disconnect works
+
+Portfolio View:
+- fetches Helius wallet NFTs
+- groups NFTs by collection
+- shows owned collection bubbles
+- empty state works
+- clicking owned collection opens detail panel
+- NFT grid shows owned NFTs
+- clicking NFT opens NFT popup
+
+Menu:
+- hamburger opens/closes
+- menu items work
+- settings modal works
+- paperworks/about pages open
+
+Watchlist:
+- add/remove works
+- localStorage persists
+- watchlist view filters collections
+
+Do not mark the task complete until these interactions actually work when clicked.

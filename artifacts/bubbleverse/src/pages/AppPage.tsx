@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useCallback } from "react";
 import { Navbar } from "@/components/Navbar";
 import { ControlsBar } from "@/components/ControlsBar";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
@@ -9,7 +9,8 @@ import { AppFooter } from "@/components/AppFooter";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
-import { NFTCollection } from "@/lib/types";
+import { NFTCollection, PortfolioCollection } from "@/lib/types";
+import { Wallet, RefreshCw } from "lucide-react";
 
 type DataSource = "magiceden" | "mock";
 
@@ -23,12 +24,53 @@ async function fetchCollections(limit: number): Promise<{ collections: NFTCollec
   return { collections: [], source: "mock" };
 }
 
-async function fetchWalletHoldings(address: string): Promise<{ collections: string[]; source: string }> {
+async function fetchWalletNfts(address: string): Promise<{
+  collections: PortfolioCollection[];
+  source: string;
+  total: number;
+}> {
   try {
-    const res = await fetch(`/api/wallet/${address}/holdings`);
+    const res = await fetch(`/api/wallet-nfts?wallet=${encodeURIComponent(address)}`);
     if (res.ok) return res.json();
   } catch { /* ignore */ }
-  return { collections: [], source: "none" };
+  return { collections: [], source: "error", total: 0 };
+}
+
+/** Convert a PortfolioCollection to a synthetic NFTCollection for the bubble canvas */
+function portfolioToCollection(pc: PortfolioCollection): NFTCollection {
+  const id = pc.collectionAddress ?? pc.collectionName.toLowerCase().replace(/\s+/g, '-');
+  const estValue = pc.ownedCount * (pc.floorPriceSol ?? 0);
+  return {
+    id,
+    slug: id,
+    symbol: pc.symbol,
+    name: pc.collectionName,
+    chain: "solana",
+    image: pc.image,
+    banner: null,
+    description: null,
+    floorPrice: pc.floorPriceSol,
+    floorCurrency: "SOL",
+    floorChange1h: null,
+    floorChange24h: pc.floorChange24hPercent,
+    floorChange7d: null,
+    floorChange30d: null,
+    volume24h: pc.volume24hSol,
+    volume7d: null,
+    volume30d: null,
+    sales24h: null,
+    listedCount: null,
+    totalSupply: null,
+    holders: null,
+    marketCapEstimate: estValue > 0 ? estValue : null,
+    verified: pc.dataSources.market === "magiceden",
+    marketplaceUrl: pc.marketplaceUrl,
+    marketplaces: { magicEden: pc.marketplaceUrl },
+    bubbleScore: null,
+    topOffer: null,
+    dataSource: pc.dataSources.market === "magiceden" ? "magiceden" : "mock",
+    ownedNftCount: pc.ownedCount,
+  };
 }
 
 export default function AppPage() {
@@ -36,55 +78,128 @@ export default function AppPage() {
     sortBy, timeframe, viewMode,
     searchQuery, watchlistOnly, watchlist,
     hideZeroMovements,
-    walletAddress, walletCollections, setWalletCollections,
-    myBubbleVerse,
+    walletAddress,
+    appMode, setAppMode,
+    portfolioCollections, setPortfolioCollections,
+    portfolioLoading, setPortfolioLoading,
+    setWalletModalOpen,
   } = useStore();
 
+  // ── Market data ─────────────────────────────────────────────────────────────
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["collections", "trending"],
     queryFn: () => fetchCollections(150),
-    refetchInterval: 60_000,   // auto-refresh every 60 seconds
+    refetchInterval: 60_000,
     staleTime: 55_000,
   });
 
-  const walletQuery = useQuery({
-    queryKey: ["wallet", walletAddress],
-    queryFn: () => fetchWalletHoldings(walletAddress!),
-    enabled: !!walletAddress,
-    staleTime: 2 * 60_000,
+  // ── Portfolio data ───────────────────────────────────────────────────────────
+  const portfolioQuery = useQuery({
+    queryKey: ["wallet-nfts", walletAddress],
+    queryFn: () => fetchWalletNfts(walletAddress!),
+    enabled: !!walletAddress && appMode === "portfolio",
+    staleTime: 3 * 60_000,
+    refetchInterval: false,
   });
 
   useEffect(() => {
-    if (walletQuery.data?.collections) {
-      setWalletCollections(walletQuery.data.collections);
+    if (portfolioQuery.data?.collections) {
+      setPortfolioCollections(portfolioQuery.data.collections);
     }
-  }, [walletQuery.data, setWalletCollections]);
+    setPortfolioLoading(portfolioQuery.isLoading || portfolioQuery.isFetching);
+  }, [portfolioQuery.data, portfolioQuery.isLoading, portfolioQuery.isFetching, setPortfolioCollections, setPortfolioLoading]);
 
-  const filtered = useMemo(() => {
+  const refetchPortfolio = useCallback(() => {
+    portfolioQuery.refetch();
+  }, [portfolioQuery]);
+
+  // ── Collections to display ────────────────────────────────────────────────────
+  const displayCollections = useMemo((): NFTCollection[] => {
+    if (appMode === "portfolio") {
+      const pcs = portfolioCollections;
+      const synth = pcs.map(portfolioToCollection);
+      if (!searchQuery) return synth;
+      const q = searchQuery.toLowerCase();
+      return synth.filter(
+        (c) => c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q)
+      );
+    }
+
     const raw = data?.collections ?? [];
     return raw.filter((c) => {
-      if (searchQuery &&
-          !c.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-          !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
+      if (
+        searchQuery &&
+        !c.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+        !c.slug.toLowerCase().includes(searchQuery.toLowerCase())
+      )
+        return false;
       if (watchlistOnly && !watchlist.includes(c.slug)) return false;
       if (hideZeroMovements && c.floorChange24h === 0) return false;
-      if (myBubbleVerse && walletCollections.length > 0 && !walletCollections.includes(c.slug)) return false;
       return true;
     });
-  }, [data?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements, myBubbleVerse, walletCollections]);
+  }, [appMode, portfolioCollections, data?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements]);
 
   const sorted = useMemo(() => {
-    const arr = [...filtered];
-    if (sortBy === "gainers")     arr.sort((a, b) => (b.floorChange24h ?? -999) - (a.floorChange24h ?? -999));
-    else if (sortBy === "losers") arr.sort((a, b) => (a.floorChange24h ?? 999)  - (b.floorChange24h ?? 999));
+    if (appMode === "portfolio") {
+      // Sort portfolio by estimated value descending
+      return [...displayCollections].sort(
+        (a, b) =>
+          ((b.ownedNftCount ?? 0) * (b.floorPrice ?? 0)) -
+          ((a.ownedNftCount ?? 0) * (a.floorPrice ?? 0))
+      );
+    }
+    const arr = [...displayCollections];
+    if (sortBy === "gainers")          arr.sort((a, b) => (b.floorChange24h ?? -999) - (a.floorChange24h ?? -999));
+    else if (sortBy === "losers")      arr.sort((a, b) => (a.floorChange24h ?? 999)  - (b.floorChange24h ?? 999));
     else if (sortBy === "floorPrice")  arr.sort((a, b) => (b.floorPrice  ?? 0) - (a.floorPrice  ?? 0));
     else if (sortBy === "listedCount") arr.sort((a, b) => (b.listedCount ?? 0) - (a.listedCount ?? 0));
-    else arr.sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0));
+    else                               arr.sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0));
     return arr;
-  }, [filtered, sortBy]);
+  }, [displayCollections, sortBy, appMode]);
 
-  const noResults = !isLoading && sorted.length === 0;
-  const noWalletNFTs = myBubbleVerse && walletAddress && walletCollections.length === 0 && !walletQuery.isLoading;
+  const isPortfolio  = appMode === "portfolio";
+  const isLoadingAny = isPortfolio ? portfolioLoading : isLoading;
+  const noResults    = !isLoadingAny && sorted.length === 0;
+  const source       = isPortfolio
+    ? (portfolioCollections.length > 0 ? "magiceden" : null)
+    : (data?.source ?? null);
+
+  // ── Empty states ──────────────────────────────────────────────────────────────
+  const PortfolioEmpty = () => {
+    if (!walletAddress) {
+      return (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
+          <div className="text-center max-w-xs px-4">
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#16ff9d]/20 to-[#f645de]/20 border border-white/10 flex items-center justify-center mx-auto mb-4">
+              <Wallet className="w-7 h-7 text-[#16ff9d]/60" />
+            </div>
+            <div className="text-white/80 text-base font-bold mb-2">Connect your wallet</div>
+            <div className="text-white/40 text-sm mb-4">
+              Connect a Solana wallet to view your personal BubbleVerse.
+            </div>
+            <button
+              onClick={() => setWalletModalOpen(true)}
+              className="px-5 py-2.5 rounded-xl bg-[#16ff9d]/10 border border-[#16ff9d]/30 text-[#16ff9d] text-sm font-semibold hover:bg-[#16ff9d]/20 transition-all"
+            >
+              Connect Wallet
+            </button>
+          </div>
+        </div>
+      );
+    }
+    if (portfolioLoading) return null;
+    return (
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="text-center max-w-xs px-4">
+          <div className="text-4xl mb-3">🎒</div>
+          <div className="text-white/60 text-sm font-medium mb-1">No NFT collections found in this wallet.</div>
+          <div className="text-white/30 text-xs">
+            {process.env.VITE_HELIUS_KEY === undefined && "Add a HELIUS_API_KEY secret to enable portfolio data."}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="h-[100dvh] flex flex-col bg-[#041128] overflow-hidden">
@@ -92,9 +207,9 @@ export default function AppPage() {
 
       <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
         <ControlsBar
-          source={data?.source ?? null}
-          onRefresh={() => refetch()}
-          isRefreshing={isFetching}
+          source={source as "magiceden" | "mock" | null}
+          onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
+          isRefreshing={isPortfolio ? portfolioLoading : isFetching}
         />
 
         {/* Body: bubbles + table + footer */}
@@ -103,27 +218,21 @@ export default function AppPage() {
             <>
               {/* Full-width bubble canvas */}
               <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)] min-h-0">
-                {isLoading ? (
+                {isLoadingAny ? (
                   <div className="absolute inset-0 flex items-center justify-center">
                     <div className="flex flex-col items-center gap-4">
                       <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
                       <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
-                        Loading Universe
+                        {isPortfolio ? "Loading Portfolio" : "Loading Universe"}
                       </div>
                     </div>
                   </div>
-                ) : noWalletNFTs ? (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="text-center max-w-xs px-4">
-                      <div className="text-4xl mb-3">🎒</div>
-                      <div className="text-white/60 text-sm font-medium mb-1">No Solana NFT collections found in this wallet yet.</div>
-                      <div className="text-white/30 text-xs">Try buying some on Magic Eden!</div>
-                    </div>
-                  </div>
+                ) : isPortfolio && (!walletAddress || sorted.length === 0) ? (
+                  <PortfolioEmpty />
                 ) : (
                   <BubbleUniverse collections={sorted} />
                 )}
-                {!isLoading && noResults && !noWalletNFTs && (
+                {!isLoadingAny && noResults && !isPortfolio && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                     <div className="text-center">
                       <div className="text-4xl mb-3">🔭</div>
@@ -133,12 +242,28 @@ export default function AppPage() {
                 )}
               </div>
 
+              {/* Portfolio refresh bar */}
+              {isPortfolio && walletAddress && sorted.length > 0 && (
+                <div className="shrink-0 flex items-center justify-between px-4 py-1 bg-[#041128]/80 border-b border-white/[0.04]">
+                  <span className="text-[10px] text-white/30">
+                    {sorted.length} collection{sorted.length !== 1 ? 's' : ''} · {portfolioCollections.reduce((s, c) => s + c.ownedCount, 0)} NFTs
+                  </span>
+                  <button
+                    onClick={refetchPortfolio}
+                    className="flex items-center gap-1 text-[10px] text-white/30 hover:text-white/60 transition-colors"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                    Refresh
+                  </button>
+                </div>
+              )}
+
               {/* Bottom data table */}
-              <CollectionTable collections={sorted} isLoading={isLoading} />
+              <CollectionTable collections={sorted} isLoading={isLoadingAny} />
             </>
           ) : (
             <div className="flex-1 overflow-hidden flex flex-col">
-              <CollectionTable collections={sorted} isLoading={isLoading} />
+              <CollectionTable collections={sorted} isLoading={isLoadingAny} />
             </div>
           )}
 

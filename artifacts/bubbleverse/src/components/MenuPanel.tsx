@@ -1,27 +1,98 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Wallet, Shield, FileText, Lock, User } from 'lucide-react';
-import { Link } from 'wouter';
-import { useState } from 'react';
+import { X, LayoutGrid, Wallet, Star, Settings, FileText, Info, Shield, Lock } from 'lucide-react';
+import { Link, useLocation } from 'wouter';
+import { useEffect } from 'react';
 import { useStore } from '@/store/useStore';
 
-function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+interface MenuItemProps {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+  active?: boolean;
+  danger?: boolean;
+}
+
+function MenuItem({ icon, label, onClick, active, danger }: MenuItemProps) {
   return (
     <button
-      onClick={onToggle}
-      className={`relative w-10 h-5 rounded-full transition-colors duration-200 ${on ? 'bg-[#16ff9d]' : 'bg-white/15'}`}
+      onClick={onClick}
+      className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl transition-all text-left ${
+        active
+          ? 'bg-[#16ff9d]/10 text-[#16ff9d] border border-[#16ff9d]/20'
+          : danger
+          ? 'hover:bg-[#f645de]/10 text-white/60 hover:text-[#f645de]'
+          : 'hover:bg-white/[0.06] text-white/70 hover:text-white'
+      }`}
     >
-      <span
-        className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-200 ${on ? 'translate-x-5' : 'translate-x-0'}`}
-      />
+      <span className={`w-4 h-4 shrink-0 ${active ? 'text-[#16ff9d]' : ''}`}>{icon}</span>
+      <span className="text-sm font-medium">{label}</span>
+      {active && (
+        <div className="ml-auto w-1.5 h-1.5 rounded-full bg-[#16ff9d]" />
+      )}
     </button>
   );
 }
 
+function LinkItem({ icon, label, href, onClick }: { icon: React.ReactNode; label: string; href: string; onClick: () => void }) {
+  return (
+    <Link href={href}>
+      <button
+        onClick={onClick}
+        className="w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-white/[0.06] text-white/60 hover:text-white transition-all text-left"
+      >
+        <span className="w-4 h-4 shrink-0 text-white/40">{icon}</span>
+        <span className="text-sm font-medium">{label}</span>
+      </button>
+    </Link>
+  );
+}
+
 export function MenuPanel() {
-  const { menuOpen, setMenuOpen } = useStore();
-  const [authTab, setAuthTab] = useState<'signup' | 'signin'>('signin');
-  const [twoFA, setTwoFA] = useState(false);
-  const [walletLinked] = useState(false);
+  const {
+    menuOpen, setMenuOpen,
+    appMode, setAppMode,
+    walletAddress, setWalletModalOpen,
+    settingsOpen, setSettingsOpen,
+    watchlistOnly, setWatchlistOnly,
+  } = useStore();
+
+  const [location] = useLocation();
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen, setMenuOpen]);
+
+  const close = () => setMenuOpen(false);
+
+  const handleMarketView = () => {
+    setAppMode('market');
+    setWatchlistOnly(false);
+    close();
+  };
+
+  const handlePortfolioView = () => {
+    if (!walletAddress) {
+      close();
+      setWalletModalOpen(true);
+    } else {
+      setAppMode('portfolio');
+      close();
+    }
+  };
+
+  const handleWatchlist = () => {
+    setAppMode('market');
+    setWatchlistOnly(true);
+    close();
+  };
+
+  const handleSettings = () => {
+    close();
+    setSettingsOpen(!settingsOpen);
+  };
 
   return (
     <AnimatePresence>
@@ -31,7 +102,7 @@ export function MenuPanel() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
             className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50"
           />
           <motion.div
@@ -39,85 +110,66 @@ export function MenuPanel() {
             animate={{ opacity: 1, x: 0, scale: 1 }}
             exit={{ opacity: 0, x: 40, scale: 0.97 }}
             transition={{ type: 'spring', damping: 28, stiffness: 260, mass: 0.7 }}
-            className="fixed bottom-16 right-4 z-50 w-[300px] bg-[#071d43] rounded-2xl border border-white/[0.1] shadow-2xl overflow-hidden"
+            className="fixed top-[60px] right-4 z-[51] w-[260px] bg-[#071d43] rounded-2xl border border-white/[0.1] shadow-2xl overflow-hidden"
           >
             <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
 
-            <div className="flex items-center justify-between px-5 pt-4 pb-2">
-              <h3 className="text-base font-black text-white tracking-tight">Menu</h3>
+            <div className="flex items-center justify-between px-4 pt-4 pb-2">
+              <h3 className="text-sm font-black text-white tracking-tight">Menu</h3>
               <button
-                onClick={() => setMenuOpen(false)}
+                onClick={close}
                 className="p-1.5 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="px-5 pb-5 space-y-1">
-              {/* Auth tabs */}
-              <div className="mb-4">
-                <div className="text-[10px] text-white/30 uppercase tracking-widest font-medium mb-2">Signed as</div>
-                <div className="flex items-center bg-[#0a1c3e] rounded-xl border border-white/[0.08] overflow-hidden">
-                  <button
-                    onClick={() => setAuthTab('signup')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-all ${
-                      authTab === 'signup' ? 'bg-[#16ff9d]/10 text-[#16ff9d]' : 'text-white/40 hover:text-white/70'
-                    }`}
-                  >
-                    <User className="w-3.5 h-3.5" />
-                    Sign Up
-                  </button>
-                  <div className="w-px h-6 bg-white/[0.08]" />
-                  <button
-                    onClick={() => setAuthTab('signin')}
-                    className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 text-xs font-semibold transition-all ${
-                      authTab === 'signin' ? 'bg-[#16ff9d]/10 text-[#16ff9d]' : 'text-white/40 hover:text-white/70'
-                    }`}
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    Sign In
-                  </button>
-                </div>
+            <div className="px-3 pb-4">
+              {/* Views */}
+              <div className="mb-1">
+                <div className="text-[10px] text-white/25 uppercase tracking-widest font-medium px-1 py-2">Views</div>
+                <MenuItem
+                  icon={<LayoutGrid />}
+                  label="Market View"
+                  onClick={handleMarketView}
+                  active={appMode === 'market' && location === '/app' && !watchlistOnly}
+                />
+                <MenuItem
+                  icon={<Wallet />}
+                  label="Portfolio View"
+                  onClick={handlePortfolioView}
+                  active={appMode === 'portfolio'}
+                />
+                <MenuItem
+                  icon={<Star />}
+                  label="Watchlist"
+                  onClick={handleWatchlist}
+                  active={watchlistOnly}
+                />
               </div>
 
-              {/* Linked Wallet */}
-              <div className="flex items-center justify-between py-3.5 border-b border-white/[0.06]">
-                <div className="flex items-center gap-3">
-                  <Wallet className="w-4 h-4 text-white/40" />
-                  <span className="text-sm font-medium text-white/80">Linked Wallet</span>
-                </div>
-                <div className={`w-8 h-4 rounded-full flex items-center ${walletLinked ? 'bg-[#16ff9d] justify-end' : 'bg-white/15 justify-start'} px-0.5`}>
-                  <span className="w-3 h-3 rounded-full bg-white shadow-sm" />
-                </div>
+              <div className="h-px bg-white/[0.06] my-2" />
+
+              {/* App */}
+              <div className="mb-1">
+                <div className="text-[10px] text-white/25 uppercase tracking-widest font-medium px-1 py-2">App</div>
+                <MenuItem
+                  icon={<Settings />}
+                  label="Settings"
+                  onClick={handleSettings}
+                />
+                <LinkItem icon={<Info />} label="About BubbleVerse" href="/about" onClick={close} />
               </div>
 
-              {/* 2FA */}
-              <div className="flex items-center justify-between py-3.5 border-b border-white/[0.06]">
-                <div className="flex items-center gap-3">
-                  <Shield className="w-4 h-4 text-white/40" />
-                  <span className="text-sm font-medium text-white/80">2FA Security</span>
-                </div>
-                <Toggle on={twoFA} onToggle={() => setTwoFA(!twoFA)} />
+              <div className="h-px bg-white/[0.06] my-2" />
+
+              {/* Legal */}
+              <div>
+                <div className="text-[10px] text-white/25 uppercase tracking-widest font-medium px-1 py-2">Legal</div>
+                <LinkItem icon={<FileText />} label="Paperworks" href="/paperworks" onClick={close} />
+                <LinkItem icon={<Shield />} label="Terms & Conditions" href="/paperworks" onClick={close} />
+                <LinkItem icon={<Lock />} label="Privacy Policy" href="/paperworks" onClick={close} />
               </div>
-
-              {/* Links */}
-              <Link
-                href="/paperworks"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 py-3.5 border-b border-white/[0.06] group"
-              >
-                <FileText className="w-4 h-4 text-white/40 group-hover:text-white/60 transition-colors" />
-                <span className="text-sm font-medium text-white/70 group-hover:text-white transition-colors">Terms & Conditions</span>
-              </Link>
-
-              <Link
-                href="/paperworks"
-                onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 py-3.5 group"
-              >
-                <Lock className="w-4 h-4 text-white/40 group-hover:text-white/60 transition-colors" />
-                <span className="text-sm font-medium text-white/70 group-hover:text-white transition-colors">Privacy Policy</span>
-              </Link>
             </div>
           </motion.div>
         </>

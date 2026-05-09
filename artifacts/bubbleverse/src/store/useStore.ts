@@ -1,16 +1,25 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { NFTCollection } from '@/lib/types';
+import { NFTCollection, PortfolioCollection } from '@/lib/types';
+
+export type AppMode = 'market' | 'portfolio';
 
 interface StoreState {
+  // ── App mode ──────────────────────────────────────────────────────────────
+  appMode: AppMode;
+  setAppMode: (mode: AppMode) => void;
+
+  // ── Collection selection ──────────────────────────────────────────────────
   selectedCollection: NFTCollection | null;
   setSelectedCollection: (collection: NFTCollection | null) => void;
 
+  // ── Watchlist ─────────────────────────────────────────────────────────────
   watchlist: string[];
   addToWatchlist: (slug: string) => void;
   removeFromWatchlist: (slug: string) => void;
   isWatched: (slug: string) => boolean;
 
+  // ── Filters ───────────────────────────────────────────────────────────────
   sortBy: string;
   setSortBy: (sortBy: string) => void;
 
@@ -32,12 +41,14 @@ interface StoreState {
   watchlistOnly: boolean;
   setWatchlistOnly: (v: boolean) => void;
 
+  // ── Panels ────────────────────────────────────────────────────────────────
   settingsOpen: boolean;
   setSettingsOpen: (v: boolean) => void;
 
   menuOpen: boolean;
   setMenuOpen: (v: boolean) => void;
 
+  // ── Settings (persisted) ──────────────────────────────────────────────────
   showAsCurrency: boolean;
   setShowAsCurrency: (v: boolean) => void;
 
@@ -47,20 +58,37 @@ interface StoreState {
   tableCollapsed: boolean;
   setTableCollapsed: (v: boolean) => void;
 
-  // Wallet
+  reduceMotion: boolean;
+  setReduceMotion: (v: boolean) => void;
+
+  // ── Wallet ────────────────────────────────────────────────────────────────
   walletAddress: string | null;
   setWalletAddress: (addr: string | null) => void;
 
+  walletModalOpen: boolean;
+  setWalletModalOpen: (v: boolean) => void;
+
+  walletMenuOpen: boolean;
+  setWalletMenuOpen: (v: boolean) => void;
+
+  // Portfolio data (not persisted — refetched on connect)
+  portfolioCollections: PortfolioCollection[];
+  setPortfolioCollections: (cols: PortfolioCollection[]) => void;
+
+  portfolioLoading: boolean;
+  setPortfolioLoading: (v: boolean) => void;
+
+  // ── Legacy compat ─────────────────────────────────────────────────────────
   walletCollections: string[];
   setWalletCollections: (slugs: string[]) => void;
-
-  myBubbleVerse: boolean;
-  setMyBubbleVerse: (v: boolean) => void;
 }
 
 export const useStore = create<StoreState>()(
   persist(
     (set, get) => ({
+      appMode: 'market',
+      setAppMode: (appMode) => set({ appMode }),
+
       selectedCollection: null,
       setSelectedCollection: (collection) => set({ selectedCollection: collection }),
 
@@ -107,14 +135,26 @@ export const useStore = create<StoreState>()(
       tableCollapsed: false,
       setTableCollapsed: (tableCollapsed) => set({ tableCollapsed }),
 
+      reduceMotion: false,
+      setReduceMotion: (reduceMotion) => set({ reduceMotion }),
+
       walletAddress: null,
       setWalletAddress: (walletAddress) => set({ walletAddress }),
 
+      walletModalOpen: false,
+      setWalletModalOpen: (walletModalOpen) => set({ walletModalOpen }),
+
+      walletMenuOpen: false,
+      setWalletMenuOpen: (walletMenuOpen) => set({ walletMenuOpen }),
+
+      portfolioCollections: [],
+      setPortfolioCollections: (portfolioCollections) => set({ portfolioCollections }),
+
+      portfolioLoading: false,
+      setPortfolioLoading: (portfolioLoading) => set({ portfolioLoading }),
+
       walletCollections: [],
       setWalletCollections: (walletCollections) => set({ walletCollections }),
-
-      myBubbleVerse: false,
-      setMyBubbleVerse: (myBubbleVerse) => set({ myBubbleVerse }),
     }),
     {
       name: 'bubbleverse-storage',
@@ -123,6 +163,8 @@ export const useStore = create<StoreState>()(
         showAsCurrency: state.showAsCurrency,
         hideZeroMovements: state.hideZeroMovements,
         tableCollapsed: state.tableCollapsed,
+        reduceMotion: state.reduceMotion,
+        appMode: state.appMode,
       }),
     }
   )

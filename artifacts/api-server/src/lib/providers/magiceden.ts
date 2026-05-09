@@ -175,35 +175,62 @@ async function fetchStatsInBatches(symbols: string[]): Promise<Map<string, MESta
   return result;
 }
 
+// ── Deduplication ─────────────────────────────────────────────────────────────
+/**
+ * Score how "complete" a normalized collection record is.
+ * Higher = more fields populated = preferred when deduplicating.
+ */
+function completenessScore(c: NFTCollection): number {
+  let s = 0;
+  if (c.image)            s += 4;
+  if (c.floorPrice !== null)      s += 3;
+  if (c.volume24h !== null)       s += 2;
+  if (c.floorChange24h !== null)  s += 2;
+  if (c.marketplaceUrl)           s += 1;
+  return s;
+}
+
+/**
+ * Remove duplicate NFTCollection records.
+ * Dedup key priority: symbol → slug → lowercased name.
+ * Among duplicates, keep the record with the highest completeness score.
+ */
+function deduplicateCollections(cols: NFTCollection[]): NFTCollection[] {
+  const best = new Map<string, NFTCollection>();
+  for (const c of cols) {
+    const key = (c.symbol || c.slug || c.name).toLowerCase().trim();
+    if (!key) continue;
+    const existing = best.get(key);
+    if (!existing || completenessScore(c) > completenessScore(existing)) {
+      best.set(key, c);
+    }
+  }
+  return [...best.values()];
+}
+
 // ── Provider ──────────────────────────────────────────────────────────────────
 export class MagicEdenProvider implements NFTProvider {
   async getTrendingCollections(params?: { limit?: number; sortBy?: string }): Promise<NFTCollection[]> {
     const limit = params?.limit ?? 100;
 
-    // Cache key for the final enriched result
+    // Cache key for the final enriched + deduplicated result
     const cacheKey = `me:trending:enriched`;
     const cached = cget<NFTCollection[]>(cacheKey);
     if (cached && cached.length >= 5) {
-      // Return subset if limit < full cache
       return cached.slice(0, limit);
     }
 
     // ME only accepts 50 or 100
     const apiLimit: 50 | 100 = 100;
     const rawList = await fetchPopularList(apiLimit);
-    // Deduplicate by symbol (ME sometimes returns the same collection twice)
-    const seen = new Set<string>();
-    const list = rawList.filter((c) => {
-      if (!c.symbol || seen.has(c.symbol)) return false;
-      seen.add(c.symbol);
-      return true;
-    });
 
-    // Fetch stats for top STATS_FETCH_LIMIT collections
-    const topSymbols = list.slice(0, STATS_FETCH_LIMIT).map((c) => c.symbol);
+    // Fetch stats for top STATS_FETCH_LIMIT collections (use all symbols — dedupe after normalize)
+    const topSymbols = rawList.slice(0, STATS_FETCH_LIMIT).map((c) => c.symbol).filter(Boolean);
     const statsMap = await fetchStatsInBatches(topSymbols);
 
-    const results: NFTCollection[] = list.map((c) => normalize(c, statsMap.get(c.symbol) ?? null));
+    // Normalize all raw records first, then deduplicate on normalized fields
+    const normalized: NFTCollection[] = rawList.map((c) => normalize(c, statsMap.get(c.symbol) ?? null));
+    const results = deduplicateCollections(normalized);
 
     if (results.length >= 5) cset(cacheKey, results, LIST_TTL);
     return results.slice(0, limit);

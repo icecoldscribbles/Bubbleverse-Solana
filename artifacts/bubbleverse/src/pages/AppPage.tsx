@@ -298,8 +298,8 @@ export default function AppPage() {
               <CollectionTable collections={sorted} isLoading={isLoadingAny} />
             </>
           ) : (
-            <div className="flex-1 overflow-hidden flex flex-col">
-              <CollectionTable collections={sorted} isLoading={isLoadingAny} />
+            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+              <CollectionTable collections={sorted} isLoading={isLoadingAny} fullHeight />
             </div>
           )}
 

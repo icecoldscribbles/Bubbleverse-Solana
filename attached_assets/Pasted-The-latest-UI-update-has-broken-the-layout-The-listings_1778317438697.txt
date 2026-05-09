@@ -1,0 +1,81 @@
+The latest UI update has broken the layout.
+
+The listings/table area is clipped and most of the page content is hidden. The app is only showing the top rows and a huge empty dark area.
+
+Do not rebuild the app.
+Do not change the API provider.
+Do not change the logo again.
+Only fix the layout, scrolling, and view rendering.
+
+Current issue:
+- Collection list/table is clipped.
+- Rows continue below the visible area but cannot be properly seen.
+- The bubble visualisation area appears missing/collapsed.
+- The layout has too much empty dark space.
+- The list/table container likely has fixed height, max-height, overflow-hidden, or absolute positioning causing clipping.
+
+Required layout:
+
+1. Page structure should be:
+- Navbar/header at top
+- Controls/filter bar below navbar
+- Main bubble visualisation area
+- Bottom collection table/list section
+- Footer
+
+2. Bubble area:
+- Must be visible in Market View by default.
+- Should take a large viewport section, roughly 55vh to 70vh.
+- Should not be pushed offscreen by the table.
+- Should not collapse to 0 height.
+- Should not be covered by the table.
+
+3. Collection table/list:
+- Must sit below the bubble area.
+- Must show all rows or be scrollable.
+- Do not clip rows invisibly.
+- If table has a max height, use overflow-y: auto.
+- Do not use overflow: hidden on the table wrapper unless required for rounded corners only.
+- Table header can be sticky if helpful.
+- The page itself should be vertically scrollable.
+
+4. Fix CSS/layout bugs:
+Search for and fix problematic styles such as:
+- height: 100vh on parent containers that prevents scrolling
+- overflow: hidden on body, main, table wrapper, or app container
+- fixed/absolute positioning on table causing clipping
+- max-height too small
+- z-index covering the bubble chart
+- flex children without min-height: 0 where needed
+- grid rows that hide content
+
+5. Market/List view toggle:
+There appears to be an icon button on the right that switches to list view.
+Make sure:
+- Bubble/grid view shows bubbles
+- List view shows the full table/list
+- Switching views does not permanently hide bubbles
+- The selected view icon has active styling
+- If in list-only view, table should use available height and scroll properly
+- If in bubble view, bubbles should show above the table
+
+6. Data display:
+The table should display all loaded collections, not only the first 4 or 5 unless pagination is intentionally enabled.
+
+If pagination is enabled:
+- add clear pagination controls
+- otherwise remove pagination and allow scrolling.
+
+7. QA checks:
+After fixing, verify:
+- Market View shows bubbles again.
+- Collection table is not clipped.
+- User can scroll down to see all collections.
+- Header and filters stay visible and do not cover rows.
+- No huge empty dark section appears between rows/footer.
+- List/grid toggle does not break layout.
+- Refresh does not duplicate or clip rows.
+- Works on desktop and mobile widths.
+
+Important:
+Do not mark complete until the table/list can show all collections and the bubble area is visible again.

@@ -13,9 +13,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface Props {
   collections: NFTCollection[];
   isLoading: boolean;
+  fullHeight?: boolean;
 }
 
-export function CollectionTable({ collections, isLoading }: Props) {
+export function CollectionTable({ collections, isLoading, fullHeight = false }: Props) {
   const {
     timeframe,
     appMode,
@@ -86,25 +87,34 @@ export function CollectionTable({ collections, isLoading }: Props) {
 
   const COLS = isPortfolio ? PORTFOLIO_COLS : MARKET_COLS;
 
+  // In fullHeight (list-only) mode: fill all available space, always expanded, page-scroll friendly.
+  // In default (bubble) mode: fixed 260px panel with collapse toggle.
+  const containerStyle = fullHeight
+    ? {}
+    : { height: tableCollapsed ? 40 : 260 };
+
+  const containerClass = fullHeight
+    ? "bg-[#041128] border-t border-white/[0.07] flex flex-col flex-1 min-h-0"
+    : "bg-[#041128] border-t border-white/[0.07] flex flex-col shrink-0";
+
   return (
-    <div
-      className="bg-[#041128] border-t border-white/[0.07] flex flex-col shrink-0"
-      style={{ height: tableCollapsed ? 40 : 260 }}
-    >
+    <div className={containerClass} style={containerStyle}>
       <div className="flex items-center justify-between px-4 py-1.5 bg-[#071d43]/60 border-b border-white/[0.06] shrink-0">
         <span className="text-[10px] font-semibold text-white/40 uppercase tracking-widest">
           {isPortfolio ? 'Portfolio' : 'Collections'} ({collections.length})
         </span>
-        <button
-          onClick={() => setTableCollapsed(!tableCollapsed)}
-          className="text-white/40 hover:text-white/80 transition-colors"
-        >
-          <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${tableCollapsed ? 'rotate-90' : '-rotate-90'}`} />
-        </button>
+        {!fullHeight && (
+          <button
+            onClick={() => setTableCollapsed(!tableCollapsed)}
+            className="text-white/40 hover:text-white/80 transition-colors"
+          >
+            <ChevronRight className={`w-4 h-4 transition-transform duration-200 ${tableCollapsed ? 'rotate-90' : '-rotate-90'}`} />
+          </button>
+        )}
       </div>
 
       <AnimatePresence initial={false}>
-        {!tableCollapsed && (
+        {(fullHeight || !tableCollapsed) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

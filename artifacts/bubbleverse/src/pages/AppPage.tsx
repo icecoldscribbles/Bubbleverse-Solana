@@ -12,7 +12,7 @@ import { useStore } from "@/store/useStore";
 import { NFTCollection, PortfolioCollection } from "@/lib/types";
 import { Wallet, RefreshCw } from "lucide-react";
 
-type DataSource = "orbis" | "magiceden" | "mock";
+type DataSource = "magiceden" | "orbis" | "mock";
 
 // Throws on failure so TanStack Query keeps the previous successful data visible
 // instead of replacing it with an empty result.

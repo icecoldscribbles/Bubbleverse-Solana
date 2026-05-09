@@ -118,13 +118,14 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
 - `GET /api/collections/trending?limit=&sortBy=` — Returns top Solana collections sorted
 - `GET /api/collections/search?q=` — Search by name/slug
 - `GET /api/collections/:slug` — Single collection detail
-- `GET /api/status/data-source` — `{ source: "magiceden"|"mock", apiKeyPresent: boolean }`
+- `GET /api/status/data-source` — `{ source: "magiceden"|"orbis"|"mock", apiKeyPresent: boolean }`
 - `GET /api/out/magiceden?collection=slug` — Redirects to Magic Eden collection page
 - `GET /api/wallet-nfts?wallet=<address>` — Returns `{ collections: PortfolioCollection[], source: "helius"|"none"|"error", total: number }` — requires `HELIUS_API_KEY` secret
-- `GET /api/wallet/:address/holdings` — Legacy: returns `{ collections: string[], source: "helius"|"none"|"error" }`
+- `GET /api/wallet/:address/holdings` — Legacy: returns `{ collections: string[], source: "none" }`
 
-**Data providers:**
-- `src/lib/providers/magiceden.ts` — Magic Eden Solana API v2 (live, no API key required)
+**Data providers (priority order):**
+- `src/lib/providers/orbis.ts` — Orbis API (**disabled** until `ORBIS_API_KEY` secret is added)
+- `src/lib/providers/magiceden.ts` — **Active default.** Magic Eden Solana API v2 (live, no API key required)
   - `fetchPopularList()` — calls `/v2/marketplace/popular_collections?time_range=1d&limit=100`
     - ME only accepts limit=50 or limit=100 (not arbitrary values)
     - `floorPrice` returned in **lamports** → convert with `÷ 1_000_000_000`
@@ -134,8 +135,8 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
     - `listedCount` is a plain integer
   - `deduplicateCollections()` — runs after normalization; prefers records with image + floor + change + volume + marketplaceUrl
   - Results cached: list TTL=60s, stats TTL=5min
-- `src/lib/providers/mock.ts` — 30 Solana collections fallback
-- `src/lib/providers/index.ts` — tries ME provider first, falls back to mock on error
+- `src/lib/providers/mock.ts` — 30 Solana collections fallback (used if ME throws)
+- `src/lib/providers/index.ts` — provider selection: Orbis (if key) → Magic Eden → mock on error
 
 **NFTCollection normalized fields (all prices in SOL):**
 - `floorPrice: number | null` — SOL
@@ -144,7 +145,7 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
 - `volume24h: number | null` — SOL (proxy: avgPrice24hr from stats)
 - `listedCount: number | null`
 - `marketplaceUrl: string` — always a Magic Eden URL
-- `dataSource: "magiceden" | "mock"`
+- `dataSource: "magiceden" | "orbis" | "mock"`
 - `chain: "solana"` — always
 - `ownedNftCount?: number` — only set for portfolio synthetic collections
 
@@ -152,7 +153,8 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
 1. Calls Helius DAS `getAssetsByOwner` (requires `HELIUS_API_KEY` env secret)
 2. Normalizes each asset → `WalletNft` (mint, name, image, collectionName, collectionAddress, symbol, owner, compressed, marketplaceUrl)
 3. Groups NFTs by `collectionAddress ?? collectionName`
-4. Merges with ME market data (from cache) by symbol/name → fills floorPriceSol, floorChange24hPercent, volume24hSol
+4. Cross-references with active market provider (ME or Orbis) by symbol/name → fills floorPriceSol, floorChange24hPercent, volume24hSol
 5. Returns `PortfolioCollection[]` sorted by estimated value (ownedCount × floorPrice)
 
 **To enable portfolio:** Add `HELIUS_API_KEY` as a secret.
+**To enable Orbis:** Add `ORBIS_API_KEY` as a secret — server auto-switches, no code change needed.

@@ -1,0 +1,42 @@
+Please roll back the NFT market data integration to the previous working API setup.
+
+The current API changes are not ready because I am waiting on the Orbis API key. Until the Orbis API key is available, BubbleVerse should use the last API/data source that was working best.
+
+GOAL:
+Restore the last stable API version that successfully loaded NFT bubble data, logos/images, floor prices, percentage changes, and collection names.
+
+DO NOT:
+- Do not keep trying to force the Orbis API without an API key.
+- Do not remove the BubbleVerse UI.
+- Do not rebuild the whole app from scratch.
+- Do not break wallet connection work.
+- Do not use fake placeholder data unless the previous API fails.
+
+TASKS:
+1. Find the last working API/data-fetching implementation in the project history or previous code.
+2. Restore that API as the active default market-data source.
+3. Keep the Orbis API code separate and disabled for now.
+4. Add an environment check:
+   - If NEXT_PUBLIC_ORBIS_API_KEY exists, allow Orbis to be used.
+   - If it does not exist, automatically fall back to the previous working API.
+5. Add a simple comment in the code saying:
+   “Orbis API temporarily disabled until API key is provided.”
+6. Make sure BubbleVerse still loads the NFT bubbles properly using the fallback API.
+7. Make sure bubble size, labels, logos, floor price, and percentage change still display correctly.
+8. Make sure wallet connection work is not deleted or broken.
+
+EXPECTED BEHAVIOUR:
+- The public Market Bubbles view should work exactly like it did before the Orbis API changes.
+- The site should not show API key errors to normal users.
+- If the Orbis key is missing, it should silently use the previous working API.
+- If the fallback API fails, show a clean message:
+  “Market data is temporarily unavailable.”
+
+Please run a full check for:
+- broken imports
+- failed API calls
+- TypeScript errors
+- hydration errors
+- missing environment variables
+- broken bubble rendering
+- broken wallet connection

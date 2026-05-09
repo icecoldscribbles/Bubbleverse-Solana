@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Star, LayoutGrid, List, RefreshCw, Package } from "lucide-react";
+import { Star, LayoutGrid, List, RefreshCw, Package, Wallet } from "lucide-react";
 
 type DataSource = 'magiceden' | 'mock' | null;
 
@@ -24,19 +24,12 @@ const PILL = (active: boolean) =>
       : "bg-transparent border-transparent text-white/50 hover:text-white/80"
   }`;
 
-const MODE_PILL = (active: boolean) =>
-  `px-3 py-1 rounded-[6px] text-xs font-semibold transition-all border select-none cursor-pointer ${
-    active
-      ? "bg-[#071d43] border-[#16ff9d]/60 text-[#16ff9d] shadow-[0_0_8px_rgba(22,255,157,0.2)]"
-      : "bg-transparent border-transparent text-white/40 hover:text-white/70"
-  }`;
-
-const SORT_OPTIONS = [
-  { value: "volume24h",   label: "Top Volume"  },
-  { value: "gainers",     label: "Gainers"     },
-  { value: "losers",      label: "Losers"      },
-  { value: "floorPrice",  label: "Floor Price" },
-  { value: "listedCount", label: "Listed"      },
+// Market filter tabs — each one also forces market mode
+const MARKET_TABS = [
+  { value: "volume24h",  label: "Trending"   },
+  { value: "gainers",    label: "Gainers"    },
+  { value: "losers",     label: "Losers"     },
+  { value: "floorPrice", label: "High Floor" },
 ] as const;
 
 export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProps) {
@@ -51,11 +44,17 @@ export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProp
 
   const isPortfolio = appMode === 'portfolio';
 
-  const handlePortfolioClick = () => {
-    if (!walletAddress) {
-      setWalletModalOpen(true);
-    } else {
+  const handleMarketTab = (value: string) => {
+    setAppMode('market');
+    setWatchlistOnly(false);
+    setSortBy(value);
+  };
+
+  const handleMyWallet = () => {
+    if (walletAddress) {
       setAppMode('portfolio');
+    } else {
+      setWalletModalOpen(true);
     }
   };
 
@@ -64,37 +63,32 @@ export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProp
       className="flex items-center gap-2 px-3 py-2 bg-[#041128] border-b border-white/[0.06] overflow-x-auto shrink-0 min-h-[52px] [&::-webkit-scrollbar]:hidden"
       style={{ scrollbarWidth: "none" }}
     >
-      {/* ── Market / Portfolio mode toggle ── */}
+      {/* ── Unified tab bar ── */}
       <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
+        {MARKET_TABS.map(({ value, label }) => (
+          <button
+            key={value}
+            onClick={() => handleMarketTab(value)}
+            className={PILL(!isPortfolio && sortBy === value)}
+          >
+            {label}
+          </button>
+        ))}
+
+        {/* My Wallet — activates portfolio mode or opens connect modal */}
         <button
-          onClick={() => { setAppMode('market'); setWatchlistOnly(false); }}
-          className={MODE_PILL(appMode === 'market')}
-          title="Market View — all Solana collections"
+          onClick={handleMyWallet}
+          className={PILL(isPortfolio)}
+          title={walletAddress ? 'View your wallet NFTs' : 'Connect a Solana wallet'}
         >
-          Market
-        </button>
-        <button
-          onClick={handlePortfolioClick}
-          className={MODE_PILL(appMode === 'portfolio')}
-          title={walletAddress ? 'Portfolio View — your NFTs' : 'Connect wallet to view portfolio'}
-        >
-          Portfolio
-          {!walletAddress && <span className="ml-1 text-[9px] text-white/20">🔒</span>}
+          <span className="flex items-center gap-1">
+            My Wallet
+            {!walletAddress && <Wallet className="w-3 h-3 text-white/30" />}
+          </span>
         </button>
       </div>
 
-      {/* ── Market sort pills — hidden in portfolio mode ── */}
-      {!isPortfolio && (
-        <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
-          {SORT_OPTIONS.map(({ value, label }) => (
-            <button key={value} onClick={() => setSortBy(value)} className={PILL(sortBy === value)}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* ── Portfolio sort label ── */}
+      {/* ── Portfolio sort label (replaces sort pills in portfolio mode) ── */}
       {isPortfolio && (
         <div className="flex items-center gap-1.5 px-3 py-1 bg-[#071d43]/70 rounded-[8px] border border-white/[0.06] text-[10px] text-white/30 shrink-0">
           <Package className="w-3 h-3" />

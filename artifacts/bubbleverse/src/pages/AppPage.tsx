@@ -168,8 +168,6 @@ export default function AppPage() {
       arr.sort((a, b) => nullLast(a.floorChange24h, b.floorChange24h, false));
     } else if (sortBy === "floorPrice") {
       arr.sort((a, b) => nullLast(a.floorPrice, b.floorPrice, true));
-    } else if (sortBy === "listedCount") {
-      arr.sort((a, b) => nullLast(a.listedCount, b.listedCount, true));
     } else {
       // Top Volume (default)
       arr.sort((a, b) => nullLast(a.volume24h, b.volume24h, true));

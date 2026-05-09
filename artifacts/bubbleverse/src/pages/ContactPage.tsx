@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/Navbar";
 import { AppFooter } from "@/components/AppFooter";
-import { MapPin, Phone, Facebook, Twitter, Youtube, Link as LinkIcon } from "lucide-react";
 
 export default function ContactPage() {
   return (
@@ -16,60 +15,20 @@ export default function ContactPage() {
             Have questions about Bubbleverse, NFT data, or partnerships? Reach out — we'd love to hear from you.
           </p>
 
-          <div className="grid gap-6">
-            {/* Address */}
-            <div className="bg-[#071d43] rounded-2xl border border-white/[0.07] p-6">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-[#16ff9d]/10 flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5 text-[#16ff9d]" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white mb-1">Address</div>
-                  <div className="text-sm text-white/50 leading-relaxed">
-                    74 St Georges Terrace<br />
-                    Perth WA 6000<br />
-                    Australia
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Phone */}
-            <div className="bg-[#071d43] rounded-2xl border border-white/[0.07] p-6">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-xl bg-[#f645de]/10 flex items-center justify-center shrink-0">
-                  <Phone className="w-5 h-5 text-[#f645de]" />
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white mb-1">Phone</div>
-                  <a href="tel:+61892481455" className="text-sm text-white/50 hover:text-[#16ff9d] transition-colors">
-                    (08) 9248 1455
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Social Links */}
-            <div className="bg-[#071d43] rounded-2xl border border-white/[0.07] p-6">
-              <div className="text-sm font-semibold text-white mb-4">Social Links</div>
-              <div className="flex items-center gap-3">
-                {[
-                  { icon: <Facebook className="w-5 h-5" />, label: 'Facebook', color: '#4267B2' },
-                  { icon: <Twitter className="w-5 h-5" />, label: 'X / Twitter', color: '#1DA1F2' },
-                  { icon: <Youtube className="w-5 h-5" />, label: 'YouTube', color: '#FF0000' },
-                  { icon: <LinkIcon className="w-5 h-5" />, label: 'Website', color: '#16ff9d' },
-                ].map(({ icon, label, color }) => (
-                  <button
-                    key={label}
-                    title={label}
-                    className="w-10 h-10 rounded-xl bg-[#0a1c3e] border border-white/[0.08] flex items-center justify-center text-white/40 hover:text-white hover:border-white/20 transition-all hover:scale-105"
-                    style={{ '--icon-color': color } as React.CSSProperties}
-                  >
-                    {icon}
-                  </button>
-                ))}
-              </div>
-            </div>
+          {/* X (Twitter) social card */}
+          <div className="bg-[#071d43] rounded-2xl border border-white/[0.07] p-8 flex justify-center">
+            <a
+              href="https://x.com/IceColdScribz"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Follow Bubbleverse on X"
+              className="w-14 h-14 rounded-2xl bg-[#0a1c3e] border border-white/[0.08] flex items-center justify-center text-white/50 transition-all duration-200 hover:border-[#16ff9d]/50 hover:text-[#16ff9d] hover:shadow-[0_0_16px_rgba(22,255,157,0.2)] hover:scale-110"
+            >
+              {/* X logo SVG */}
+              <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor" aria-hidden="true">
+                <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77z" />
+              </svg>
+            </a>
           </div>
         </div>
 

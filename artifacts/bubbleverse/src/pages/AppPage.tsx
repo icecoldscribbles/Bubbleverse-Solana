@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useEffect, useCallback } from "react";
 import { Navbar } from "@/components/Navbar";
 import { ControlsBar } from "@/components/ControlsBar";
@@ -14,14 +14,12 @@ import { Wallet, RefreshCw } from "lucide-react";
 
 type DataSource = "magiceden" | "mock";
 
+// Throws on failure so TanStack Query keeps the previous successful data visible
+// instead of replacing it with an empty result.
 async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: DataSource }> {
-  try {
-    const res = await fetch(`/api/collections/trending?limit=${limit}`);
-    if (res.ok) {
-      return res.json() as Promise<{ collections: NFTCollection[]; source: DataSource }>;
-    }
-  } catch { /* fall through */ }
-  return { collections: [], source: "mock" };
+  const res = await fetch(`/api/collections/trending?limit=${limit}`);
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  return res.json() as Promise<{ collections: NFTCollection[]; source: DataSource }>;
 }
 
 async function fetchWalletNfts(address: string): Promise<{
@@ -86,11 +84,14 @@ export default function AppPage() {
   } = useStore();
 
   // ── Market data ─────────────────────────────────────────────────────────────
-  const { data, isLoading, isFetching, refetch } = useQuery({
+  const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["collections", "trending"],
     queryFn: () => fetchCollections(150),
     refetchInterval: 60_000,
     staleTime: 55_000,
+    // Keep showing the previous successful fetch while a background refresh runs
+    // or if a transient error occurs — prevents the UI from going blank.
+    placeholderData: keepPreviousData,
   });
 
   // ── Portfolio data ───────────────────────────────────────────────────────────
@@ -242,6 +243,7 @@ export default function AppPage() {
             source={source as "magiceden" | "mock" | null}
             onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
             isRefreshing={isPortfolio ? portfolioLoading : isFetching}
+            lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
           />
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
             <CollectionTable collections={sorted} isLoading={isLoadingAny} fullHeight />
@@ -269,6 +271,7 @@ export default function AppPage() {
           source={source as "magiceden" | "mock" | null}
           onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
           isRefreshing={isPortfolio ? portfolioLoading : isFetching}
+          lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
         />
 
         {/* Bubble canvas fills rest of hero */}

@@ -1,0 +1,135 @@
+Please audit and update BubbleVerse so new Solana NFT collections are automatically discovered and added to the app.
+
+GOAL
+If a new NFT project mints, launches, starts trading, or appears on Magic Eden, BubbleVerse should automatically pick it up through the data source/API and display it in the relevant sections without needing a manual code update.
+
+IMPORTANT
+Do not use a hardcoded static collection list as the main source of truth.
+The collection data should come from the API/indexer.
+
+REQUIRED CHANGES
+
+1. Audit current data source
+Check whether BubbleVerse is currently using:
+- hardcoded mock collection data
+- cached local JSON
+- Magic Eden API data
+- Reservoir API data
+- another Solana NFT API/indexer
+- a mix of mock + live data
+
+Report in code comments or console logs what the active source is.
+
+2. Replace hardcoded collections with live data where possible
+If any collection list is hardcoded, replace it with live fetched data.
+
+The app should dynamically fetch Solana NFT collections for:
+- Trending
+- Gainers
+- Losers
+- High Floor
+- Listed Count
+- My Wallet / portfolio view where applicable
+
+3. Auto-discover new collections
+The data fetch should not depend on a fixed allowlist of project names.
+
+It should pull from the API using broad Solana NFT marketplace data such as:
+- trending collections
+- recently listed collections
+- recently minted collections if available
+- highest volume collections
+- newest collections if available
+- recently updated marketplace collections
+
+4. Add refresh interval
+The frontend should refresh collection data automatically.
+
+Suggested:
+- refresh every 60–120 seconds for MVP
+- show “last updated” timestamp somewhere subtle
+- avoid aggressive API spam
+
+5. Add manual refresh
+Keep or add a refresh button that refetches the latest data from the API.
+
+The refresh button should:
+- refetch collection data
+- update bubbles
+- update table rows
+- not reload the whole page
+
+6. Add fallback handling
+If the API does not provide “newly minted collections,” use the closest available endpoint, such as:
+- trending collections
+- recently listed collections
+- recently active collections
+- collections with recent sales volume
+
+If no endpoint exists, add a clear TODO comment explaining what indexer/API endpoint is needed.
+
+7. Add backend route if needed
+If API keys, CORS, rate limits, or transformation logic are required, create a backend API route such as:
+
+/api/collections
+
+This route should:
+- fetch Solana NFT collection data from the chosen provider
+- normalize the data into one BubbleVerse format
+- return clean data to the frontend
+
+Normalized collection object should include:
+- name
+- symbol or slug
+- image/logo
+- floorPrice
+- topOffer
+- volume24h
+- change24h
+- listedCount
+- magicEdenUrl
+- source
+- updatedAt
+
+8. Deduplicate collections
+New data should be deduplicated by:
+- Magic Eden symbol/slug
+- collection address
+- collection name fallback
+
+Do not show duplicate versions of the same collection.
+
+9. Update bubbles and tables from the same live dataset
+The bubble visualization and the collection tables should use the same live collection data source.
+
+Do not let bubbles use one dataset and tables use another.
+
+10. Sorting tabs should use live data
+Make sure these tabs are calculated from the current live dataset:
+- Trending
+- Gainers
+- Losers
+- High Floor
+- Listed Count
+
+11. Cache carefully
+If caching is used:
+- cache should be short-lived
+- suggested cache duration: 30–120 seconds
+- do not cache for hours
+- new projects should not be hidden because of stale cache
+
+12. Empty/error states
+If the API fails:
+- show a clean error state
+- keep the last successful data if available
+- do not show broken empty tables
+- do not fall back to fake data unless clearly labelled as demo data
+
+13. Final success criteria
+- New Solana NFT collections can appear automatically from the API/indexer.
+- No manual code update is needed for each new project.
+- Data refreshes automatically.
+- Bubbles and tables use the same live dataset.
+- The app does not depend on a hardcoded collection list.
+- Magic Eden Buy links still work for new collections.

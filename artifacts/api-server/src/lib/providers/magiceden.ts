@@ -1,5 +1,27 @@
 import type { NFTCollection, NFTProvider } from "./types.js";
 
+// ── Data source audit ──────────────────────────────────────────────────────────
+// PRIMARY ENDPOINT: GET /v2/marketplace/popular_collections?time_range=1d&limit=100
+//   Returns the top 100 collections by 24h trading activity on Magic Eden Solana.
+//   This is fully DYNAMIC — new collections appear automatically as soon as they
+//   accumulate trading volume. No hardcoded allowlist is used.
+//
+// SECONDARY ENDPOINT (per-collection): GET /v2/collections/{symbol}/stats
+//   Fetches floor price, listed count, and avg sale price for the top 50 collections.
+//
+// AUTO-DISCOVERY: New projects are picked up organically once they appear in the
+//   popular_collections response. There is no manual step needed.
+//
+// TODO — "Recently Minted / Just Launched" discovery:
+//   Magic Eden does not currently expose a public "newly minted" or "just launched"
+//   REST endpoint in v2. Options to add this in future:
+//     1. Magic Eden v3 GraphQL API (requires API key): query `newCollections`
+//     2. Tensor API: https://api.tensor.so/graphql — has `recentlyListedCollections`
+//     3. Helius webhooks: subscribe to NFT mint events for real-time discovery
+//   For now, the popular_collections endpoint is the most reliable source and covers
+//   any collection that has seen recent trading activity.
+// ──────────────────────────────────────────────────────────────────────────────
+
 const ME_POPULAR = "https://api-mainnet.magiceden.dev/v2/marketplace/popular_collections";
 const ME_STATS   = "https://api-mainnet.magiceden.dev/v2/collections";
 const LAMPORTS   = 1_000_000_000;

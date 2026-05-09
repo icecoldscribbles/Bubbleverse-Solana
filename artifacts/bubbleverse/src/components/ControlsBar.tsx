@@ -15,6 +15,15 @@ interface ControlsBarProps {
   source: DataSource;
   onRefresh?: () => void;
   isRefreshing?: boolean;
+  lastUpdatedAt?: number;
+}
+
+function formatAgo(ms: number): string {
+  const secs = Math.floor((Date.now() - ms) / 1000);
+  if (secs < 5)  return "just now";
+  if (secs < 60) return `${secs}s ago`;
+  const mins = Math.floor(secs / 60);
+  return `${mins}m ago`;
 }
 
 const PILL = (active: boolean) =>
@@ -32,7 +41,7 @@ const MARKET_TABS = [
   { value: "floorPrice", label: "High Floor" },
 ] as const;
 
-export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProps) {
+export function ControlsBar({ source, onRefresh, isRefreshing, lastUpdatedAt }: ControlsBarProps) {
   const {
     sortBy, setSortBy,
     sizeMetric, setSizeMetric,
@@ -132,10 +141,17 @@ export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProp
           </Select>
         )}
 
+        {/* Last updated label */}
+        {lastUpdatedAt && !isRefreshing && (
+          <span className="text-[10px] text-white/25 tabular-nums whitespace-nowrap hidden sm:inline">
+            {formatAgo(lastUpdatedAt)}
+          </span>
+        )}
+
         {/* Refresh */}
         <button
           onClick={onRefresh}
-          title="Refresh data"
+          title={lastUpdatedAt ? `Last updated ${formatAgo(lastUpdatedAt)} — click to refresh` : "Refresh data"}
           disabled={isRefreshing}
           className="h-8 w-8 flex items-center justify-center rounded-[8px] border bg-[#071d43] border-white/[0.08] text-white/50 hover:text-white/80 transition-all disabled:opacity-40"
         >

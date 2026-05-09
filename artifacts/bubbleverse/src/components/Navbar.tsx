@@ -25,18 +25,14 @@ export function Navbar() {
         <div className="flex items-center justify-between px-4 lg:px-6 h-14">
 
           {/* Left: Logo */}
-          <Link href="/" className="flex items-center gap-2 shrink-0 cursor-pointer">
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-[#16ff9d] to-[#f645de] shadow-[0_0_12px_rgba(22,255,157,0.4)]">
-              <span className="text-[#071d43] font-black text-sm leading-none select-none">B</span>
-            </div>
-            <div className="hidden sm:flex flex-col leading-none">
-              <span className="font-['Avenir_LT_Pro',_'Arial_Black',sans-serif] text-xl font-black tracking-tight text-white">
-                BubbleVerse
-              </span>
-              <span className="text-[9px] text-white/40 tracking-widest uppercase font-medium -mt-0.5">
-                Solana NFT market flow
-              </span>
-            </div>
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 cursor-pointer">
+            <svg width="36" height="36" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="BubbleVerse">
+              <circle cx="16" cy="18" r="13" fill="#16ff9d"/>
+              <circle cx="32" cy="32" r="14" fill="#f645de"/>
+            </svg>
+            <span className="hidden sm:block text-white font-bold text-xl tracking-tight select-none">
+              bubbleverse
+            </span>
           </Link>
 
           {/* Center: Search */}

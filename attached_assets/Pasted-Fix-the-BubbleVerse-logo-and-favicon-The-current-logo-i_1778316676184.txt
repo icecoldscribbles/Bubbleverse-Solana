@@ -1,0 +1,88 @@
+Fix the BubbleVerse logo and favicon.
+
+The current logo is wrong.
+Do NOT use the round gradient “B” icon as the main logo.
+
+Use the correct BubbleVerse logo style:
+- two bubble icon on the left
+  - small green bubble above/left
+  - pink bubble below/right
+- lowercase wordmark: bubbleverse
+- clean white/light text
+- dark navy background compatibility
+
+The correct logo should look like the provided reference image:
+green bubble + pink bubble + “bubbleverse” wordmark.
+
+Tasks:
+
+1. Replace navbar logo
+Remove the current round “B” logo from the navbar.
+Replace it with the two-bubble icon + bubbleverse wordmark.
+
+Navbar logo should include:
+- green bubble
+- pink bubble
+- wordmark “bubbleverse”
+- no “SOLANA NFT MARKET FLOW” under the logo
+- no large gradient B circle
+
+2. Fix favicon
+The favicon should use only the two-bubble icon:
+- green bubble
+- pink bubble
+- square favicon canvas
+- transparent or dark navy background
+- crisp at 16x16, 32x32, 64x64
+- no blurry scaling
+
+3. Fix browser/app icons
+Update all icon references:
+- favicon.ico or favicon.svg
+- apple-touch-icon if present
+- manifest icons if present
+- any Vite/React public asset references
+- index.html favicon link
+- app metadata if applicable
+
+4. Asset handling
+Check the existing assets/public folder for the correct BubbleVerse logo.
+If the correct logo asset exists, use that file.
+
+If the correct asset does not exist, create a clean SVG logo in code:
+- /public/bubbleverse-logo.svg
+- /public/bubbleverse-icon.svg
+
+bubbleverse-logo.svg should contain:
+- two circles/bubbles
+- text “bubbleverse”
+
+bubbleverse-icon.svg should contain:
+- only the two circles/bubbles
+
+Use SVG so it stays sharp and does not pixelate.
+
+5. Remove wrong logo references
+Search the whole codebase and remove/replace:
+- round B logo
+- gradient B circle logo
+- placeholder B favicon
+- old BubbleVerse 2026 logo if it uses the B circle
+- any hardcoded logo JSX that draws a B inside a circle
+
+6. Keep branding consistent
+Use:
+- “bubbleverse” in the logo wordmark
+- “BubbleVerse” in page titles, footer, headings and normal text
+
+Footer should still say:
+“BubbleVerse 2026 — All rights reserved”
+
+7. QA
+After fixing, verify:
+- navbar shows the two-bubble + bubbleverse logo
+- favicon/browser tab shows the two-bubble icon
+- no round B logo appears anywhere
+- logo is sharp, not blurry
+- logo scales properly on desktop and mobile
+- no duplicate logos appear

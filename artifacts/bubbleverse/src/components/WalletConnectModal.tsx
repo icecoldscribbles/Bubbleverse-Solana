@@ -12,82 +12,12 @@ interface WalletOption {
   connect: () => Promise<string | null>;
 }
 
-// ── Official-style SVG wallet logos ──────────────────────────────────────────
-
-const PhantomLogo = ({ spinning }: { spinning?: boolean }) =>
-  spinning ? (
-    <Loader2 className="w-5 h-5 text-white animate-spin" />
-  ) : (
-    <svg viewBox="0 0 128 128" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="128" height="128" rx="26" fill="url(#ph-bg)" />
-      <defs>
-        <linearGradient id="ph-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#534bb1" />
-          <stop offset="1" stopColor="#551bf9" />
-        </linearGradient>
-      </defs>
-      {/* Ghost body */}
-      <path
-        d="M64 24C44.1 24 28 40.1 28 60v30l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8V60C104 40.1 87.9 24 64 24z"
-        fill="white"
-      />
-      {/* Eyes */}
-      <circle cx="52" cy="58" r="7" fill="#7c6ff7" />
-      <circle cx="76" cy="58" r="7" fill="#7c6ff7" />
-      <circle cx="54" cy="56" r="3" fill="white" />
-      <circle cx="78" cy="56" r="3" fill="white" />
-    </svg>
-  );
-
-const SolflareLogo = ({ spinning }: { spinning?: boolean }) =>
-  spinning ? (
-    <Loader2 className="w-5 h-5 text-white animate-spin" />
-  ) : (
-    <svg viewBox="0 0 128 128" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="128" height="128" rx="26" fill="url(#sf-bg)" />
-      <defs>
-        <linearGradient id="sf-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FC8628" />
-          <stop offset="1" stopColor="#F6B012" />
-        </linearGradient>
-      </defs>
-      {/* Flame / sun shape */}
-      <path
-        d="M64 22 C64 22 50 38 50 54 C50 62 55 68 60 70 C57 65 58 58 62 54 C62 66 68 74 72 80 C78 74 82 66 82 56 C82 44 74 34 70 28 C70 28 74 42 68 50 C66 42 64 22 64 22Z"
-        fill="white"
-        fillOpacity="0.95"
-      />
-      <ellipse cx="64" cy="88" rx="14" ry="8" fill="white" fillOpacity="0.7" />
-    </svg>
-  );
-
-const BackpackLogo = ({ spinning }: { spinning?: boolean }) =>
-  spinning ? (
-    <Loader2 className="w-5 h-5 text-white animate-spin" />
-  ) : (
-    <svg viewBox="0 0 128 128" className="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="128" height="128" rx="26" fill="#111111" />
-      {/* Backpack shape */}
-      {/* Strap top arc */}
-      <path
-        d="M48 44 C48 32 80 32 80 44"
-        stroke="#E84444" strokeWidth="8" strokeLinecap="round" fill="none"
-      />
-      {/* Main body */}
-      <rect x="34" y="44" width="60" height="56" rx="10" fill="#E84444" />
-      {/* Front pocket */}
-      <rect x="44" y="66" width="40" height="24" rx="6" fill="#c62828" />
-      {/* Pocket zipper pull */}
-      <circle cx="64" cy="66" r="3" fill="#E84444" />
-      {/* Top handle */}
-      <rect x="56" y="36" width="16" height="6" rx="3" fill="#E84444" />
-    </svg>
-  );
-
-const WALLET_LOGOS: Record<WalletId, React.ComponentType<{ spinning?: boolean }>> = {
-  phantom:  PhantomLogo,
-  solflare: SolflareLogo,
-  backpack: BackpackLogo,
+// ── Official wallet logo paths (served from /public/wallets/) ─────────────────
+const base = import.meta.env.BASE_URL; // e.g. "/app/"
+const WALLET_LOGO_URLS: Record<WalletId, string> = {
+  phantom:  `${base}wallets/phantom.png`,
+  solflare: `${base}wallets/solflare.png`,
+  backpack: `${base}wallets/backpack.png`,
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -132,6 +62,24 @@ function detectWallets(): WalletOption[] {
       },
     },
   ];
+}
+
+function WalletLogo({ id, spinning }: { id: WalletId; spinning?: boolean }) {
+  return (
+    <div className="relative w-12 h-12 shrink-0 rounded-xl overflow-hidden">
+      <img
+        src={WALLET_LOGO_URLS[id]}
+        alt={id}
+        className="w-full h-full object-contain"
+        draggable={false}
+      />
+      {spinning && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-xl">
+          <Loader2 className="w-5 h-5 text-white animate-spin" />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function WalletConnectModal() {
@@ -231,18 +179,15 @@ export function WalletConnectModal() {
                   <>
                     <div className="text-[10px] text-white/30 uppercase tracking-widest font-medium pb-1">Detected wallets</div>
                     {installed.map((w) => {
-                      const Logo = WALLET_LOGOS[w.id];
                       const isConnecting = connecting === w.id;
                       return (
                         <button
                           key={w.id}
                           onClick={() => handleConnect(w)}
                           disabled={!!connecting}
-                          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] hover:border-[#16ff9d]/30 transition-all disabled:opacity-50 disabled:cursor-wait"
+                          className="w-full flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.07] hover:border-[#16ff9d]/30 transition-all disabled:opacity-50 disabled:cursor-wait"
                         >
-                          <div className="shrink-0">
-                            <Logo spinning={isConnecting} />
-                          </div>
+                          <WalletLogo id={w.id} spinning={isConnecting} />
                           <div className="text-left min-w-0">
                             <div className="text-sm font-semibold text-white leading-none">
                               {w.name}
@@ -265,25 +210,22 @@ export function WalletConnectModal() {
                 {notInstalled.length > 0 && (
                   <>
                     <div className="text-[10px] text-white/30 uppercase tracking-widest font-medium pb-1 pt-2">Get a wallet</div>
-                    {notInstalled.map((w) => {
-                      const Logo = WALLET_LOGOS[w.id];
-                      return (
-                        <button
-                          key={w.id}
-                          onClick={() => handleConnect(w)}
-                          disabled={!!connecting}
-                          className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.05] transition-all disabled:opacity-40"
-                        >
-                          <div className="shrink-0 opacity-40">
-                            <Logo />
-                          </div>
-                          <div className="text-sm font-semibold text-white/50">{w.name}</div>
-                          <div className="ml-auto">
-                            <Wallet className="w-3.5 h-3.5 text-white/20" />
-                          </div>
-                        </button>
-                      );
-                    })}
+                    {notInstalled.map((w) => (
+                      <button
+                        key={w.id}
+                        onClick={() => handleConnect(w)}
+                        disabled={!!connecting}
+                        className="w-full flex items-center gap-4 px-4 py-3 rounded-xl bg-white/[0.02] border border-white/[0.05] hover:bg-white/[0.05] transition-all disabled:opacity-40"
+                      >
+                        <div className="opacity-40">
+                          <WalletLogo id={w.id} />
+                        </div>
+                        <div className="text-sm font-semibold text-white/50">{w.name}</div>
+                        <div className="ml-auto">
+                          <Wallet className="w-3.5 h-3.5 text-white/20" />
+                        </div>
+                      </button>
+                    ))}
                   </>
                 )}
 

@@ -1,0 +1,73 @@
+Please update the Solana wallet UI and wallet modal.
+
+CHANGES REQUIRED
+
+1. Remove Glow completely
+- Remove Glow from the detected wallets list.
+- Remove any Glow logo, button, wallet config, wallet adapter import, and any related fallback UI.
+- Glow should no longer appear anywhere in the connect wallet modal or wallet selection UI.
+
+2. Keep only these Solana wallets:
+- Phantom
+- Solflare
+- Backpack
+
+3. Replace the placeholder / generic wallet icons with the proper wallet logos
+- Use the correct official-looking logos/icons for:
+  - Phantom
+  - Solflare
+  - Backpack
+- Do not use plain letter circles like “P”, “S”, or “B”.
+- Do not use fake / temporary placeholder icons.
+- If the project already has wallet assets, use those.
+- Otherwise add proper wallet logo image assets or use the correct wallet adapter / branding assets.
+
+4. Remove jargon/descriptions under each wallet name
+- Under the wallet labels, remove the smaller grey description text.
+- Delete lines like:
+  - “Most popular Solana wallet”
+  - “Non-custodial Solana wallet”
+  - “xNFT wallet”
+  - “Fast Solana wallet”
+- Each wallet card should only show:
+  - wallet logo
+  - wallet name
+  - Installed pill/status
+- Keep the layout clean and vertically centred.
+
+5. Update all places where the wallets appear
+Please make this consistent in:
+- the “Connect Wallet” modal
+- any “Solana Wallet” display / wallet selection section
+- any wallet buttons, cards, or wallet picker UI
+
+6. Keep the styling the same
+- Preserve the BubbleVerse dark navy theme
+- Preserve the rounded wallet cards
+- Preserve the “Installed” pill if the wallet is detected
+- Preserve spacing and clean alignment
+- Just swap in the correct logos and remove Glow
+
+7. Wallet list order
+Use this order:
+1. Phantom
+2. Solflare
+3. Backpack
+
+8. Clean up code
+- Remove unused Glow imports
+- Remove unused Glow config
+- Remove unused placeholder logo code
+- Make sure there are no broken references after Glow is removed
+
+9. Final expected result
+The wallet modal and wallet section should only show:
+- Phantom with proper Phantom logo
+- Solflare with proper Solflare logo
+- Backpack with proper Backpack logo
+
+No Glow anywhere.
+No generic placeholder circles.
+No grey jargon/descriptions under the wallet names.
+
+Use clean, proper wallet branding.

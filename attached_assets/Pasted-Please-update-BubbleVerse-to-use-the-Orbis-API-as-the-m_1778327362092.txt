@@ -1,0 +1,182 @@
+Please update BubbleVerse to use the Orbis API as the main NFT data source instead of the Magic Eden API.
+
+IMPORTANT
+Use Orbis API for collection data, wallet NFT portfolio data, floor prices, volume, listings, and collection discovery.
+
+Do not use Magic Eden API as the primary data source anymore.
+
+Magic Eden should only be used as an outbound marketplace link for the “Buy” button, not for fetching BubbleVerse data.
+
+REQUIRED CHANGES
+
+1. Replace Magic Eden API data fetching with Orbis API
+Audit the whole codebase and find every place where Magic Eden API is used for:
+- trending collections
+- collection stats
+- floor price
+- volume
+- top offer
+- listed count
+- wallet NFT holdings
+- collection metadata
+- images/logos
+- collection discovery
+
+Replace these data fetches with Orbis API equivalents.
+
+2. Use Orbis as the source of truth
+Create a clean Orbis data layer/helper, for example:
+
+/lib/orbis.ts
+
+or
+
+/services/orbisApi.ts
+
+This should handle:
+- fetching collections
+- fetching trending collections
+- fetching collection stats
+- fetching wallet NFT holdings
+- fetching collection metadata
+- normalising Orbis responses into BubbleVerse format
+
+3. Add backend API routes if needed
+Do not expose Orbis API keys in frontend/browser code.
+
+Use backend/server routes such as:
+
+GET /api/collections
+GET /api/collections/trending
+GET /api/collections/gainers
+GET /api/collections/losers
+GET /api/collections/high-floor
+GET /api/wallet/:walletAddress/nfts
+
+These backend routes should call Orbis securely server-side.
+
+4. Add Orbis API key support
+Use environment variables/secrets:
+
+ORBIS_API_KEY=your_orbis_key_here
+
+Check for the key server-side only.
+
+If ORBIS_API_KEY is missing:
+- do not crash
+- do not show technical API-key messages to users
+- show a clean friendly state:
+  “NFT data is temporarily unavailable. Please try again shortly.”
+
+5. Normalise Orbis data into BubbleVerse format
+All UI components should consume one clean data shape, regardless of Orbis response format.
+
+Use something like:
+
+{
+  id,
+  name,
+  symbol,
+  slug,
+  image,
+  floorPrice,
+  topOffer,
+  volume24h,
+  change24h,
+  listedCount,
+  nftCount,
+  collectionAddress,
+  marketplaceUrl,
+  source: "orbis",
+  updatedAt
+}
+
+6. Update all BubbleVerse sections to use Orbis data
+Apply Orbis data across the entire app:
+- bubble visualisation
+- Trending tab
+- Gainers tab
+- Losers tab
+- High Floor tab
+- Listed Count tab
+- My Wallet / portfolio tab
+- collection tables
+- collection cards
+- search
+- filters
+- refresh button
+
+Do not let one section use Orbis while another still uses Magic Eden or mock data.
+
+7. Keep Magic Eden only for Buy links
+The “Buy” button can still link out to Magic Eden for referrals.
+
+Use one helper function:
+
+getMagicEdenBuyUrl(collection)
+
+But this should only create an outbound URL.
+It should not fetch data from Magic Eden.
+
+Example fallback:
+- if collection.magicEdenSlug exists:
+  https://magiceden.io/marketplace/{slug}?ref=bubbleverse
+- otherwise:
+  https://magiceden.io/collections/solana?search={encodedCollectionName}&ref=bubbleverse
+
+8. Remove old Magic Eden API code
+Remove or disable:
+- Magic Eden API fetch functions
+- Magic Eden collection stats fetches
+- Magic Eden wallet portfolio fetches
+- unused ME API imports
+- stale ME API environment variables if no longer needed
+
+Do not remove Magic Eden outbound links for Buy buttons.
+
+9. Auto-discover new collections through Orbis
+BubbleVerse should not depend on a hardcoded list.
+
+Use Orbis endpoints/data to automatically pull:
+- active collections
+- trending collections
+- recently listed collections
+- recently traded collections
+- new or recently updated collections if Orbis supports it
+
+New NFT collections should appear automatically once Orbis indexes them.
+
+10. Refresh behaviour
+Use Orbis data refresh:
+- auto-refresh every 60–120 seconds
+- manual refresh button should refetch Orbis data
+- show subtle “last updated” timestamp
+- avoid aggressive API spam
+
+11. Wallet portfolio
+When a user connects a wallet:
+- use Orbis API to fetch Solana NFTs owned by that wallet
+- group NFTs by collection
+- show collections in the My Wallet tab
+- do not use Helius or Magic Eden for wallet portfolio if Orbis supports this
+
+If no NFTs are found, show:
+“No NFT collections found”
+“We couldn’t detect any Solana NFT collections in this wallet yet.”
+
+Do not show API-key or developer setup messages to users.
+
+12. Error handling
+If Orbis fails:
+- keep the last successful data if available
+- show a clean user-friendly error
+- do not fall back to fake data unless clearly labelled demo mode
+- log useful debugging info in the console/server logs only
+
+13. Final result
+- Orbis API is the main data source for BubbleVerse.
+- Magic Eden API is no longer used for data fetching.
+- Magic Eden remains only as the external Buy/referral link.
+- Bubbles, tables, tabs, and wallet portfolio all use the same Orbis-powered dataset.
+- New collections update automatically through Orbis indexing.
+- No hardcoded collection lists are used as the main source of truth.

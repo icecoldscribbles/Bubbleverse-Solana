@@ -303,20 +303,27 @@ export default function AppPage() {
 
       {/* Below fold */}
       <section className="bg-[#041128] border-t border-white/[0.04]">
-        {/* Portfolio: Collection Summary always + table always */}
-        {isPortfolio && walletAddress ? (
+        {isPortfolio ? (
           <>
-            <WalletCollectionSummary
-              collections={portfolioCollections}
-              walletAddress={walletAddress}
-              isLoading={isLoadingAny}
-              onRefresh={refetchPortfolio}
-            />
-            {/* Always render CollectionTable — it shows its own empty-state row */}
+            {/* Collection Summary — only when wallet address is known.
+                In portfolio mode without a connected wallet this section is
+                skipped, but CollectionTable still renders so the page is never
+                replaced by a bare empty-state message. */}
+            {walletAddress && (
+              <WalletCollectionSummary
+                collections={portfolioCollections}
+                walletAddress={walletAddress}
+                isLoading={isLoadingAny}
+                onRefresh={refetchPortfolio}
+              />
+            )}
+            {/* Always render CollectionTable — it owns its own empty-state row.
+                The "No Solana NFT collections found" message lives ONLY inside
+                the canvas area above (PortfolioEmpty overlay), never here. */}
             <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
           </>
         ) : (
-          /* Market: plain table */
+          /* Market mode */
           <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
         )}
         <AppFooter />

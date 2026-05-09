@@ -43,7 +43,7 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
   const sorted = useMemo(() => {
     return [...collections].sort((a, b) => {
       let av: number, bv: number;
-      if (sortCol === 'marketCap' || sortCol === 'estValue') {
+      if (sortCol === 'estValue') {
         av = a.marketCapEstimate ?? 0; bv = b.marketCapEstimate ?? 0;
       } else if (sortCol === 'topOffer') {
         av = a.topOffer ?? 0; bv = b.topOffer ?? 0;
@@ -76,7 +76,6 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
   const MARKET_COLS = [
     { key: 'name',       label: 'Collection',  align: 'left'  as const },
     { key: 'floorPrice', label: 'Floor Price', align: 'right' as const },
-    { key: 'marketCap',  label: 'Mkt Cap',     align: 'right' as const },
     { key: 'topOffer',   label: 'Top Offer',   align: 'right' as const },
     { key: 'volume',     label: `Vol ${tf}`,   align: 'right' as const },
     { key: 'change',     label: `Chg ${tf}`,   align: 'right' as const },
@@ -224,9 +223,6 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                           <>
                             <td className="px-3 py-3.5 text-right text-white/80 font-medium tabular-nums text-sm">
                               {formatFloor(col.floorPrice, col.floorCurrency)}
-                            </td>
-                            <td className="px-3 py-3.5 text-right text-white/55 tabular-nums text-sm">
-                              {col.marketCapEstimate ? formatVolume(col.marketCapEstimate, col.floorCurrency) : '—'}
                             </td>
                             <td className="px-3 py-3.5 text-right text-white/55 tabular-nums text-sm">
                               {col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}

@@ -1,9 +1,10 @@
 import { NFTCollection } from '@/lib/types';
 import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
-import { Star } from 'lucide-react';
+import { Star, ShoppingBag } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatFloor, formatPercent, changeTextColor } from '@/lib/format';
+import { getMagicEdenBuyUrl } from '@/lib/magiceden';
 
 interface CollectionListProps {
   collections: NFTCollection[];
@@ -53,6 +54,7 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
       {collections.map((collection, idx) => {
         const isSelected = selectedCollection?.id === collection.id;
         const watched = isWatched(collection.slug);
+        const buyUrl = getMagicEdenBuyUrl(collection);
 
         return (
           <div
@@ -82,12 +84,25 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
               </div>
             </div>
 
-            <button
-              onClick={(e) => handleWatchlist(e, collection.slug)}
-              className={`p-1 rounded-full transition-all shrink-0 opacity-0 group-hover:opacity-100 ${isSelected ? 'opacity-100' : ''}`}
-            >
-              <Star className={`w-3.5 h-3.5 ${watched ? 'fill-[#f5a623] text-[#f5a623]' : 'text-white/30 hover:text-white/70'}`} />
-            </button>
+            {/* Watchlist + Buy — show on hover */}
+            <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+              <button
+                onClick={(e) => handleWatchlist(e, collection.slug)}
+                className={`p-1 rounded-full transition-all ${isSelected ? 'opacity-100' : ''}`}
+              >
+                <Star className={`w-3 h-3 ${watched ? 'fill-[#f5a623] text-[#f5a623]' : 'text-white/30 hover:text-white/70'}`} />
+              </button>
+              <a
+                href={buyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title="Buy on Magic Eden"
+                className="p-1 rounded-full text-[#16ff9d]/60 hover:text-[#16ff9d] hover:bg-[#16ff9d]/10 transition-all"
+              >
+                <ShoppingBag className="w-3 h-3" />
+              </a>
+            </div>
           </div>
         );
       })}

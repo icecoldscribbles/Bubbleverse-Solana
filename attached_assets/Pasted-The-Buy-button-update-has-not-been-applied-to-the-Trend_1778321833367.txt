@@ -1,0 +1,137 @@
+The Buy button update has not been applied to the “Trending Collections” table.
+
+Please apply the Buy button feature across the entire website anywhere NFT collection rows/tables/cards appear.
+
+GLOBAL REQUIREMENT
+Every NFT collection listing should have a BubbleVerse-styled “Buy” button that links to Magic Eden.
+
+This must be added to:
+- Trending Collections table
+- Gainers table
+- Losers table
+- High Floor table
+- My Wallet / portfolio collections table if applicable
+- Any collection list, row, card, modal, or detail section that shows NFT collections
+- Any mobile version of these tables/lists
+
+TRENDING COLLECTIONS TABLE FIX
+
+1. Add a new “BUY” column to the Trending Collections table
+Current columns are:
+- #
+- Collection
+- Floor
+- 24h Chg
+- Vol 24h
+- Listed
+
+Update columns to:
+- #
+- Collection
+- Floor
+- 24h Chg
+- Vol 24h
+- Listed
+- Buy
+
+2. Add a Buy button to every row
+Each row should show a compact “Buy” button on the far right.
+
+Example:
+[Buy]
+
+3. Style the Buy button in BubbleVerse branding
+Do not use a generic button.
+
+Use:
+- dark navy / glassy base
+- neon green/cyan accent
+- optional pink hover glow
+- rounded pill shape
+- bold readable text
+- smooth hover state
+
+Suggested styling:
+- background: rgba(20, 255, 160, 0.12)
+- border: 1px solid rgba(20, 255, 160, 0.45)
+- color: #22ff9a or white
+- border-radius: 999px
+- padding: 6px 14px
+- font-weight: 700
+- hover: brighter neon glow and slight scale/brightness increase
+
+4. Link Buy button to Magic Eden
+Each Buy button should open the correct Magic Eden collection page in a new tab.
+
+Use:
+target="_blank"
+rel="noopener noreferrer"
+
+5. Create one reusable helper function
+Create a single helper function for all Magic Eden links so this works everywhere:
+
+getMagicEdenBuyUrl(collection)
+
+Logic:
+- If collection has a Magic Eden URL, use it.
+- Else if collection has a Magic Eden slug, use:
+  https://magiceden.io/marketplace/{slug}
+- Else if collection has a symbol or collectionSymbol, use that.
+- Else fallback to a Magic Eden search URL using the collection name:
+  https://magiceden.io/collections/solana?search={encodedCollectionName}
+
+Also add a placeholder referral param in one central place if possible:
+ref=bubbleverse
+
+Make it easy to update later if Magic Eden provides a specific affiliate/referral format.
+
+6. Make the Buy button stop row click conflicts
+If the table row itself is clickable, clicking Buy should not trigger the row click.
+Use event.stopPropagation() on the Buy button click.
+
+7. Apply this globally
+Search the entire codebase for every collection table/list component and add the Buy button consistently.
+
+Likely places to check:
+- TrendingCollections component
+- CollectionsTable component
+- NFTTable component
+- MarketTable component
+- Gainers table
+- Losers table
+- High Floor table
+- Wallet / My Wallet table
+- Collection list/card components
+- Mobile collection row components
+
+8. Keep table responsive
+Desktop:
+- Buy column appears on the far right.
+
+Mobile:
+- Buy button should remain visible.
+- If the table collapses into cards, show Buy inside each collection card.
+- Avoid clipping or horizontal overflow.
+
+9. Increase row readability here too
+The Trending Collections row font still needs to be larger.
+Increase:
+- collection names
+- prices
+- percentages
+- volume/listed values
+- row numbers
+
+Target:
+- body row text around 14px–16px desktop
+- collection names semi-bold/bold
+- more vertical padding per row
+
+FINAL EXPECTED RESULT
+- Trending Collections table has a visible Buy column.
+- Every row has a BubbleVerse-styled Buy button.
+- Buy button opens the matching collection on Magic Eden.
+- Same Buy button appears across all collection tables/lists on the whole website.
+- Font size/readability is improved across all table rows.
+- No generic buttons.
+- No broken sorting, row clicks, or mobile layout.

@@ -10,19 +10,7 @@ import { ChevronUp, ChevronDown, ChevronRight, Star, ShoppingBag } from 'lucide-
 import { Skeleton } from '@/components/ui/skeleton';
 import { motion, AnimatePresence } from 'framer-motion';
 
-// ── Magic Eden buy link helper — update REF_TAG to add affiliate param later ──
-const REF_TAG = 'bubbleverse';
-function getMagicEdenBuyUrl(collection: NFTCollection): string {
-  if (collection.marketplaceUrl) {
-    const url = new URL(collection.marketplaceUrl);
-    url.searchParams.set('ref', REF_TAG);
-    return url.toString();
-  }
-  if (collection.slug) {
-    return `https://magiceden.io/marketplace/${encodeURIComponent(collection.slug)}?ref=${REF_TAG}`;
-  }
-  return `https://magiceden.io/collections/solana?search=${encodeURIComponent(collection.name)}&ref=${REF_TAG}`;
-}
+import { getMagicEdenBuyUrl } from '@/lib/magiceden';
 
 interface Props {
   collections: NFTCollection[];

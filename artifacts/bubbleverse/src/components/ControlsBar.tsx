@@ -7,7 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Star, LayoutGrid, List, RefreshCw } from "lucide-react";
+import { Star, LayoutGrid, List, RefreshCw, Package } from "lucide-react";
 
 type DataSource = 'magiceden' | 'mock' | null;
 
@@ -49,6 +49,8 @@ export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProp
     walletAddress, setWalletModalOpen,
   } = useStore();
 
+  const isPortfolio = appMode === 'portfolio';
+
   const handlePortfolioClick = () => {
     if (!walletAddress) {
       setWalletModalOpen(true);
@@ -81,14 +83,24 @@ export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProp
         </button>
       </div>
 
-      {/* ── Sort pills ── */}
-      <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
-        {SORT_OPTIONS.map(({ value, label }) => (
-          <button key={value} onClick={() => setSortBy(value)} className={PILL(sortBy === value)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* ── Market sort pills — hidden in portfolio mode ── */}
+      {!isPortfolio && (
+        <div className="flex items-center bg-[#071d43]/70 rounded-[8px] p-[3px] gap-[1px] border border-white/[0.06] shrink-0">
+          {SORT_OPTIONS.map(({ value, label }) => (
+            <button key={value} onClick={() => setSortBy(value)} className={PILL(sortBy === value)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* ── Portfolio sort label ── */}
+      {isPortfolio && (
+        <div className="flex items-center gap-1.5 px-3 py-1 bg-[#071d43]/70 rounded-[8px] border border-white/[0.06] text-[10px] text-white/30 shrink-0">
+          <Package className="w-3 h-3" />
+          <span>Sorted by est. value</span>
+        </div>
+      )}
 
       {/* ── Spacer ── */}
       <div className="flex-1" />
@@ -96,21 +108,23 @@ export function ControlsBar({ source, onRefresh, isRefreshing }: ControlsBarProp
       {/* ── Right cluster ── */}
       <div className="flex items-center gap-2 shrink-0">
 
-        {/* Watchlist toggle */}
-        <button
-          onClick={() => { setWatchlistOnly(!watchlistOnly); if (!watchlistOnly) setAppMode('market'); }}
-          title="Watchlist only"
-          className={`h-8 w-8 flex items-center justify-center rounded-[8px] border transition-all ${
-            watchlistOnly
-              ? "bg-[#f5a623]/10 border-[#f5a623]/50 text-[#f5a623]"
-              : "bg-[#071d43] border-white/[0.08] text-white/40 hover:text-white/70"
-          }`}
-        >
-          <Star className="w-4 h-4" />
-        </button>
+        {/* Watchlist toggle — only in market mode */}
+        {!isPortfolio && (
+          <button
+            onClick={() => { setWatchlistOnly(!watchlistOnly); }}
+            title={watchlistOnly ? "Show all collections" : "Show watchlist only"}
+            className={`h-8 w-8 flex items-center justify-center rounded-[8px] border transition-all ${
+              watchlistOnly
+                ? "bg-[#f5a623]/10 border-[#f5a623]/50 text-[#f5a623]"
+                : "bg-[#071d43] border-white/[0.08] text-white/40 hover:text-white/70"
+            }`}
+          >
+            <Star className="w-4 h-4" />
+          </button>
+        )}
 
-        {/* Size by — portfolio mode uses automatic sizing */}
-        {appMode === 'market' && (
+        {/* Size by — market mode only */}
+        {!isPortfolio && (
           <Select value={sizeMetric} onValueChange={setSizeMetric}>
             <SelectTrigger className="h-8 w-[130px] bg-[#071d43] border-white/[0.08] text-xs text-white/80 rounded-[8px]">
               <SelectValue placeholder="Size by" />

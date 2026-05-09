@@ -10,6 +10,7 @@ import { AppFooter } from "@/components/AppFooter";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
 import { WalletCollectionSummary } from "@/components/wallet/WalletCollectionSummary";
+import { PortfolioDebugPanel } from "@/components/wallet/PortfolioDebugPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection, PortfolioCollection } from "@/lib/types";
 import { Wallet, RefreshCw, AlertTriangle } from "lucide-react";
@@ -323,6 +324,17 @@ export default function AppPage() {
           </div>
           <AppFooter />
         </div>
+        {import.meta.env.DEV && isPortfolio && (
+          <PortfolioDebugPanel
+            connected={connected}
+            publicKey={publicKey?.toBase58() ?? null}
+            adapterName={walletAdapter?.adapter?.name ?? null}
+            queryStatus={portfolioQuery.status}
+            portfolioSource={portfolioSource}
+            rawNftTotal={portfolioQuery.data?.total}
+            mappedNftCount={sorted.length}
+          />
+        )}
         <CollectionDrawer />
         <SettingsPanel />
         <MenuPanel />
@@ -407,6 +419,17 @@ export default function AppPage() {
         <AppFooter />
       </section>
 
+      {import.meta.env.DEV && isPortfolio && (
+        <PortfolioDebugPanel
+          connected={connected}
+          publicKey={publicKey?.toBase58() ?? null}
+          adapterName={walletAdapter?.adapter?.name ?? null}
+          queryStatus={portfolioQuery.status}
+          portfolioSource={portfolioSource}
+          rawNftTotal={portfolioQuery.data?.total}
+          mappedNftCount={sorted.length}
+        />
+      )}
       <CollectionDrawer />
       <SettingsPanel />
       <MenuPanel />

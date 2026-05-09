@@ -11,7 +11,7 @@ import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection } from "@/lib/types";
 
-type DataSource = "magiceden" | "mock" | "opensea" | "reservoir" | "coingecko";
+type DataSource = "magiceden" | "mock";
 
 async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: DataSource }> {
   try {

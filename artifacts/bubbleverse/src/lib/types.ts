@@ -18,7 +18,7 @@ export interface NFTCollection {
   image: string | null;
   banner: string | null;
   description: string | null;
-  floorPrice: number | null;          // current floor in SOL/ETH — never timeframe-scoped
+  floorPrice: number | null;          // current floor in SOL — never timeframe-scoped
   floorCurrency: string | null;
   floorChange1h: number | null;       // % change over 1 h
   floorChange24h: number | null;      // % change over 24 h
@@ -42,5 +42,5 @@ export interface NFTCollection {
   };
   bubbleScore: number | null;
   topOffer?: number | null;
-  dataSource: "magiceden" | "mock" | "opensea" | "reservoir" | "coingecko";
+  dataSource: "magiceden" | "mock";
 }

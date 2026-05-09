@@ -17,13 +17,13 @@ export default function PortfolioPage() {
             <div className="text-white/60 text-sm mb-2 flex items-center gap-2">
               <PieChart className="w-4 h-4" /> Estimated Value
             </div>
-            <div className="text-3xl font-bold text-white">4.25 ETH</div>
+            <div className="text-3xl font-bold text-white">4.25 SOL</div>
           </div>
           <div className="bg-[#071d43] p-6 rounded-xl border border-white/10">
             <div className="text-white/60 text-sm mb-2 flex items-center gap-2">
               <TrendingUp className="w-4 h-4" /> 24h Change
             </div>
-            <div className="text-3xl font-bold text-[#16ff9d]">+0.32 ETH</div>
+            <div className="text-3xl font-bold text-[#16ff9d]">+0.32 SOL</div>
           </div>
           <div className="bg-[#071d43] p-6 rounded-xl border border-white/10">
             <div className="text-white/60 text-sm mb-2 flex items-center gap-2">
@@ -39,7 +39,7 @@ export default function PortfolioPage() {
           </div>
           <h2 className="text-2xl font-bold text-white mb-4">Wallet Connection Coming Soon</h2>
           <p className="text-white/60 mb-8 leading-relaxed">
-            We are currently building secure wallet integration. Soon you'll be able to connect your Ethereum, Base, or Solana wallet and see your entire NFT portfolio visualised in the BubbleVerse.
+            We are currently building secure wallet integration. Soon you'll be able to connect your Solana wallet (Phantom or Solflare) and see your entire NFT portfolio visualised in the BubbleVerse.
           </p>
           <Button disabled className="bg-white/10 text-white/50 cursor-not-allowed">
             Connect Wallet

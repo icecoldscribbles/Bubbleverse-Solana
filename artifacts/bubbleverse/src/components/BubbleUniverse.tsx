@@ -92,7 +92,7 @@ const DebugOverlay = React.memo(function DebugOverlay({
         style={{ fontSize: Math.max(5, Math.min(8, radius / 9)) }}
       >
         <div className="text-yellow-300 font-bold truncate">{collection.slug}</div>
-        <div>floor: {collection.floorPrice ?? 'N/A'} {collection.floorCurrency ?? 'ETH'}</div>
+        <div>floor: {collection.floorPrice ?? 'N/A'} {collection.floorCurrency ?? 'SOL'}</div>
         <div>chg {timeframe}: {change?.toFixed(2) ?? 'N/A'}%</div>
         <div>vol24h: {collection.volume24h ?? 'N/A'}</div>
         <div>r: {Math.round(radius)}px</div>
@@ -403,9 +403,9 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
             const bbl = bubblesRef.current.find((x) => x.id === id);
             if (!bbl) return;
             const url =
-              bbl.collection.marketplaces?.openSea ??
+              bbl.collection.marketplaces?.magicEden ??
               bbl.collection.marketplaceUrl ??
-              `https://opensea.io/collection/${bbl.collection.slug}`;
+              `https://magiceden.io/marketplace/${bbl.collection.slug}`;
             window.open(url, '_blank', 'noopener');
           },
         });

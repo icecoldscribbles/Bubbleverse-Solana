@@ -26,7 +26,7 @@ export default function AboutPage() {
 
           <div className="bg-[#071d43] rounded-2xl border border-white/[0.07] p-6 mb-8">
             <p className="text-sm text-white/55 leading-relaxed mb-4">
-              We track hundreds of Ethereum collections in real time, surfacing floor prices, trading volumes,
+              We track hundreds of Solana collections in real time, surfacing floor prices, trading volumes,
               holder counts, and market sentiment. Each bubble's size represents its trading volume; its colour
               reflects 24-hour price momentum.
             </p>

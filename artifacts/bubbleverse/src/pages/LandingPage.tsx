@@ -119,7 +119,7 @@ export default function LandingPage() {
             <Globe className="w-16 h-16 mx-auto mb-8 text-[#6193ea]" />
             <h2 className="text-3xl md:text-4xl font-bold mb-6">Marketplace-Agnostic Future</h2>
             <p className="text-xl text-white/60 mb-8 leading-relaxed">
-              We're starting with OpenSea, but the universe is expanding. Soon, BubbleVerse will aggregate data across Blur, Magic Eden, Blur, and Tensor to give you the ultimate cross-chain vantage point.
+              Powered by Magic Eden, BubbleVerse tracks the Solana NFT market in real time. More marketplaces and data sources are on the roadmap.
             </p>
           </div>
         </section>

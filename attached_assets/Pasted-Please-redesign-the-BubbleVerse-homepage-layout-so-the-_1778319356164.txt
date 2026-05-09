@@ -1,0 +1,86 @@
+Please redesign the BubbleVerse homepage layout so the landing experience works more like CryptoBubbles:
+
+GOAL
+Make the bubble visualization the main hero/landing page so it fills the screen and feels immersive. The table / column list section should only appear once the user scrolls down.
+
+LAYOUT CHANGES
+
+1. Make the bubble section fill the full landing page
+- The bubble visualization should be the primary hero section.
+- It should take up the full visible viewport height on first load.
+- Keep the top navbar/header visible, but the bubble area should fill the rest of the screen beneath it.
+- Think:
+  height: calc(100vh - headerHeight)
+- Remove the feeling that the table/list section is crowding the first screen.
+
+2. Move the collections/table section below the fold
+- The columns/list/table section should not appear on the initial landing screen.
+- It should start as the next section underneath the bubble hero.
+- As soon as the user scrolls down, the collections table should appear naturally.
+- Add clear spacing / section separation so it feels intentional.
+
+3. Make the homepage structure:
+- Fixed or sticky top nav
+- Full-screen bubble hero section
+- Then below that:
+  - collections/table/list section
+  - any other lower sections like footer/contact/etc.
+
+BUBBLE VISUAL IMPROVEMENTS
+
+4. Increase overall bubble size slightly
+- Make the ratio of all bubbles a bit larger so the page pops more visually.
+- Increase default bubble scale by around 10–20%.
+- Keep relative sizing based on the underlying metric (e.g. % change / listed count / whatever metric is active), but make the global multiplier larger.
+- The biggest bubbles should stand out more.
+
+5. Improve bubble density and visual impact
+- Fill the hero area nicely with bubbles, similar to CryptoBubbles.
+- Avoid too much empty dead space.
+- Keep a small amount of breathing room, but the screen should feel active and full.
+- Bubbles should feel like the main attraction.
+
+6. Keep bubbles moving smoothly
+- Ensure the bubbles continue drifting / colliding smoothly and don’t jam or stick.
+- If needed, slightly rebalance collision, repulsion, padding, and velocity settings.
+- The movement should feel alive and premium, like a market heatmap.
+
+STYLING / UX
+
+7. Hero section should feel cleaner
+- Keep the dark BubbleVerse theme.
+- The first screen should look visually minimal and immersive:
+  - header on top
+  - bubbles only in the hero area
+- No table rows visible on first load.
+
+8. Add a subtle transition into the table section
+- When scrolling from the bubble hero to the collections list, it should feel smooth and intentional.
+- Use spacing / divider / background continuity so it feels like one polished page.
+
+TECHNICAL IMPLEMENTATION NOTES
+
+9. Suggested structure
+- Wrap homepage in separate sections, for example:
+  - <Header />
+  - <section id="bubble-hero">...</section>
+  - <section id="collections-table">...</section>
+  - <Footer />
+- Bubble hero should use min-height or height based on viewport.
+- Table section should sit below hero, not inside the same constrained layout.
+
+10. Responsive behavior
+- Desktop: full-screen bubble hero
+- Mobile/tablet: still prioritize the bubble hero first, but ensure the height and spacing are responsive
+- Avoid clipping or overlapping content
+
+SUCCESS CRITERIA
+
+- On first page load, the user sees only:
+  - top nav/header
+  - full immersive bubble visualization
+- The collections/table section is only visible after scrolling
+- Bubbles are slightly larger overall
+- Page feels cleaner, more premium, and more like a true “bubble-first” experience
+
+Please implement this cleanly, remove any layout constraints causing the table to show in the first viewport, and keep the existing BubbleVerse styling consistent.

@@ -13,10 +13,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface Props {
   collections: NFTCollection[];
   isLoading: boolean;
+  /** Fill all available flex space — list-only viewport mode */
   fullHeight?: boolean;
+  /** Below-fold page-scroll mode — auto height, page scrolls, collapse still works */
+  freeFlow?: boolean;
 }
 
-export function CollectionTable({ collections, isLoading, fullHeight = false }: Props) {
+export function CollectionTable({ collections, isLoading, fullHeight = false, freeFlow = false }: Props) {
   const {
     timeframe,
     appMode,
@@ -87,15 +90,21 @@ export function CollectionTable({ collections, isLoading, fullHeight = false }: 
 
   const COLS = isPortfolio ? PORTFOLIO_COLS : MARKET_COLS;
 
-  // In fullHeight (list-only) mode: fill all available space, always expanded, page-scroll friendly.
-  // In default (bubble) mode: fixed 260px panel with collapse toggle.
-  const containerStyle = fullHeight
+  // fullHeight  — flex-1 fill, internal scroll   (list-only viewport mode)
+  // freeFlow    — auto height, no internal scroll  (below-fold bubble mode, page scrolls)
+  // default     — fixed 260px, internal scroll     (viewport-locked bubble mode)
+  const containerStyle: React.CSSProperties = fullHeight
     ? {}
-    : { height: tableCollapsed ? 40 : 260 };
+    : freeFlow
+      ? (tableCollapsed ? { height: 40 } : {})
+      : { height: tableCollapsed ? 40 : 260 };
 
   const containerClass = fullHeight
     ? "bg-[#041128] border-t border-white/[0.07] flex flex-col flex-1 min-h-0"
     : "bg-[#041128] border-t border-white/[0.07] flex flex-col shrink-0";
+
+  const showCollapse = !fullHeight;
+  const innerClass   = (fullHeight || !freeFlow) ? "flex-1 overflow-auto" : "";
 
   return (
     <div className={containerClass} style={containerStyle}>
@@ -103,7 +112,7 @@ export function CollectionTable({ collections, isLoading, fullHeight = false }: 
         <span className="text-[10px] font-semibold text-white/40 uppercase tracking-widest">
           {isPortfolio ? 'Portfolio' : 'Collections'} ({collections.length})
         </span>
-        {!fullHeight && (
+        {showCollapse && (
           <button
             onClick={() => setTableCollapsed(!tableCollapsed)}
             className="text-white/40 hover:text-white/80 transition-colors"
@@ -114,13 +123,13 @@ export function CollectionTable({ collections, isLoading, fullHeight = false }: 
       </div>
 
       <AnimatePresence initial={false}>
-        {(fullHeight || !tableCollapsed) && (
+        {(fullHeight || freeFlow || !tableCollapsed) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="flex-1 overflow-auto"
-            style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' }}
+            className={innerClass}
+            style={(!freeFlow) ? { scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' } : undefined}
           >
             <table className="w-full text-xs min-w-[580px]">
               <thead className="sticky top-0 z-10 bg-[#041128]">

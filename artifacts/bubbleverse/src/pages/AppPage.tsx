@@ -232,78 +232,104 @@ export default function AppPage() {
     );
   };
 
+  // ── List-only mode: viewport-locked, table fills remaining space ─────────────
+  if (viewMode === "list") {
+    return (
+      <div className="h-[100dvh] flex flex-col bg-[#041128] overflow-hidden">
+        <Navbar />
+        <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
+          <ControlsBar
+            source={source as "magiceden" | "mock" | null}
+            onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
+            isRefreshing={isPortfolio ? portfolioLoading : isFetching}
+          />
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
+            <CollectionTable collections={sorted} isLoading={isLoadingAny} fullHeight />
+          </div>
+          <AppFooter />
+        </div>
+        <CollectionDrawer />
+        <SettingsPanel />
+        <MenuPanel />
+      </div>
+    );
+  }
+
+  // ── Bubble mode: hero fills viewport, table scrolls below the fold ───────────
   return (
-    <div className="h-[100dvh] flex flex-col bg-[#041128] overflow-hidden">
+    <div className="bg-[#041128]">
       <Navbar />
 
-      <div className="flex-1 flex flex-col mt-[57px] overflow-hidden">
+      {/* ── Hero section: full viewport height ── */}
+      <div className="h-[100dvh] flex flex-col">
+        {/* spacer for fixed navbar */}
+        <div className="h-[57px] shrink-0" />
+
         <ControlsBar
           source={source as "magiceden" | "mock" | null}
           onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
           isRefreshing={isPortfolio ? portfolioLoading : isFetching}
         />
 
-        {/* Body: bubbles + table + footer */}
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {viewMode === "bubbles" ? (
-            <>
-              {/* Full-width bubble canvas */}
-              <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)] min-h-0">
-                {isLoadingAny ? (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
-                      <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
-                        {isPortfolio ? "Loading Portfolio" : "Loading Universe"}
-                      </div>
-                    </div>
-                  </div>
-                ) : isPortfolio && (!walletAddress || sorted.length === 0) ? (
-                  <PortfolioEmpty />
-                ) : (
-                  <BubbleUniverse
-                    key={`${sortBy}-${searchQuery}-${sorted.map((c) => c.id).join(',')}`}
-                    collections={sorted}
-                  />
-                )}
-                {!isLoadingAny && noResults && !isPortfolio && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                    <div className="text-center">
-                      <div className="text-4xl mb-3">🔭</div>
-                      <div className="text-white/50 text-sm">No collections match your filters.</div>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Portfolio refresh bar */}
-              {isPortfolio && walletAddress && sorted.length > 0 && (
-                <div className="shrink-0 flex items-center justify-between px-4 py-1 bg-[#041128]/80 border-b border-white/[0.04]">
-                  <span className="text-[10px] text-white/30">
-                    {sorted.length} collection{sorted.length !== 1 ? 's' : ''} · {portfolioCollections.reduce((s, c) => s + c.ownedCount, 0)} NFTs
-                  </span>
-                  <button
-                    onClick={refetchPortfolio}
-                    className="flex items-center gap-1 text-[10px] text-white/30 hover:text-white/60 transition-colors"
-                  >
-                    <RefreshCw className="w-3 h-3" />
-                    Refresh
-                  </button>
+        {/* Bubble canvas fills rest of hero */}
+        <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)] min-h-0">
+          {isLoadingAny ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
+                <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
+                  {isPortfolio ? "Loading Portfolio" : "Loading Universe"}
                 </div>
-              )}
-
-              {/* Bottom data table */}
-              <CollectionTable collections={sorted} isLoading={isLoadingAny} />
-            </>
+              </div>
+            </div>
+          ) : isPortfolio && (!walletAddress || sorted.length === 0) ? (
+            <PortfolioEmpty />
           ) : (
-            <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-              <CollectionTable collections={sorted} isLoading={isLoadingAny} fullHeight />
+            <BubbleUniverse
+              key={`${sortBy}-${searchQuery}-${sorted.map((c) => c.id).join(',')}`}
+              collections={sorted}
+            />
+          )}
+          {!isLoadingAny && noResults && !isPortfolio && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="text-center">
+                <div className="text-4xl mb-3">🔭</div>
+                <div className="text-white/50 text-sm">No collections match your filters.</div>
+              </div>
             </div>
           )}
 
-          <AppFooter />
+          {/* Scroll-down hint */}
+          <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 pointer-events-none opacity-40">
+            <div className="text-white/50 text-[10px] uppercase tracking-widest">Collections</div>
+            <svg className="w-4 h-4 text-white/40 animate-bounce" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
         </div>
       </div>
+
+      {/* ── Below the fold: collections table + footer ── */}
+      <section className="bg-[#041128] border-t border-white/[0.04]">
+        {/* Portfolio refresh bar */}
+        {isPortfolio && walletAddress && sorted.length > 0 && (
+          <div className="flex items-center justify-between px-4 py-1.5 bg-[#041128]/80 border-b border-white/[0.04]">
+            <span className="text-[10px] text-white/30">
+              {sorted.length} collection{sorted.length !== 1 ? 's' : ''} · {portfolioCollections.reduce((s, c) => s + c.ownedCount, 0)} NFTs
+            </span>
+            <button
+              onClick={refetchPortfolio}
+              className="flex items-center gap-1 text-[10px] text-white/30 hover:text-white/60 transition-colors"
+            >
+              <RefreshCw className="w-3 h-3" />
+              Refresh
+            </button>
+          </div>
+        )}
+
+        <CollectionTable collections={sorted} isLoading={isLoadingAny} freeFlow />
+        <AppFooter />
+      </section>
 
       {/* Overlays */}
       <CollectionDrawer />

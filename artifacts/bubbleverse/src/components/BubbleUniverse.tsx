@@ -302,7 +302,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         return Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0);
       });
       const maxVal = Math.max(...rawVals, 1);
-      const BASE   = Math.min(w, h) * 0.165;
+      const BASE   = Math.min(w, h) * 0.195;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
       const n = collections.length;

@@ -1,0 +1,120 @@
+The filter tabs visually change, but the bubble data does not change.
+
+Fix the filter tab logic properly.
+
+Problem:
+Clicking these tabs currently does not update the visible bubble collection data:
+- Top Volume
+- Gainers
+- Losers
+- Floor Price
+- Listed
+
+Do not redesign the UI.
+Do not change the Magic Eden API provider.
+Do not change the bubble physics.
+Only fix the frontend state/data flow for filters.
+
+Expected behaviour:
+
+1. There must be one activeFilter state:
+activeFilter = "topVolume" | "gainers" | "losers" | "floorPrice" | "listed"
+
+2. Clicking each tab must:
+- update activeFilter
+- recompute the visibleCollections array
+- pass visibleCollections into the bubble chart component
+- pass visibleCollections into the bottom collection table/list
+- update the collection count
+- not just change button styling
+
+3. Create a single derived data function:
+
+getFilteredAndSortedCollections(collections, activeFilter, searchQuery, currentView)
+
+This function must return a NEW array and must not mutate the original collections array.
+
+4. Sorting/filtering rules:
+
+Top Volume:
+- show all collections
+- sort by volume24hSol descending
+- if volume24hSol is missing, use volumeAllSol
+- null/undefined values go to bottom
+
+Gainers:
+- only show collections where floorChange24hPercent > 0
+- sort by floorChange24hPercent descending
+
+Losers:
+- only show collections where floorChange24hPercent < 0
+- sort by floorChange24hPercent ascending, most negative first
+
+Floor Price:
+- show all collections
+- sort by floorPriceSol descending
+- null/undefined values go to bottom
+
+Listed:
+- show all collections
+- sort by listedCount descending
+- null/undefined values go to bottom
+
+5. Search must combine with filters:
+If searchQuery is active, first filter by search text, then apply activeFilter sorting/filtering.
+
+Search fields:
+- name
+- symbol
+- slug
+
+6. The bubble chart must receive the filtered/sorted array, not the raw collections array.
+
+Find the BubbleChart/BubbleCanvas/Bubbles component and make sure its data prop is:
+
+data={visibleCollections}
+
+not:
+data={collections}
+data={allCollections}
+data={marketCollections}
+data={rawCollections}
+
+7. Add temporary debug logs in development:
+
+console.log("activeFilter", activeFilter)
+console.log("visibleCollections count", visibleCollections.length)
+console.log("first 5 visible collections", visibleCollections.slice(0, 5).map(c => ({
+  name: c.name,
+  floorChange24hPercent: c.floorChange24hPercent,
+  volume24hSol: c.volume24hSol,
+  volumeAllSol: c.volumeAllSol,
+  floorPriceSol: c.floorPriceSol,
+  listedCount: c.listedCount
+})))
+
+8. Important React bug check:
+If the bubble physics component stores its own internal nodes on mount, it may ignore new props.
+Fix this by making the bubble component respond to data changes.
+
+Options:
+- useEffect inside bubble component to rebuild nodes when data changes
+or
+- pass key based on activeFilter/search/currentView to force rerender
+
+Example:
+<BubbleChart
+  key={`${currentView}-${activeFilter}-${searchQuery}-${visibleCollections.length}`}
+  data={visibleCollections}
+/>
+
+9. Verify manually:
+- Click Top Volume: order should change by volume.
+- Click Gainers: only positive movers should show.
+- Click Losers: only negative movers should show.
+- Click Floor Price: highest floor collections should appear largest/first depending on display logic.
+- Click Listed: most listed collections should appear first.
+- Bottom table/list must change too.
+- Bubble count should change for Gainers and Losers.
+
+Do not mark complete until the visible bubbles actually change when each tab is clicked.

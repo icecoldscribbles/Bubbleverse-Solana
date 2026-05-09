@@ -141,19 +141,52 @@ export default function AppPage() {
 
   const sorted = useMemo(() => {
     if (appMode === "portfolio") {
-      // Sort portfolio by estimated value descending
       return [...displayCollections].sort(
         (a, b) =>
           ((b.ownedNftCount ?? 0) * (b.floorPrice ?? 0)) -
           ((a.ownedNftCount ?? 0) * (a.floorPrice ?? 0))
       );
     }
-    const arr = [...displayCollections];
-    if (sortBy === "gainers")          arr.sort((a, b) => (b.floorChange24h ?? -999) - (a.floorChange24h ?? -999));
-    else if (sortBy === "losers")      arr.sort((a, b) => (a.floorChange24h ?? 999)  - (b.floorChange24h ?? 999));
-    else if (sortBy === "floorPrice")  arr.sort((a, b) => (b.floorPrice  ?? 0) - (a.floorPrice  ?? 0));
-    else if (sortBy === "listedCount") arr.sort((a, b) => (b.listedCount ?? 0) - (a.listedCount ?? 0));
-    else                               arr.sort((a, b) => (b.volume24h ?? 0) - (a.volume24h ?? 0));
+
+    // Null-last comparator helper
+    const nullLast = (av: number | null, bv: number | null, desc = true): number => {
+      if (av == null && bv == null) return 0;
+      if (av == null) return 1;   // nulls go to bottom
+      if (bv == null) return -1;
+      return desc ? bv - av : av - bv;
+    };
+
+    let arr = [...displayCollections];
+
+    if (sortBy === "gainers") {
+      // Only collections with positive 24h change
+      arr = arr.filter((c) => (c.floorChange24h ?? 0) > 0);
+      arr.sort((a, b) => nullLast(a.floorChange24h, b.floorChange24h, true));
+    } else if (sortBy === "losers") {
+      // Only collections with negative 24h change, most negative first
+      arr = arr.filter((c) => (c.floorChange24h ?? 0) < 0);
+      arr.sort((a, b) => nullLast(a.floorChange24h, b.floorChange24h, false));
+    } else if (sortBy === "floorPrice") {
+      arr.sort((a, b) => nullLast(a.floorPrice, b.floorPrice, true));
+    } else if (sortBy === "listedCount") {
+      arr.sort((a, b) => nullLast(a.listedCount, b.listedCount, true));
+    } else {
+      // Top Volume (default)
+      arr.sort((a, b) => nullLast(a.volume24h, b.volume24h, true));
+    }
+
+    if (import.meta.env.DEV) {
+      console.log("activeFilter", sortBy);
+      console.log("visibleCollections count", arr.length);
+      console.log("first 5 visible", arr.slice(0, 5).map((c) => ({
+        name: c.name,
+        floorChange24h: c.floorChange24h,
+        volume24h: c.volume24h,
+        floorPrice: c.floorPrice,
+        listedCount: c.listedCount,
+      })));
+    }
+
     return arr;
   }, [displayCollections, sortBy, appMode]);
 
@@ -194,7 +227,7 @@ export default function AppPage() {
           <div className="text-4xl mb-3">🎒</div>
           <div className="text-white/60 text-sm font-medium mb-1">No NFT collections found in this wallet.</div>
           <div className="text-white/30 text-xs">
-            {process.env.VITE_HELIUS_KEY === undefined && "Add a HELIUS_API_KEY secret to enable portfolio data."}
+            {!import.meta.env.VITE_HELIUS_KEY && "Add a HELIUS_API_KEY secret to enable portfolio data."}
           </div>
         </div>
       </div>
@@ -230,7 +263,10 @@ export default function AppPage() {
                 ) : isPortfolio && (!walletAddress || sorted.length === 0) ? (
                   <PortfolioEmpty />
                 ) : (
-                  <BubbleUniverse collections={sorted} />
+                  <BubbleUniverse
+                    key={`${sortBy}-${searchQuery}-${sorted.length}`}
+                    collections={sorted}
+                  />
                 )}
                 {!isLoadingAny && noResults && !isPortfolio && (
                   <div className="absolute inset-0 flex items-center justify-center pointer-events-none">

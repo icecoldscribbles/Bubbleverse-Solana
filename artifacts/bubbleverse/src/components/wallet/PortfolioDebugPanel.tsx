@@ -1,9 +1,7 @@
 interface PortfolioDebugPanelProps {
-  connected: boolean;
-  publicKey: string | null;
-  adapterName: string | null;
+  searchedWalletAddress: string | null;
+  isValidAddress: boolean;
   heliusKeyPresent: boolean | null;
-  heliusRpcPresent: boolean | null;
   queryStatus: "idle" | "pending" | "success" | "error";
   portfolioSource: string | undefined;
   rawNftTotal: number | null | undefined;
@@ -43,17 +41,18 @@ function keyFromSource(source: string | undefined, status: string) {
 }
 
 export function PortfolioDebugPanel({
-  connected,
-  publicKey,
-  adapterName,
+  searchedWalletAddress,
+  isValidAddress,
   heliusKeyPresent,
-  heliusRpcPresent,
   queryStatus,
   portfolioSource,
   rawNftTotal,
   mappedNftCount,
 }: PortfolioDebugPanelProps) {
   const { color: keyColor, label: keyLabel } = keyFromSource(portfolioSource, queryStatus);
+  const shortAddr = searchedWalletAddress
+    ? `${searchedWalletAddress.slice(0, 6)}…${searchedWalletAddress.slice(-4)}`
+    : "null";
 
   return (
     <div
@@ -75,21 +74,16 @@ export function PortfolioDebugPanel({
         <div className="px-3 py-2 space-y-[1px] divide-y divide-white/[0.04]">
 
           <div className={ROW}>
-            <span className={LBL}>connected</span>
-            <Val color={connected ? "text-[#16ff9d]" : "text-[#f645de]"}>{String(connected)}</Val>
-          </div>
-
-          <div className={ROW}>
-            <span className={LBL}>publicKey</span>
-            <Val color={publicKey ? "text-white/75" : "text-white/25"}>
-              {publicKey ? `${publicKey.slice(0, 6)}…${publicKey.slice(-4)}` : "null"}
+            <span className={LBL}>searched address</span>
+            <Val color={searchedWalletAddress ? "text-white/75" : "text-white/25"}>
+              {shortAddr}
             </Val>
           </div>
 
           <div className={ROW}>
-            <span className={LBL}>adapter</span>
-            <Val color={adapterName ? "text-white/75" : "text-white/25"}>
-              {adapterName ?? "null"}
+            <span className={LBL}>valid solana addr</span>
+            <Val color={boolColor(searchedWalletAddress !== null ? isValidAddress : null)}>
+              {searchedWalletAddress !== null ? boolLabel(isValidAddress) : "—"}
             </Val>
           </div>
 
@@ -99,12 +93,7 @@ export function PortfolioDebugPanel({
           </div>
 
           <div className={ROW}>
-            <span className={LBL}>helius rpc</span>
-            <Val color={boolColor(heliusRpcPresent)}>{boolLabel(heliusRpcPresent)}</Val>
-          </div>
-
-          <div className={ROW}>
-            <span className={LBL}>nft api status</span>
+            <span className={LBL}>api status</span>
             <Val color={statusColor(queryStatus)}>{queryStatus}</Val>
           </div>
 
@@ -114,7 +103,7 @@ export function PortfolioDebugPanel({
           </div>
 
           <div className={ROW}>
-            <span className={LBL}>raw nft total</span>
+            <span className={LBL}>raw nft count</span>
             <Val color={rawNftTotal != null && rawNftTotal > 0 ? "text-[#16ff9d]" : "text-white/35"}>
               {rawNftTotal != null ? String(rawNftTotal) : "—"}
             </Val>

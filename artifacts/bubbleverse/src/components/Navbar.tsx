@@ -1,38 +1,95 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "wouter";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
 import { useStore } from "@/store/useStore";
-import { Search, Settings, Menu, Copy, ExternalLink, LogOut, Package } from "lucide-react";
+import { Search, Settings, Menu, Copy, ExternalLink, X, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
 import { abbreviateAddress } from "@/lib/format";
+
+function isSolanaAddress(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed.length < 32 || trimmed.length > 44) return false;
+  try {
+    new PublicKey(trimmed);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function Navbar() {
   const {
     searchQuery, setSearchQuery,
     settingsOpen, setSettingsOpen,
     menuOpen, setMenuOpen,
-    walletAddress, setWalletModalOpen,
+    searchedWalletAddress, setSearchedWalletAddress,
     setAppMode,
+    walletInputFocusTick,
   } = useStore();
 
-  const { disconnect } = useWallet();
+  const inputRef = useRef<HTMLInputElement>(null);
 
-  const [walletMenuOpen, setWalletMenuOpen] = useState(false);
+  // Local input state — decoupled from both searchQuery and searchedWalletAddress
+  const [inputValue, setInputValue] = useState(searchQuery);
+  const [isValidAddress, setIsValidAddress] = useState(false);
+  const [showSuggestion, setShowSuggestion] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = () => {
-    if (!walletAddress) return;
-    navigator.clipboard.writeText(walletAddress);
+  // When walletInputFocusTick increments (triggered by ControlsBar / MenuPanel),
+  // focus and clear the search input
+  useEffect(() => {
+    if (walletInputFocusTick === 0) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [walletInputFocusTick]);
+
+  const handleInputChange = useCallback((value: string) => {
+    setInputValue(value);
+    const valid = isSolanaAddress(value);
+    setIsValidAddress(valid);
+    setShowSuggestion(valid && value.trim().length > 0);
+    // Only update collection search query when NOT a wallet address
+    if (!valid) {
+      setSearchQuery(value);
+    }
+  }, [setSearchQuery]);
+
+  const submitWalletAddress = useCallback((address: string) => {
+    const trimmed = address.trim();
+    setSearchedWalletAddress(trimmed);
+    setAppMode("portfolio");
+    setInputValue("");
+    setSearchQuery("");
+    setShowSuggestion(false);
+    setIsValidAddress(false);
+    inputRef.current?.blur();
+  }, [setSearchedWalletAddress, setAppMode, setSearchQuery]);
+
+  const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      if (isValidAddress) {
+        submitWalletAddress(inputValue);
+      }
+      // Non-address: collection search already live-filtered via setSearchQuery above
+    }
+    if (e.key === "Escape") {
+      setShowSuggestion(false);
+      inputRef.current?.blur();
+    }
+  }, [isValidAddress, inputValue, submitWalletAddress]);
+
+  const handleClearWallet = useCallback(() => {
+    setSearchedWalletAddress(null);
+    setAppMode("market");
+  }, [setSearchedWalletAddress, setAppMode]);
+
+  const handleCopyAddress = useCallback(() => {
+    if (!searchedWalletAddress) return;
+    navigator.clipboard.writeText(searchedWalletAddress);
     setCopied(true);
     setTimeout(() => setCopied(false), 1400);
-  };
-
-  const handleDisconnect = async () => {
-    setWalletMenuOpen(false);
-    await disconnect();
-    // WalletSync handles clearing walletAddress + setAppMode("market")
-  };
+  }, [searchedWalletAddress]);
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-[#071d43] shadow-md">
@@ -49,105 +106,137 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Search */}
-        <div className="flex-1 max-w-md mx-3 lg:mx-6">
+        {/* Smart search bar */}
+        <div className="flex-1 max-w-md mx-3 lg:mx-6 relative">
           <div className="relative group">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6193ea] group-focus-within:text-[#16ff9d] transition-colors pointer-events-none" />
             <Input
+              ref={inputRef}
               type="text"
-              placeholder="Search Solana collections..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search collections or paste wallet address..."
+              value={inputValue}
+              onChange={(e) => handleInputChange(e.target.value)}
+              onKeyDown={handleKeyDown}
+              onFocus={() => {
+                if (isValidAddress && inputValue.trim().length > 0) setShowSuggestion(true);
+              }}
+              onBlur={() => {
+                // Small delay so click on suggestion registers first
+                setTimeout(() => setShowSuggestion(false), 150);
+              }}
               className="w-full bg-[#0f2245] border-none text-white placeholder:text-[#6193ea] pl-10 h-9 text-sm focus-visible:ring-1 focus-visible:ring-[#16ff9d]"
             />
+            {inputValue && (
+              <button
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => { setInputValue(""); setSearchQuery(""); setIsValidAddress(false); setShowSuggestion(false); }}
+                className="absolute right-2 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center rounded-full hover:bg-white/10 text-white/30 hover:text-white/60 transition-all"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            )}
           </div>
+
+          {/* Wallet address suggestion dropdown */}
+          <AnimatePresence>
+            {showSuggestion && (
+              <motion.div
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.12 }}
+                className="absolute top-11 left-0 right-0 z-[70] bg-[#071d43] rounded-xl border border-[#16ff9d]/30 shadow-2xl overflow-hidden"
+              >
+                <div className="h-[2px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
+                <button
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => submitWalletAddress(inputValue)}
+                  className="w-full flex items-center gap-3 px-4 py-3 hover:bg-white/[0.05] transition-all text-left"
+                >
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#16ff9d]/20 to-[#f645de]/20 border border-[#16ff9d]/30 flex items-center justify-center shrink-0">
+                    <Wallet className="w-4 h-4 text-[#16ff9d]" />
+                  </div>
+                  <div>
+                    <div className="text-white/90 text-sm font-semibold">View wallet portfolio</div>
+                    <div className="text-white/35 text-xs font-mono mt-0.5 truncate max-w-[280px]">
+                      {inputValue.trim()}
+                    </div>
+                  </div>
+                  <div className="ml-auto text-[#16ff9d]/50 text-xs shrink-0">↵ Enter</div>
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Right cluster */}
         <div className="flex items-center gap-2 shrink-0">
 
-          {walletAddress ? (
-            /* ── Connected wallet chip + dropdown ── */
-            <div className="relative">
-              <button
-                onClick={() => setWalletMenuOpen(v => !v)}
-                className="flex items-center gap-2 h-9 pl-1.5 pr-3 rounded-full bg-[#0f2245] border border-[#16ff9d]/30 hover:border-[#16ff9d]/60 transition-all shadow-[0_0_10px_rgba(22,255,157,0.08)]"
-              >
+          {searchedWalletAddress ? (
+            /* ── Viewing wallet pill ── */
+            <div className="relative group">
+              <div className="flex items-center gap-1 h-9 pl-1.5 pr-1.5 rounded-full bg-[#0f2245] border border-[#16ff9d]/30">
                 {/* Gradient avatar */}
                 <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#16ff9d] to-[#f645de] flex items-center justify-center shrink-0">
                   <span className="text-[9px] font-black text-[#041128] leading-none">
-                    {walletAddress.slice(0, 2).toUpperCase()}
+                    {searchedWalletAddress.slice(0, 2).toUpperCase()}
                   </span>
                 </div>
-                <span className="text-xs font-mono font-semibold text-white/90 tracking-tight">
-                  {abbreviateAddress(walletAddress)}
-                </span>
-              </button>
-
-              {/* Dropdown menu */}
+                <div className="flex flex-col px-1.5">
+                  <span className="text-[9px] text-white/35 leading-none">Viewing</span>
+                  <span className="text-xs font-mono font-semibold text-white/90 tracking-tight leading-tight">
+                    {abbreviateAddress(searchedWalletAddress)}
+                  </span>
+                </div>
+                {/* Action buttons */}
+                <div className="flex items-center gap-0.5 ml-0.5">
+                  <button
+                    onClick={handleCopyAddress}
+                    title="Copy address"
+                    className="w-6 h-6 flex items-center justify-center rounded-full text-white/30 hover:text-[#16ff9d] hover:bg-[#16ff9d]/10 transition-all"
+                  >
+                    <Copy className="w-3 h-3" />
+                  </button>
+                  <a
+                    href={`https://solscan.io/account/${searchedWalletAddress}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="View on Solscan"
+                    className="w-6 h-6 flex items-center justify-center rounded-full text-white/30 hover:text-[#16ff9d] hover:bg-[#16ff9d]/10 transition-all"
+                  >
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                  <button
+                    onClick={handleClearWallet}
+                    title="Change wallet"
+                    className="w-6 h-6 flex items-center justify-center rounded-full text-white/30 hover:text-[#f645de] hover:bg-[#f645de]/10 transition-all"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              {/* Copy feedback */}
               <AnimatePresence>
-                {walletMenuOpen && (
-                  <>
-                    <div
-                      className="fixed inset-0 z-[60]"
-                      onClick={() => setWalletMenuOpen(false)}
-                    />
-                    <motion.div
-                      initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                      exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                      transition={{ type: 'spring', damping: 26, stiffness: 300, mass: 0.5 }}
-                      className="absolute top-11 right-0 z-[61] w-56 bg-[#071d43] rounded-2xl border border-white/[0.1] shadow-2xl overflow-hidden"
-                    >
-                      <div className="h-[2px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
-                      <div className="px-3 py-3">
-                        {/* Full address label */}
-                        <div className="text-[10px] text-white/25 font-mono px-2 pb-2 truncate">
-                          {walletAddress}
-                        </div>
-
-                        <WalletMenuItem
-                          icon={<Copy className="w-4 h-4" />}
-                          label={copied ? 'Copied!' : 'Copy Address'}
-                          onClick={handleCopy}
-                        />
-                        <a
-                          href={`https://solscan.io/account/${walletAddress}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setWalletMenuOpen(false)}
-                          className="w-full flex items-center gap-2.5 px-2 py-2.5 rounded-xl hover:bg-white/[0.06] text-white/65 hover:text-white transition-all text-sm"
-                        >
-                          <ExternalLink className="w-4 h-4 shrink-0 text-white/35" />
-                          View on Solscan
-                        </a>
-                        <WalletMenuItem
-                          icon={<Package className="w-4 h-4" />}
-                          label="Portfolio View"
-                          onClick={() => { setWalletMenuOpen(false); setAppMode('portfolio'); }}
-                        />
-
-                        <div className="h-px bg-white/[0.06] my-1.5" />
-
-                        <WalletMenuItem
-                          icon={<LogOut className="w-4 h-4" />}
-                          label="Disconnect"
-                          onClick={handleDisconnect}
-                          danger
-                        />
-                      </div>
-                    </motion.div>
-                  </>
+                {copied && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute top-11 right-0 bg-[#071d43] border border-[#16ff9d]/20 rounded-lg px-2 py-1 text-[10px] text-[#16ff9d] whitespace-nowrap"
+                  >
+                    Copied!
+                  </motion.div>
                 )}
               </AnimatePresence>
             </div>
           ) : (
-            /* ── Connect Wallet button ── */
+            /* ── Wallet Lookup button ── */
             <button
-              onClick={() => setWalletModalOpen(true)}
-              className="h-9 px-4 rounded-full bg-gradient-to-r from-[#16ff9d] to-[#f645de] text-[#041128] text-sm font-bold hover:opacity-90 active:scale-95 transition-all"
+              onClick={() => { inputRef.current?.focus(); inputRef.current?.select(); }}
+              className="h-9 px-4 rounded-full bg-gradient-to-r from-[#16ff9d] to-[#f645de] text-[#041128] text-sm font-bold hover:opacity-90 active:scale-95 transition-all flex items-center gap-1.5"
             >
-              Connect Wallet
+              <Wallet className="w-3.5 h-3.5" />
+              View Wallet
             </button>
           )}
 
@@ -176,28 +265,5 @@ export function Navbar() {
       {/* Gradient bar */}
       <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
     </header>
-  );
-}
-
-function WalletMenuItem({
-  icon, label, onClick, danger,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  onClick: () => void;
-  danger?: boolean;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`w-full flex items-center gap-2.5 px-2 py-2.5 rounded-xl transition-all text-sm text-left ${
-        danger
-          ? 'text-white/50 hover:text-[#f645de] hover:bg-[#f645de]/10'
-          : 'text-white/65 hover:text-white hover:bg-white/[0.06]'
-      }`}
-    >
-      <span className={`shrink-0 ${danger ? '' : 'text-white/35'}`}>{icon}</span>
-      {label}
-    </button>
   );
 }

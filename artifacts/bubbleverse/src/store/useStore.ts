@@ -61,30 +61,21 @@ interface StoreState {
   reduceMotion: boolean;
   setReduceMotion: (v: boolean) => void;
 
-  // ── Wallet ────────────────────────────────────────────────────────────────
-  walletAddress: string | null;
-  setWalletAddress: (addr: string | null) => void;
+  // ── Wallet lookup (address-based, no wallet-adapter) ─────────────────────
+  // The wallet address the user has typed/pasted and submitted for lookup
+  searchedWalletAddress: string | null;
+  setSearchedWalletAddress: (addr: string | null) => void;
 
-  walletModalOpen: boolean;
-  setWalletModalOpen: (v: boolean) => void;
+  // Bumping this tick tells Navbar to focus its wallet search input
+  walletInputFocusTick: number;
+  bumpWalletInputFocus: () => void;
 
-  walletMenuOpen: boolean;
-  setWalletMenuOpen: (v: boolean) => void;
-
-  // Portfolio data (not persisted — refetched on connect)
+  // Portfolio data (not persisted — refetched on each lookup)
   portfolioCollections: PortfolioCollection[];
   setPortfolioCollections: (cols: PortfolioCollection[]) => void;
 
   portfolioLoading: boolean;
   setPortfolioLoading: (v: boolean) => void;
-
-  // ── Wallet error (set by SolanaProvider onError, read by modal) ──────────
-  walletError: string | null;
-  setWalletError: (err: string | null) => void;
-
-  // ── Legacy compat ─────────────────────────────────────────────────────────
-  walletCollections: string[];
-  setWalletCollections: (slugs: string[]) => void;
 }
 
 export const useStore = create<StoreState>()(
@@ -142,26 +133,17 @@ export const useStore = create<StoreState>()(
       reduceMotion: false,
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
 
-      walletAddress: null,
-      setWalletAddress: (walletAddress) => set({ walletAddress }),
+      searchedWalletAddress: null,
+      setSearchedWalletAddress: (searchedWalletAddress) => set({ searchedWalletAddress }),
 
-      walletModalOpen: false,
-      setWalletModalOpen: (walletModalOpen) => set({ walletModalOpen }),
-
-      walletMenuOpen: false,
-      setWalletMenuOpen: (walletMenuOpen) => set({ walletMenuOpen }),
+      walletInputFocusTick: 0,
+      bumpWalletInputFocus: () => set((s) => ({ walletInputFocusTick: s.walletInputFocusTick + 1 })),
 
       portfolioCollections: [],
       setPortfolioCollections: (portfolioCollections) => set({ portfolioCollections }),
 
       portfolioLoading: false,
       setPortfolioLoading: (portfolioLoading) => set({ portfolioLoading }),
-
-      walletError: null,
-      setWalletError: (walletError) => set({ walletError }),
-
-      walletCollections: [],
-      setWalletCollections: (walletCollections) => set({ walletCollections }),
     }),
     {
       name: 'bubbleverse-storage',

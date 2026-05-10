@@ -1,6 +1,5 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useEffect, useCallback } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
 import { Navbar } from "@/components/Navbar";
 import { ControlsBar } from "@/components/ControlsBar";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
@@ -13,7 +12,7 @@ import { WalletCollectionSummary } from "@/components/wallet/WalletCollectionSum
 import { PortfolioDebugPanel } from "@/components/wallet/PortfolioDebugPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection, PortfolioCollection } from "@/lib/types";
-import { Wallet, RefreshCw, AlertTriangle } from "lucide-react";
+import { Search, RefreshCw, AlertTriangle } from "lucide-react";
 
 type DataSource = "magiceden" | "orbis" | "mock";
 
@@ -47,14 +46,11 @@ async function fetchWalletNfts(address: string): Promise<{
   if (import.meta.env.DEV) {
     console.log("[Helius] wallet NFT API response:", data);
     if (data.source === "none") {
-      console.warn("[Helius] source=none — HELIUS_API_KEY is not set on the server. Add it as a Replit secret.");
+      console.warn("[Helius] source=none — HELIUS_API_KEY is not set on the server.");
     } else if (data.source === "error") {
       console.error("[Helius] source=error — Helius DAS call failed. Check server logs.");
     } else {
       console.log(`[Helius] source=${data.source}, total NFTs=${data.total}, collections=${data.collections.length}`);
-      if (data.total === 0) {
-        console.warn("[Helius] No NFTs returned for wallet:", address);
-      }
     }
   }
 
@@ -104,47 +100,25 @@ export default function AppPage() {
     sortBy, timeframe, viewMode,
     searchQuery, watchlistOnly, watchlist,
     hideZeroMovements,
-    walletAddress,
+    searchedWalletAddress,
     appMode, setAppMode,
     portfolioCollections, setPortfolioCollections,
     portfolioLoading, setPortfolioLoading,
-    setWalletModalOpen,
+    bumpWalletInputFocus,
   } = useStore();
-
-  // ── Wallet adapter state ─────────────────────────────────────────────────────
-  const { connected, publicKey, wallet: walletAdapter } = useWallet();
 
   // ── App config (helius key / RPC presence) ───────────────────────────────────
   const { data: appConfig } = useQuery({
     queryKey: ["app-config"],
     queryFn: fetchAppConfig,
-    staleTime: Infinity,      // config doesn't change while the app is open
+    staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
 
-  // Dev logging — Helius config (fires once after config loads)
   useEffect(() => {
     if (!import.meta.env.DEV || !appConfig) return;
     console.log("[Config] Helius key detected:", appConfig.heliusKeyPresent);
-    console.log("[Config] Helius RPC detected:", appConfig.heliusRpcPresent);
   }, [appConfig]);
-
-  // Dev logging — wallet adapter state (fires when connection changes)
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    console.log("[Wallet] connected:", connected);
-    console.log("[Wallet] publicKey:", publicKey?.toBase58() ?? null);
-    console.log("[Wallet] adapter:", walletAdapter?.adapter?.name ?? null);
-    console.log("[Wallet] appMode:", appMode);
-  }, [connected, publicKey, walletAdapter, appMode]);
-
-  // Dev logging — Helius fetch trigger
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-    if (walletAddress && appMode === "portfolio") {
-      console.log("[Helius] Calling Helius for wallet:", walletAddress);
-    }
-  }, [walletAddress, appMode]);
 
   // ── Market data ──────────────────────────────────────────────────────────────
   const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
@@ -156,11 +130,10 @@ export default function AppPage() {
   });
 
   // ── Portfolio data ───────────────────────────────────────────────────────────
-  // Only fires when walletAddress is set AND appMode is "portfolio"
   const portfolioQuery = useQuery({
-    queryKey: ["wallet-nfts", walletAddress],
-    queryFn:  () => fetchWalletNfts(walletAddress!),
-    enabled:  !!walletAddress && appMode === "portfolio",
+    queryKey: ["wallet-nfts", searchedWalletAddress],
+    queryFn:  () => fetchWalletNfts(searchedWalletAddress!),
+    enabled:  !!searchedWalletAddress && appMode === "portfolio",
     staleTime: 3 * 60_000,
     refetchInterval: false,
   });
@@ -177,7 +150,6 @@ export default function AppPage() {
   // ── Collections to display ───────────────────────────────────────────────────
   const displayCollections = useMemo((): NFTCollection[] => {
     if (appMode === "portfolio") {
-      // Include all collections regardless of null floorPrice / floorChange24h
       const synth = portfolioCollections.map(portfolioToCollection);
       if (!searchQuery) return synth;
       const q = searchQuery.toLowerCase();
@@ -195,7 +167,6 @@ export default function AppPage() {
 
   const sorted = useMemo(() => {
     if (appMode === "portfolio") {
-      // Sort portfolio by estimated value, but keep collections with null floorPrice
       return [...displayCollections].sort(
         (a, b) => ((b.ownedNftCount ?? 0) * (b.floorPrice ?? 0)) - ((a.ownedNftCount ?? 0) * (a.floorPrice ?? 0))
       );
@@ -214,11 +185,6 @@ export default function AppPage() {
     else if (sortBy === "floorPrice") { arr.sort((a, b) => nullLast(a.floorPrice, b.floorPrice, true)); }
     else                              { arr.sort((a, b) => nullLast(a.volume24h, b.volume24h, true)); }
 
-    if (import.meta.env.DEV) {
-      console.log("activeFilter", sortBy);
-      console.log("visibleCollections count", arr.length);
-      console.log("first 5 visible", arr.slice(0, 5).map(c => ({ name: c.name, floorChange24h: c.floorChange24h, volume24h: c.volume24h, floorPrice: c.floorPrice, listedCount: c.listedCount })));
-    }
     return arr;
   }, [displayCollections, sortBy, appMode]);
 
@@ -228,40 +194,40 @@ export default function AppPage() {
     : isLoading;
   const portfolioSource  = portfolioQuery.data?.source;
   const portfolioIsError = portfolioQuery.isError || portfolioSource === "error";
-  // API key missing = server confirmed no key (runtime), OR config says no key (pre-fetch)
   const portfolioKeyMissing =
-    (portfolioSource === "none" && !!walletAddress) ||
-    (!!walletAddress && appConfig?.heliusKeyPresent === false);
-  const noResults    = !isLoadingAny && sorted.length === 0;
+    (portfolioSource === "none" && !!searchedWalletAddress) ||
+    (!!searchedWalletAddress && appConfig?.heliusKeyPresent === false);
+  const noResults = !isLoadingAny && sorted.length === 0;
 
   // ── Portfolio canvas overlay ─────────────────────────────────────────────────
-  // Rendered inside the canvas area only.  Never shown in the below-fold section.
   const PortfolioEmpty = () => {
-    // Not connected: show connect CTA
-    if (!walletAddress) {
+    // No address entered yet: show wallet lookup CTA
+    if (!searchedWalletAddress) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
           <div className="text-center max-w-xs px-4">
             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#16ff9d]/20 to-[#f645de]/20 border border-white/10 flex items-center justify-center mx-auto mb-4">
-              <Wallet className="w-7 h-7 text-[#16ff9d]/60" />
+              <Search className="w-7 h-7 text-[#16ff9d]/60" />
             </div>
-            <div className="text-white/80 text-base font-bold mb-2">Connect your wallet</div>
-            <div className="text-white/40 text-sm mb-4">Connect a Solana wallet to view your personal BubbleVerse.</div>
+            <div className="text-white/80 text-base font-bold mb-2">Look up a wallet</div>
+            <div className="text-white/40 text-sm mb-4">
+              Paste any Solana wallet address to view its NFT portfolio as a bubble universe.
+            </div>
             <button
-              onClick={() => setWalletModalOpen(true)}
+              onClick={() => bumpWalletInputFocus()}
               className="px-5 py-2.5 rounded-xl bg-[#16ff9d]/10 border border-[#16ff9d]/30 text-[#16ff9d] text-sm font-semibold hover:bg-[#16ff9d]/20 transition-all"
             >
-              Connect Wallet
+              Paste wallet address
             </button>
           </div>
         </div>
       );
     }
 
-    // Still loading: spinner is shown above this component — don't render
+    // Still loading
     if (portfolioLoading) return null;
 
-    // HELIUS_API_KEY missing: show a clear developer notice
+    // HELIUS_API_KEY missing
     if (portfolioKeyMissing) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
@@ -301,7 +267,7 @@ export default function AppPage() {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <div className="text-center max-w-xs px-4">
             <div className="text-4xl mb-3">⚠️</div>
-            <div className="text-white/75 text-sm font-semibold mb-1">Unable to load wallet NFTs</div>
+            <div className="text-white/75 text-sm font-semibold mb-1">Unable to load wallet NFTs right now</div>
             <div className="text-white/35 text-xs leading-relaxed mb-4">
               The Helius API call failed. Check the server logs for details.
             </div>
@@ -317,14 +283,14 @@ export default function AppPage() {
       );
     }
 
-    // Loaded but empty: wallet has no Solana NFT collections
+    // Loaded but empty
     return (
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="text-center max-w-xs px-4">
           <div className="text-4xl mb-3">🎒</div>
-          <div className="text-white/75 text-sm font-semibold mb-1">No Solana NFTs found in this wallet</div>
+          <div className="text-white/75 text-sm font-semibold mb-1">No Solana NFTs found for this wallet</div>
           <div className="text-white/35 text-xs leading-relaxed mb-4">
-            We scanned your wallet but found no Solana NFT collections. Try another wallet or check back later.
+            Try another wallet address or refresh in a moment.
           </div>
           <button
             onClick={refetchPortfolio}
@@ -349,10 +315,10 @@ export default function AppPage() {
             isRefreshing={isPortfolio ? portfolioLoading : isFetching}
             lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
           />
-          {isPortfolio && walletAddress && (
+          {isPortfolio && searchedWalletAddress && (
             <WalletCollectionSummary
               collections={portfolioCollections}
-              walletAddress={walletAddress}
+              walletAddress={searchedWalletAddress}
               isLoading={portfolioLoading}
               onRefresh={refetchPortfolio}
             />
@@ -364,11 +330,9 @@ export default function AppPage() {
         </div>
         {import.meta.env.DEV && isPortfolio && (
           <PortfolioDebugPanel
-            connected={connected}
-            publicKey={publicKey?.toBase58() ?? null}
-            adapterName={walletAdapter?.adapter?.name ?? null}
+            searchedWalletAddress={searchedWalletAddress}
+            isValidAddress={!!searchedWalletAddress}
             heliusKeyPresent={appConfig?.heliusKeyPresent ?? null}
-            heliusRpcPresent={appConfig?.heliusRpcPresent ?? null}
             queryStatus={portfolioQuery.status}
             portfolioSource={portfolioSource}
             rawNftTotal={portfolioQuery.data?.total}
@@ -401,7 +365,7 @@ export default function AppPage() {
               <div className="flex flex-col items-center gap-4">
                 <div className="w-16 h-16 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
                 <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
-                  {isPortfolio ? "Loading Portfolio" : "Loading Universe"}
+                  {isPortfolio ? "Loading Wallet NFTs" : "Loading Universe"}
                 </div>
               </div>
             </div>
@@ -409,7 +373,7 @@ export default function AppPage() {
             <PortfolioEmpty />
           ) : isPortfolio && sorted.length > 0 ? (
             <BubbleUniverse
-              key={`portfolio-${walletAddress}-${sorted.map(c => c.id).join(',')}`}
+              key={`portfolio-${searchedWalletAddress}-${sorted.map(c => c.id).join(',')}`}
               collections={sorted}
             />
           ) : !isPortfolio && sorted.length > 0 ? (
@@ -443,10 +407,10 @@ export default function AppPage() {
       <section className="bg-[#041128] border-t border-white/[0.04]">
         {isPortfolio ? (
           <>
-            {walletAddress && (
+            {searchedWalletAddress && (
               <WalletCollectionSummary
                 collections={portfolioCollections}
-                walletAddress={walletAddress}
+                walletAddress={searchedWalletAddress}
                 isLoading={isLoadingAny}
                 onRefresh={refetchPortfolio}
               />
@@ -461,11 +425,9 @@ export default function AppPage() {
 
       {import.meta.env.DEV && isPortfolio && (
         <PortfolioDebugPanel
-          connected={connected}
-          publicKey={publicKey?.toBase58() ?? null}
-          adapterName={walletAdapter?.adapter?.name ?? null}
+          searchedWalletAddress={searchedWalletAddress}
+          isValidAddress={!!searchedWalletAddress}
           heliusKeyPresent={appConfig?.heliusKeyPresent ?? null}
-          heliusRpcPresent={appConfig?.heliusRpcPresent ?? null}
           queryStatus={portfolioQuery.status}
           portfolioSource={portfolioSource}
           rawNftTotal={portfolioQuery.data?.total}

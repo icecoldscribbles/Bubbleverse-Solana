@@ -4,17 +4,16 @@ import { useStore } from "@/store/useStore";
 
 export default function PortfolioPage() {
   const [, navigate] = useLocation();
-  const { walletAddress, setWalletModalOpen, setAppMode } = useStore();
+  const { searchedWalletAddress, bumpWalletInputFocus, setAppMode } = useStore();
 
   useEffect(() => {
-    if (walletAddress) {
+    if (searchedWalletAddress) {
       setAppMode("portfolio");
-      navigate("/app");
     } else {
-      setWalletModalOpen(true);
-      navigate("/app");
+      bumpWalletInputFocus();
     }
-  }, [walletAddress, setAppMode, setWalletModalOpen, navigate]);
+    navigate("/app");
+  }, [searchedWalletAddress, setAppMode, bumpWalletInputFocus, navigate]);
 
   return null;
 }

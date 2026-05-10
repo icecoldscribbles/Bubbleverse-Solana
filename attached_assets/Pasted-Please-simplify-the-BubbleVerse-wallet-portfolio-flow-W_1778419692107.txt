@@ -1,0 +1,217 @@
+Please simplify the BubbleVerse wallet portfolio flow.
+
+We are scrapping wallet sign-in / wallet-adapter for now.
+
+Instead of connecting Phantom/Solflare/Backpack, users should be able to paste a Solana wallet address into a search/input field and view that wallet’s NFT portfolio.
+
+This is like:
+- Jupiter Portfolio
+- Solscan wallet search
+- NFT Eyes wallet lookup
+
+GOAL:
+Remove the broken wallet connect flow and replace it with a reliable wallet address lookup flow.
+
+DO NOT:
+- Do not use wallet-adapter for now.
+- Do not show Phantom/Solflare/Backpack connect modal.
+- Do not require wallet signature.
+- Do not require wallet approval.
+- Do not show “Connect Wallet” as the main CTA.
+- Do not fake NFT data.
+
+NEW UX:
+
+1. Header search
+Update the main search bar placeholder to:
+
+“Search collections or paste wallet address...”
+
+The search should support two modes:
+- Collection search
+- Wallet address lookup
+
+2. Wallet address detection
+When user pastes/types a Solana wallet address:
+- validate it as a Solana public key
+- if valid, show a dropdown/action:
+  “View wallet portfolio”
+- pressing Enter should load the wallet portfolio
+
+Use @solana/web3.js PublicKey validation:
+
+try {
+  new PublicKey(input);
+  valid = true;
+} catch {
+  valid = false;
+}
+
+3. Add wallet lookup tab/button
+Next to or under the main search bar, add a small tab/button:
+
+“Wallet Lookup”
+
+When clicked, show a dedicated wallet input:
+
+Placeholder:
+“Paste Solana wallet address...”
+
+Button:
+“View Portfolio”
+
+4. Remove wallet connect button
+Replace the current “Connect Wallet” button in the header with:
+
+“Wallet Lookup”
+
+or
+
+“View Wallet”
+
+When clicked, it opens/focuses the wallet address input.
+
+5. Portfolio View routing
+When a valid wallet address is submitted:
+- set activeView = "portfolio"
+- store searchedWalletAddress
+- call Helius getAssetsByOwner using that address
+- render the Figma-style Portfolio View UI
+
+6. Header connected state replacement
+Since there is no connected wallet, show:
+
+Viewing: 3ZKp...6raA
+
+instead of:
+
+Connected: 3ZKp...6raA
+
+Add a small clear/change button:
+“Change wallet”
+
+7. Helius API call
+Use the existing Replit Secrets:
+
+NEXT_PUBLIC_HELIUS_API_KEY
+NEXT_PUBLIC_HELIUS_RPC_URL
+
+Call Helius DAS API:
+
+method: getAssetsByOwner
+
+Payload:
+
+{
+  "jsonrpc": "2.0",
+  "id": "bubbleverse-wallet-lookup",
+  "method": "getAssetsByOwner",
+  "params": {
+    "ownerAddress": searchedWalletAddress,
+    "page": 1,
+    "limit": 100,
+    "displayOptions": {
+      "showFungible": false,
+      "showNativeBalance": false,
+      "showUnverifiedCollections": true,
+      "showCollectionMetadata": true
+    }
+  }
+}
+
+8. Portfolio View UI
+Use the attached Figma connected-wallet Portfolio View design, but rename the language from connected wallet to viewed wallet.
+
+The page should include:
+- Portfolio View active
+- wallet address pill: “Viewing: 3ZKp...6raA”
+- wallet NFT bubble canvas
+- Collection Summary
+- portfolio table
+- footer
+
+9. Empty state
+If Helius returns zero NFTs:
+Do not wipe the page.
+
+Keep the full Portfolio View layout and show inside the bubble canvas:
+
+“No Solana NFTs found for this wallet.”
+“Try another wallet address or refresh in a moment.”
+
+10. Loading state
+When wallet address is submitted:
+- show full Portfolio View layout
+- inside bubble canvas show:
+“Loading wallet NFTs...”
+
+11. Error state
+If Helius fails:
+- show:
+“Unable to load wallet NFTs right now.”
+- include a retry button
+- log the real error in console during development
+
+12. Search behaviour
+If input is a valid Solana wallet address:
+- route to Portfolio View
+
+If input is not a wallet address:
+- treat it as collection search
+
+13. Data mapping
+Map Helius assets into BubbleVerse bubble format:
+
+{
+  id: asset.id,
+  mintAddress: asset.id,
+  name: asset.content?.metadata?.name || asset.content?.metadata?.symbol || "Unnamed NFT",
+  image: asset.content?.links?.image || asset.content?.files?.[0]?.uri || null,
+  collectionName:
+    asset.grouping?.find((g) => g.group_key === "collection")?.group_value ||
+    asset.content?.metadata?.symbol ||
+    "Unknown Collection",
+  floorPrice: null,
+  changePercent: null,
+  value: null
+}
+
+Do not filter out NFTs because price/change data is null.
+Render “—” for unavailable values.
+
+14. Remove old wallet code
+Remove or disable:
+- wallet-adapter modal
+- Phantom/Solflare/Backpack selector
+- wallet signature flow
+- broken Connect Wallet state
+- old connected-wallet empty page
+
+Keep only address-based wallet lookup for now.
+
+15. Debug panel
+Add a temporary development-only debug panel on Portfolio View showing:
+
+- searchedWalletAddress
+- valid Solana address: true/false
+- Helius key detected: true/false
+- API status: idle/loading/success/error
+- raw NFT count returned
+- mapped NFT count rendered
+
+16. Acceptance test
+After this update:
+
+- Header says “Search collections or paste wallet address...”
+- I paste a Solana wallet address
+- Press Enter or click “View Portfolio”
+- App switches to Portfolio View
+- Header shows “Viewing: shortened address”
+- Helius getAssetsByOwner is called with that wallet address
+- Wallet NFTs render as bubbles if found
+- Collection Summary renders below
+- Portfolio table renders below
+- If zero NFTs, empty state appears inside the bubble canvas only
+- Market View still works
+- Collection search still works
+- No Phantom/Solflare/Backpack connect popup appears

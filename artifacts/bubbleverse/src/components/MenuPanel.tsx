@@ -51,7 +51,7 @@ export function MenuPanel() {
   const {
     menuOpen, setMenuOpen,
     appMode, setAppMode,
-    walletAddress, setWalletModalOpen,
+    searchedWalletAddress, bumpWalletInputFocus,
     settingsOpen, setSettingsOpen,
     watchlistOnly, setWatchlistOnly,
   } = useStore();
@@ -74,9 +74,9 @@ export function MenuPanel() {
   };
 
   const handlePortfolioView = () => {
-    if (!walletAddress) {
+    if (!searchedWalletAddress) {
       close();
-      setWalletModalOpen(true);
+      bumpWalletInputFocus();
     } else {
       setAppMode('portfolio');
       close();

@@ -53,7 +53,8 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
     viewMode, setViewMode,
     watchlistOnly, setWatchlistOnly,
     appMode, setAppMode,
-    walletAddress, setWalletModalOpen,
+    searchedWalletAddress,
+    bumpWalletInputFocus,
   } = useStore();
 
   const isPortfolio = appMode === "portfolio";
@@ -70,10 +71,11 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
   };
 
   const handlePortfolioView = () => {
-    if (walletAddress) {
+    if (searchedWalletAddress) {
       setAppMode("portfolio");
     } else {
-      setWalletModalOpen(true);
+      // Focus the wallet search input in the Navbar
+      bumpWalletInputFocus();
     }
   };
 
@@ -189,12 +191,12 @@ export function ControlsBar({ onRefresh, isRefreshing, lastUpdatedAt }: Controls
           <button
             onClick={handlePortfolioView}
             className={PILL(isPortfolio)}
-            title={walletAddress ? "Your wallet portfolio" : "Connect wallet to view portfolio"}
+            title={searchedWalletAddress ? "Your wallet portfolio" : "Paste a wallet address to view portfolio"}
           >
             <span className="flex items-center gap-1">
               <Wallet className="w-3 h-3" />
               Portfolio View
-              {!walletAddress && <span className="text-white/30 text-[10px]">↗</span>}
+              {!searchedWalletAddress && <span className="text-white/30 text-[10px]">↗</span>}
             </span>
           </button>
         </div>

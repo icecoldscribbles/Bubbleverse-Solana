@@ -1,0 +1,122 @@
+Please increase the NFT collection logo/avatar sizes across the entire BubbleVerse website.
+
+Current issue:
+The collection logo circles in the list/table views are too small and hard to see. They should be closer to Magic Eden’s NFT collection avatar size.
+
+GOAL:
+Make collection logos larger, clearer, and more premium across all BubbleVerse list, table, search, portfolio, and collection summary views.
+
+REFERENCE:
+Use the attached Magic Eden screenshots as the size reference.
+
+REQUIRED CHANGES:
+
+1. Global collection logo/avatar size
+Increase collection avatar circles from the current small size to approximately:
+
+Desktop:
+- 48px to 56px diameter
+
+Mobile:
+- 40px to 48px diameter
+
+Use responsive sizing if needed.
+
+2. Apply across the whole website
+Update this everywhere collection logos appear:
+
+- main collection table/list
+- Trending list
+- Gainers list
+- Losers list
+- High Floor list
+- Wallet Lookup / Portfolio View
+- Collection Summary table
+- search results dropdown
+- watchlist if present
+- any side panels or collection cards
+
+Do not only update one page.
+
+3. Make the collection column wider
+Increase the width and spacing of the collection column so the larger logos do not feel cramped.
+
+Collection row layout should feel closer to Magic Eden:
+
+[number] [larger circular logo] [collection name]
+
+Recommended spacing:
+- avatar margin-right: 16px to 20px
+- row height: at least 72px to 84px
+- collection name font: slightly larger and easier to read
+
+4. Keep logos circular
+Make sure all collection images remain:
+- circular
+- object-fit: cover
+- centered
+- not stretched
+- not pixelated if high-res image exists
+
+Use fallback logo if image is missing.
+
+5. Update row height
+Increase table/list row height to match the bigger logo.
+
+Current rows feel too thin.
+Make rows feel more premium and easier to scan.
+
+6. Typography
+Slightly increase collection name size and weight where needed.
+
+Suggested:
+- collection name: 16px–18px desktop
+- collection name: 15px–16px mobile
+- font-weight: 600 or 700
+
+7. Do not break layout
+Make sure the larger logos do not:
+- overlap text
+- clip inside rows
+- break mobile layout
+- push columns off screen
+- make the table horizontally unusable
+
+8. Reusable component
+If there is a shared component like:
+
+CollectionAvatar
+CollectionLogo
+CollectionRow
+NFTCollectionRow
+
+update the shared component so the change applies globally.
+
+If no shared component exists, create one and replace duplicate avatar code with it.
+
+Example component style:
+
+.collection-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .collection-avatar {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+9. Acceptance test
+After the update:
+- collection logos look close to Magic Eden size
+- rows feel more spacious
+- names are easier to read
+- no clipping
+- no distorted logos
+- change applies across the whole website
+- mobile still looks clean

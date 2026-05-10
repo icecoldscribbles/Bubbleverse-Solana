@@ -58,19 +58,19 @@ export default function TrendingPage() {
                 {isLoading
                   ? Array.from({ length: 12 }).map((_, i) => (
                     <tr key={i} className="border-b border-white/[0.03]">
-                      <td className="px-4 py-3.5"><Skeleton className="h-3 w-4 bg-white/5" /></td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <Skeleton className="w-9 h-9 rounded-full bg-white/5 shrink-0" />
+                      <td className="px-4 py-4"><Skeleton className="h-3 w-4 bg-white/5" /></td>
+                      <td className="px-4 py-4">
+                        <div className="flex items-center gap-4">
+                          <Skeleton className="w-[52px] h-[52px] rounded-full bg-white/5 shrink-0" />
                           <Skeleton className="h-3.5 w-32 bg-white/5" />
                         </div>
                       </td>
-                      <td className="px-4 py-3.5"><Skeleton className="h-3.5 w-16 bg-white/5 ml-auto" /></td>
-                      <td className="px-4 py-3.5"><Skeleton className="h-3.5 w-12 bg-white/5 ml-auto" /></td>
-                      <td className="px-4 py-3.5"><Skeleton className="h-3.5 w-16 bg-white/5 ml-auto" /></td>
-                      <td className="px-4 py-3.5"><Skeleton className="h-3.5 w-10 bg-white/5 ml-auto" /></td>
-                      <td className="px-4 py-3.5"><Skeleton className="h-3.5 w-4 bg-white/5 mx-auto" /></td>
-                      <td className="px-4 py-3.5"><Skeleton className="h-7 w-14 bg-white/5 ml-auto rounded-full" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-3.5 w-16 bg-white/5 ml-auto" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-3.5 w-12 bg-white/5 ml-auto" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-3.5 w-16 bg-white/5 ml-auto" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-3.5 w-10 bg-white/5 ml-auto" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-3.5 w-4 bg-white/5 mx-auto" /></td>
+                      <td className="px-4 py-4"><Skeleton className="h-7 w-14 bg-white/5 ml-auto rounded-full" /></td>
                     </tr>
                   ))
                   : data?.collections.map((collection, i) => {
@@ -85,38 +85,38 @@ export default function TrendingPage() {
                         data-testid={`trending-row-${collection.slug}`}
                       >
                         {/* Row number */}
-                        <td className="px-4 py-3.5 text-white/25 font-mono text-sm text-center">{i + 1}</td>
+                        <td className="px-4 py-4 text-white/25 font-mono text-sm text-center">{i + 1}</td>
 
                         {/* Collection name */}
-                        <td className="px-4 py-3.5">
-                          <div className="flex items-center gap-3">
-                            <CollectionAvatar src={collection.image} name={collection.name} size="sm" className="shrink-0" />
-                            <span className="font-semibold text-white text-sm">{collection.name}</span>
+                        <td className="px-4 py-4">
+                          <div className="flex items-center gap-4">
+                            <CollectionAvatar src={collection.image} name={collection.name} size="md" className="shrink-0" />
+                            <span className="font-semibold text-white text-[15px]">{collection.name}</span>
                           </div>
                         </td>
 
                         {/* Floor */}
-                        <td className="px-4 py-3.5 text-white/80 font-medium text-sm text-right tabular-nums">
+                        <td className="px-4 py-4 text-white/80 font-medium text-sm text-right tabular-nums">
                           {formatFloor(collection.floorPrice, collection.floorCurrency)}
                         </td>
 
                         {/* 24h change */}
-                        <td className={`px-4 py-3.5 font-semibold text-sm text-right tabular-nums ${chgClass}`}>
+                        <td className={`px-4 py-4 font-semibold text-sm text-right tabular-nums ${chgClass}`}>
                           {formatPercent(collection.floorChange24h)}
                         </td>
 
                         {/* Volume */}
-                        <td className="px-4 py-3.5 text-white/60 text-sm text-right tabular-nums">
+                        <td className="px-4 py-4 text-white/60 text-sm text-right tabular-nums">
                           {formatVolume(collection.volume24h, collection.floorCurrency)}
                         </td>
 
                         {/* Listed */}
-                        <td className="px-4 py-3.5 text-white/50 text-sm text-right tabular-nums">
+                        <td className="px-4 py-4 text-white/50 text-sm text-right tabular-nums">
                           {collection.listedCount?.toLocaleString() ?? "—"}
                         </td>
 
                         {/* Watchlist star */}
-                        <td className="px-4 py-3.5 text-center">
+                        <td className="px-4 py-4 text-center">
                           <button
                             onClick={(e) => toggleWatch(e, collection)}
                             className="p-1.5 rounded-full hover:bg-white/10 transition-colors opacity-0 group-hover:opacity-100"
@@ -127,7 +127,7 @@ export default function TrendingPage() {
                         </td>
 
                         {/* Buy button */}
-                        <td className="px-4 py-3.5 text-right">
+                        <td className="px-4 py-4 text-right">
                           <a
                             href={buyUrl}
                             target="_blank"

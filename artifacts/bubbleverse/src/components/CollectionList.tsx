@@ -29,8 +29,8 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
     return (
       <div className={`${containerClass} flex flex-col overflow-hidden`}>
         {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="flex items-center px-3 py-2.5 gap-3 border-b border-white/[0.04]">
-            <Skeleton className="w-9 h-9 rounded-full bg-white/5 shrink-0" />
+          <div key={i} className="flex items-center px-3 py-3.5 gap-3 border-b border-white/[0.04]">
+            <Skeleton className="w-11 h-11 rounded-full bg-white/5 shrink-0" />
             <div className="flex-1 space-y-1.5">
               <Skeleton className="h-3 w-24 bg-white/5" />
               <Skeleton className="h-2.5 w-16 bg-white/5" />
@@ -60,7 +60,7 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
           <div
             key={collection.id}
             onClick={() => setSelectedCollection(collection)}
-            className={`group flex items-center px-3 py-2 gap-2.5 cursor-pointer border-b border-white/[0.04] transition-colors
+            className={`group flex items-center px-3 py-3.5 gap-3 cursor-pointer border-b border-white/[0.04] transition-colors
               ${isSelected
                 ? 'bg-[rgba(22,255,157,0.07)] border-l-2 border-l-[#16ff9d]'
                 : 'hover:bg-white/[0.04] border-l-2 border-l-transparent'
@@ -73,7 +73,7 @@ export function CollectionList({ collections, isLoading, fullWidth = false }: Co
             <CollectionAvatar src={collection.image} name={collection.name} size="sm" className="shrink-0" />
 
             <div className="flex-1 min-w-0">
-              <div className="text-xs font-semibold text-white truncate leading-tight">{collection.name}</div>
+              <div className="text-sm font-semibold text-white truncate leading-tight">{collection.name}</div>
               <div className="flex items-center gap-1.5 mt-0.5">
                 <span className="text-[10px] text-white/40">
                   {formatFloor(collection.floorPrice, collection.floorCurrency)}

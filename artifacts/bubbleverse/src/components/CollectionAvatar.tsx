@@ -9,10 +9,10 @@ interface CollectionAvatarProps {
 }
 
 const sizeMap = {
-  sm: { cls: 'w-[28px] h-[28px]', text: 'text-[10px]' },
-  md: { cls: 'w-[40px] h-[40px]', text: 'text-xs'     },
-  lg: { cls: 'w-[56px] h-[56px]', text: 'text-base'   },
-  xl: { cls: 'w-[80px] h-[80px]', text: 'text-xl'     },
+  sm: { cls: 'w-[44px] h-[44px]', text: 'text-xs'   },
+  md: { cls: 'w-[52px] h-[52px]', text: 'text-sm'   },
+  lg: { cls: 'w-[64px] h-[64px]', text: 'text-base' },
+  xl: { cls: 'w-[80px] h-[80px]', text: 'text-xl'   },
 };
 
 function getInitials(name: string): string {

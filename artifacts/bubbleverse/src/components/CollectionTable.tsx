@@ -158,13 +158,16 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                 {isLoading
                   ? Array.from({ length: 8 }).map((_, i) => (
                     <tr key={i} className="border-b border-white/[0.03]">
-                      <td className="pl-4 pr-2 py-3.5"><Skeleton className="h-3 w-4 bg-white/5" /></td>
-                      {COLS.map(c => (
-                        <td key={c.key} className="px-3 py-3.5">
-                          <Skeleton className="h-3 w-16 bg-white/5 ml-auto" />
+                      <td className="pl-4 pr-2 py-4"><Skeleton className="h-3 w-4 bg-white/5" /></td>
+                      {COLS.map((c, ci) => (
+                        <td key={c.key} className="px-3 py-4">
+                          {ci === 0
+                            ? <div className="flex items-center gap-4"><Skeleton className="w-[52px] h-[52px] rounded-full bg-white/5 shrink-0" /><Skeleton className="h-3.5 w-32 bg-white/5" /></div>
+                            : <Skeleton className="h-3 w-16 bg-white/5 ml-auto" />
+                          }
                         </td>
                       ))}
-                      <td className="px-3 py-3.5">
+                      <td className="px-3 py-4">
                         <Skeleton className="h-7 w-14 bg-white/5 ml-auto rounded-lg" />
                       </td>
                     </tr>
@@ -195,13 +198,13 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
                         data-testid={`table-row-${col.slug}`}
                       >
                         {/* Row number */}
-                        <td className="pl-4 pr-2 py-3.5 text-white/25 font-mono text-sm text-center">{idx + 1}</td>
+                        <td className="pl-4 pr-2 py-4 text-white/25 font-mono text-sm text-center">{idx + 1}</td>
 
                         {/* Collection name */}
-                        <td className="px-3 py-3.5">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <CollectionAvatar src={col.image} name={col.name} size="sm" className="shrink-0" />
-                            <span className="text-white font-semibold text-sm truncate max-w-[160px]">{col.name}</span>
+                        <td className="px-3 py-4">
+                          <div className="flex items-center gap-4 min-w-0">
+                            <CollectionAvatar src={col.image} name={col.name} size="md" className="shrink-0" />
+                            <span className="text-white font-semibold text-[15px] truncate max-w-[180px]">{col.name}</span>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -216,40 +219,40 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
 
                         {isPortfolio ? (
                           <>
-                            <td className="px-3 py-3.5 text-right text-white font-bold tabular-nums text-sm">
+                            <td className="px-3 py-4 text-right text-white font-bold tabular-nums text-sm">
                               {col.ownedNftCount ?? '—'}
                             </td>
-                            <td className="px-3 py-3.5 text-right text-white/80 font-medium tabular-nums text-sm">
+                            <td className="px-3 py-4 text-right text-white/80 font-medium tabular-nums text-sm">
                               {formatFloor(col.floorPrice, col.floorCurrency)}
                             </td>
-                            <td className="px-3 py-3.5 text-right text-white/70 tabular-nums text-sm">
+                            <td className="px-3 py-4 text-right text-white/70 tabular-nums text-sm">
                               {col.ownedNftCount && col.floorPrice
                                 ? formatVolume(col.ownedNftCount * col.floorPrice, col.floorCurrency)
                                 : '—'}
                             </td>
-                            <td className={`px-3 py-3.5 text-right font-semibold tabular-nums text-sm ${cc}`}>
+                            <td className={`px-3 py-4 text-right font-semibold tabular-nums text-sm ${cc}`}>
                               {chg != null ? formatPercent(chg) : '—'}
                             </td>
                           </>
                         ) : (
                           <>
-                            <td className="px-3 py-3.5 text-right text-white/80 font-medium tabular-nums text-sm">
+                            <td className="px-3 py-4 text-right text-white/80 font-medium tabular-nums text-sm">
                               {formatFloor(col.floorPrice, col.floorCurrency)}
                             </td>
-                            <td className="px-3 py-3.5 text-right text-white/55 tabular-nums text-sm">
+                            <td className="px-3 py-4 text-right text-white/55 tabular-nums text-sm">
                               {col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}
                             </td>
-                            <td className="px-3 py-3.5 text-right text-white/70 tabular-nums text-sm">
+                            <td className="px-3 py-4 text-right text-white/70 tabular-nums text-sm">
                               {formatVolume(vol, col.floorCurrency)}
                             </td>
-                            <td className={`px-3 py-3.5 text-right font-semibold tabular-nums text-sm ${cc}`}>
+                            <td className={`px-3 py-4 text-right font-semibold tabular-nums text-sm ${cc}`}>
                               {chg != null ? formatPercent(chg) : '—'}
                             </td>
                           </>
                         )}
 
                         {/* Buy button */}
-                        <td className="px-3 py-3.5 text-right">
+                        <td className="px-3 py-4 text-right">
                           <a
                             href={buyUrl}
                             target="_blank"

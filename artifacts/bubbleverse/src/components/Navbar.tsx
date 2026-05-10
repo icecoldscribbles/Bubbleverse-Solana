@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "wouter";
 import { PublicKey } from "@solana/web3.js";
 import { useStore } from "@/store/useStore";
-import { Search, Settings, Menu, Copy, ExternalLink, X, Wallet } from "lucide-react";
+import { Search, Settings, Menu, Copy, ExternalLink, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
 import { abbreviateAddress } from "@/lib/format";
@@ -172,9 +172,9 @@ export function Navbar() {
         {/* Right cluster */}
         <div className="flex items-center gap-2 shrink-0">
 
-          {searchedWalletAddress ? (
-            /* ── Viewing wallet pill ── */
-            <div className="relative group">
+          {searchedWalletAddress && (
+            /* ── Viewing wallet pill — only shown when a wallet is loaded ── */
+            <div className="relative">
               <div className="flex items-center gap-1 h-9 pl-1.5 pr-1.5 rounded-full bg-[#0f2245] border border-[#16ff9d]/30">
                 {/* Gradient avatar */}
                 <div className="w-6 h-6 rounded-full bg-gradient-to-br from-[#16ff9d] to-[#f645de] flex items-center justify-center shrink-0">
@@ -208,7 +208,7 @@ export function Navbar() {
                   </a>
                   <button
                     onClick={handleClearWallet}
-                    title="Change wallet"
+                    title="Clear wallet"
                     className="w-6 h-6 flex items-center justify-center rounded-full text-white/30 hover:text-[#f645de] hover:bg-[#f645de]/10 transition-all"
                   >
                     <X className="w-3 h-3" />
@@ -229,15 +229,6 @@ export function Navbar() {
                 )}
               </AnimatePresence>
             </div>
-          ) : (
-            /* ── Wallet Lookup button ── */
-            <button
-              onClick={() => { inputRef.current?.focus(); inputRef.current?.select(); }}
-              className="h-9 px-4 rounded-full bg-gradient-to-r from-[#16ff9d] to-[#f645de] text-[#041128] text-sm font-bold hover:opacity-90 active:scale-95 transition-all flex items-center gap-1.5"
-            >
-              <Wallet className="w-3.5 h-3.5" />
-              View Wallet
-            </button>
           )}
 
           <button

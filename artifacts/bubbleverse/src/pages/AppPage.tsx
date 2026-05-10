@@ -313,7 +313,6 @@ export default function AppPage() {
           <ControlsBar
             onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
             isRefreshing={isPortfolio ? portfolioLoading : isFetching}
-            lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
           />
           {isPortfolio && searchedWalletAddress && (
             <WalletCollectionSummary
@@ -357,7 +356,6 @@ export default function AppPage() {
         <ControlsBar
           onRefresh={isPortfolio ? refetchPortfolio : () => refetch()}
           isRefreshing={isPortfolio ? portfolioLoading : isFetching}
-          lastUpdatedAt={isPortfolio ? undefined : dataUpdatedAt || undefined}
         />
         <div className="flex-1 relative overflow-hidden bg-[radial-gradient(ellipse_at_center,_#071d43_0%,_#041128_70%)] min-h-0">
           {isLoadingAny ? (

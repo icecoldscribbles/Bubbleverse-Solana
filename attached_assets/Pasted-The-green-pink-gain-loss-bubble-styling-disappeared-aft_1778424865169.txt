@@ -1,0 +1,130 @@
+The green/pink gain-loss bubble styling disappeared after the API/data fix.
+
+This is likely a data mapping issue, not just a CSS issue.
+
+Please audit the market data mapper and bubble component together.
+
+CURRENT ISSUE:
+The old BubbleVerse version showed clear:
+- green bubbles for gainers
+- pink/purple bubbles for losers
+- percentage change labels inside bubbles
+
+After the API fix, many bubbles now look neutral/blue and the gain/loss styling is missing.
+
+I think the API mapping changed the field names or stopped passing changePercent into the Bubble component.
+
+TASK 1 — CHECK EXPECTED BUBBLE DATA SHAPE
+Find the Bubble / MarketBubble / BubbleCanvas component and confirm what field it expects for gain/loss styling.
+
+Likely fields:
+- changePercent
+- percentageChange
+- change24h
+- floorChange24h
+- volumeChange24h
+
+Make the app use ONE canonical field:
+
+changePercent
+
+All market collections passed to bubbles should include:
+
+{
+  id,
+  name,
+  image,
+  floorPrice,
+  changePercent,
+  volume24h,
+  listedCount,
+  collectionId,
+  source
+}
+
+TASK 2 — FIX API MAPPER
+Find the API response mapping file.
+
+Map the real API change field into:
+
+changePercent
+
+Use the best available real field from the API, in this priority order:
+
+1. floor price 24h percentage change if available
+2. collection 24h percentage change if available
+3. volume 24h percentage change if that is the only available change field
+4. null if no real change field exists
+
+Do NOT use Math.random.
+Do NOT generate fake changes.
+Do NOT hardcode changes.
+
+If no real change exists, set:
+
+changePercent: null
+
+TASK 3 — FIX BUBBLE STYLING LOGIC
+In the Bubble component, use:
+
+const hasChange = typeof changePercent === "number";
+const isGainer = hasChange && changePercent > 0;
+const isLoser = hasChange && changePercent < 0;
+
+If isGainer:
+- green glow
+- green border/tint
+- green text
+- show +X.XX%
+
+If isLoser:
+- pink/purple glow
+- pink/red border/tint
+- pink text
+- show -X.XX%
+
+If changePercent is null:
+- neutral blue/grey styling
+- show “—” for change
+
+TASK 4 — RESTORE OLD VISUAL FEEL
+Restore the previous BubbleVerse visual language:
+
+Positive:
+- green glow / green bubble aura
+- green percentage text
+
+Negative:
+- pink/purple glow / magenta bubble aura
+- pink/red percentage text
+
+Neutral:
+- subtle dark blue/grey
+
+Important:
+I only wanted the full-width header gradient bar removed.
+I did NOT want the bubble gain/loss colours removed.
+
+TASK 5 — ADD DEBUG INFO IN DEVELOPMENT
+Add a dev-only debug log for the first 10 mapped collections:
+
+console.table(mappedCollections.slice(0, 10).map(c => ({
+  name: c.name,
+  floorPrice: c.floorPrice,
+  changePercent: c.changePercent,
+  rawChangeField: c.rawChangeField,
+  source: c.source
+})));
+
+This will confirm whether changePercent is actually being passed to the bubbles.
+
+TASK 6 — ACCEPTANCE TEST
+After fixing:
+- Bubble data includes changePercent
+- Positive change bubbles are green
+- Negative change bubbles are pink/purple
+- Neutral/missing change bubbles are grey/blue
+- Percent labels appear again
+- No fake/random changes are created
+- Header gradient bar remains removed
+- Floor prices still come from the corrected API mapping

@@ -131,21 +131,16 @@ export default function AppPage() {
 
   useEffect(() => {
     if (!import.meta.env.DEV || !data) return;
-    console.log("[Market] data source:", data.source);
-    console.log("[Market] collection count:", data.collections.length);
-    console.log("[Market] sample (first 5):", data.collections.slice(0, 5).map(c => ({
+    console.log(`[Market] source=${data.source}  count=${data.collections.length}`);
+    console.table(data.collections.slice(0, 10).map(c => ({
       name:          c.name,
-      slug:          c.slug,
-      dataSource:    c.dataSource,
       floorPrice:    c.floorPrice,
-      floorCurrency: c.floorCurrency,
       floorChange24h: c.floorChange24h,
       volume24h:     c.volume24h,
-      topOffer:      c.topOffer,
-      listedCount:   c.listedCount,
+      dataSource:    c.dataSource,
     })));
     if (data.source === "mock") {
-      console.warn("[Market] ⚠️  Using MOCK data — Magic Eden API is unreachable.");
+      console.warn("[Market] Using MOCK data — Magic Eden API is unreachable.");
     }
   }, [data]);
 

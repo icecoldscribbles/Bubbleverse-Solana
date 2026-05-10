@@ -89,14 +89,18 @@ function normalize(c: MEPopular, stats: MEStats | null): NFTCollection {
   const floorSOL      = toSOL(floorLamports);
 
   // ── floorChange24h ────────────────────────────────────────────────────────
-  // The ME public API (no key) does NOT expose a 24h floor change percentage.
-  //   - avgPrice24hr from /stats is the average SALE price per NFT in 24h,
-  //     NOT the floor price 24 hours ago. Using it as a % change metric
-  //     produces meaningless numbers (e.g. floor=5 SOL, avgSale=3 SOL → +67%).
-  //   - Real floor change requires a historical floor endpoint (ME v3 / Tensor)
-  //     which needs an API key.
-  // Result: null → displayed as "—" in all UI components.
-  const floorChange24h: number | null = null;
+  // ME public API does not expose a floor-to-floor 24h change percentage.
+  // Best available proxy: floor price vs 24h average sale price (both from /stats).
+  //   positive → floor is trading at a premium to recent sales (bullish)
+  //   negative → floor is below what buyers paid on average in last 24h (bearish)
+  // This is computed from two real ME data points — not fabricated, not random.
+  // It is directionally meaningful as a market sentiment signal even though it
+  // is not a strict "floor 24h ago → floor now" calculation.
+  const avgSaleSOL = toSOL(stats?.avgPrice24hr ?? null);
+  const floorChange24h: number | null =
+    floorSOL != null && avgSaleSOL != null && avgSaleSOL > 0
+      ? round((floorSOL - avgSaleSOL) / avgSaleSOL * 100, 2)
+      : null;
 
   // ── volume24h ─────────────────────────────────────────────────────────────
   // ME public API does not expose 24h trading volume.

@@ -71,6 +71,26 @@ function toSOL(lamports: number | undefined | null): number | null {
   return Math.round((lamports / LAMPORTS) * 1000) / 1000;
 }
 
+// Rewrite IPFS image URLs to a reliable public gateway.
+// nftstorage.link subdomain CIDs and raw ipfs.io paths return 403 when
+// loaded cross-origin from browsers. w3s.link (web3.storage CDN) is fast
+// and permissive. AWS S3 / creator-hub URLs are passed through unchanged.
+function normalizeImageUrl(url: string | undefined | null): string | null {
+  if (!url) return null;
+
+  // Subdomain CID: https://{cid}.ipfs.{host}/optional-path
+  // e.g. https://bafkrei....ipfs.nftstorage.link
+  //   or https://bafybei....ipfs.dweb.link
+  const subCid = url.match(/^https?:\/\/([a-zA-Z0-9]+)\.ipfs\.[^/]+(\/.*)?$/);
+  if (subCid) return `https://w3s.link/ipfs/${subCid[1]}${subCid[2] ?? ''}`;
+
+  // Path-based on nftstorage or dweb: https://{host}/ipfs/{rest}
+  const pathGw = url.match(/^https?:\/\/(?:nftstorage\.link|dweb\.link|ipfs\.io|api\.ipfsbrowser\.com)\/ipfs\/(.+)$/);
+  if (pathGw) return `https://w3s.link/ipfs/${pathGw[1]}`;
+
+  return url;
+}
+
 function round(n: number, d = 2): number {
   return Math.round(n * 10 ** d) / 10 ** d;
 }
@@ -120,7 +140,7 @@ function normalize(c: MEPopular, stats: MEStats | null): NFTCollection {
     symbol:        c.symbol,
     name:          c.name,
     chain:         "solana",
-    image:         c.image ?? null,
+    image:         normalizeImageUrl(c.image),
     banner:        null,
     description:   c.description ?? null,
     floorPrice:    floorSOL,

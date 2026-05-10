@@ -1,0 +1,190 @@
+The latest fix restored some market data and gain/loss styling, but it broke collection logos/images.
+
+Current issue:
+NFT collection logos are missing in both:
+- bubble canvas
+- collection/list/table columns
+
+Instead of real NFT collection logos, BubbleVerse is showing fallback initials like:
+ML, SG, CL, OB, FF, TE
+
+This is wrong.
+
+The app must show the real collection image/logo wherever available.
+
+Please fix the collection image/logo mapping without breaking the corrected API data.
+
+TASK 1 — AUDIT IMAGE FIELD MAPPING
+Find the market data mapper that converts API response into BubbleVerse collection objects.
+
+Each collection object passed into the app must include a canonical image field:
+
+{
+  id,
+  name,
+  image,
+  logo,
+  symbol,
+  floorPrice,
+  changePercent,
+  volume24h,
+  listedCount,
+  source
+}
+
+Use one canonical field for rendering:
+
+image
+
+If the API provides logo/image under a different field, map it into image.
+
+Check possible raw API fields:
+- image
+- imageUrl
+- image_url
+- logo
+- logoUrl
+- logo_url
+- pfp
+- profileImage
+- profile_image
+- collectionImage
+- collection_image
+- icon
+- avatar
+- avatarUrl
+
+TASK 2 — DO NOT OVERWRITE IMAGE WITH NULL
+Search for any code that does this:
+
+image: null
+image: undefined
+image: ""
+logo: null
+
+or that accidentally drops the image field during mapping.
+
+Fix it so real collection image URLs are preserved.
+
+TASK 3 — CHECK RAW API RESPONSE
+In development, log the first 10 raw/mapped collections:
+
+console.table(mappedCollections.slice(0, 10).map(c => ({
+  name: c.name,
+  image: c.image,
+  logo: c.logo,
+  floorPrice: c.floorPrice,
+  changePercent: c.changePercent,
+  source: c.source
+})));
+
+Also log the raw API image fields before mapping so we can confirm where the image URL lives.
+
+TASK 4 — FIX SHARED AVATAR COMPONENT
+Find the shared avatar/logo component used by:
+- bubbles
+- collection table/list
+- search results
+- portfolio table
+- collection summary
+
+It should render:
+
+if image exists:
+  show real image
+
+else:
+  show fallback initials
+
+Fallback initials should only appear when no real image URL exists.
+
+Do not show initials if image exists.
+
+TASK 5 — IMAGE RENDERING RULES
+All collection images should be:
+- circular
+- object-fit: cover
+- centered
+- not stretched
+- not pixelated where a real image exists
+- use fallback initials only if image fails to load
+
+Add image error fallback:
+
+onError={() => setImageFailed(true)}
+
+If image fails to load:
+- then show initials
+- do not break the layout
+
+TASK 6 — FIX BUBBLE COMPONENT
+The bubble component must use the same image field:
+
+collection.image
+
+or
+
+bubble.image
+
+Make sure bubbles are not using only:
+- initials
+- symbol
+- generated avatar
+- colour circle
+
+Expected bubble rendering:
+- real collection logo/image inside each bubble
+- collection name below/inside bubble
+- change percent
+- floor price
+
+TASK 7 — FIX TABLE/LIST COMPONENT
+The table/list row component must also use the same image field.
+
+Expected row:
+[number] [real circular collection logo] [collection name]
+
+Not:
+[number] [initials circle] [collection name]
+
+TASK 8 — DO NOT BREAK DATA FIXES
+Do not revert the API/data accuracy fix.
+Do not reintroduce fake/random values.
+Do not hardcode logos manually unless used as a temporary fallback map for known collections.
+
+Keep:
+- corrected floor prices
+- corrected changePercent
+- green/pink gain/loss styling
+- no header gradient bar
+
+Only fix image/logo mapping.
+
+TASK 9 — OPTIONAL FALLBACK MAP FOR KNOWN COLLECTIONS
+If the current API does not provide logos for some collections, create a small fallback image map only for known collections already appearing in BubbleVerse.
+
+Example keys:
+- Mad Lads
+- SMB Gen2
+- SMB Gen3
+- Famous Fox Federation
+- Okay Bears
+- Portals
+- TENSORIANS
+- DeGods
+- Claynosaurz
+- BoDoggos
+
+But only use this as a fallback.
+Prefer live API image/logo URLs first.
+
+TASK 10 — ACCEPTANCE TEST
+After fixing:
+- bubbles show real collection logos again
+- collection table/list shows real collection logos again
+- initials only appear if image is truly missing or failed to load
+- logos are the larger Magic Eden-style size we requested
+- floor prices still display
+- changePercent still displays
+- green/pink gain/loss styling still works
+- no fake/random market data comes back

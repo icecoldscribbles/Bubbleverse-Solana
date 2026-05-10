@@ -113,7 +113,7 @@ export function Navbar() {
             <Input
               ref={inputRef}
               type="text"
-              placeholder="Search collections or paste wallet address..."
+              placeholder="Search collections / wallet"
               value={inputValue}
               onChange={(e) => handleInputChange(e.target.value)}
               onKeyDown={handleKeyDown}

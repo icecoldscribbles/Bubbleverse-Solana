@@ -84,8 +84,9 @@ function normalizeImageUrl(url: string | undefined | null): string | null {
   const subCid = url.match(/^https?:\/\/([a-zA-Z0-9]+)\.ipfs\.[^/]+(\/.*)?$/);
   if (subCid) return `https://w3s.link/ipfs/${subCid[1]}${subCid[2] ?? ''}`;
 
-  // Path-based on nftstorage or dweb: https://{host}/ipfs/{rest}
-  const pathGw = url.match(/^https?:\/\/(?:nftstorage\.link|dweb\.link|ipfs\.io|api\.ipfsbrowser\.com)\/ipfs\/(.+)$/);
+  // Path-based IPFS gateways: https://{known-host}/ipfs/{cid}[/path]
+  // Includes public gateways and Pinata dedicated gateways (*.mypinata.cloud, *.pinata.cloud)
+  const pathGw = url.match(/^https?:\/\/(?:nftstorage\.link|dweb\.link|ipfs\.io|api\.ipfsbrowser\.com|[^/]*\.mypinata\.cloud|[^/]*\.pinata\.cloud)\/ipfs\/(.+)$/);
   if (pathGw) return `https://w3s.link/ipfs/${pathGw[1]}`;
 
   return url;

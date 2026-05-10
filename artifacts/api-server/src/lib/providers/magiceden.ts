@@ -75,11 +75,12 @@ function round(n: number, d = 2): number {
   return Math.round(n * 10 ** d) / 10 ** d;
 }
 
-function computeScore(floor: number | null, vol: number | null, change: number | null): number {
+// computeScore uses only real fields: floor price + all-time volume (both from ME API).
+// floorChange24h is intentionally excluded — ME public API does not expose it.
+function computeScore(floor: number | null, vol: number | null): number {
   let s = 50;
-  if (vol)    s += Math.min(20, vol / 5);
-  if (change) s += change * 1.5;
-  if (floor)  s += Math.min(10, floor * 0.3);
+  if (vol)   s += Math.min(20, vol / 500);  // volumeAll is all-time SOL — scale accordingly
+  if (floor) s += Math.min(10, floor * 0.3);
   return Math.max(1, Math.min(100, Math.round(s)));
 }
 
@@ -87,18 +88,24 @@ function normalize(c: MEPopular, stats: MEStats | null): NFTCollection {
   const floorLamports = stats?.floorPrice ?? c.floorPrice ?? null;
   const floorSOL      = toSOL(floorLamports);
 
-  const avgLamports   = stats?.avgPrice24hr ?? null;
-  const avgSOL        = toSOL(avgLamports);
+  // ── floorChange24h ────────────────────────────────────────────────────────
+  // The ME public API (no key) does NOT expose a 24h floor change percentage.
+  //   - avgPrice24hr from /stats is the average SALE price per NFT in 24h,
+  //     NOT the floor price 24 hours ago. Using it as a % change metric
+  //     produces meaningless numbers (e.g. floor=5 SOL, avgSale=3 SOL → +67%).
+  //   - Real floor change requires a historical floor endpoint (ME v3 / Tensor)
+  //     which needs an API key.
+  // Result: null → displayed as "—" in all UI components.
+  const floorChange24h: number | null = null;
 
-  // floorChange24h: current floor vs average sale price last 24 h.
-  // Positive = floor has risen above recent sales (bullish).
-  const floorChange24h =
-    floorSOL && avgSOL && avgSOL > 0
-      ? round(((floorSOL - avgSOL) / avgSOL) * 100)
-      : null;
-
-  // volume24h proxy: avgPrice24hr in SOL (relative activity indicator)
-  const volume24h = avgSOL;
+  // ── volume24h ─────────────────────────────────────────────────────────────
+  // ME public API does not expose 24h trading volume.
+  //   - volumeAll on MEPopular is ALL-TIME cumulative volume in SOL (real data).
+  //   - We use it as a trading activity proxy for bubble sizing and trending rank.
+  //   - It is real on-chain data — just not strictly "last 24 hours".
+  const volume24h = typeof c.volumeAll === "number" && c.volumeAll > 0
+    ? c.volumeAll
+    : null;
 
   const listedCount = stats?.listedCount ?? null;
   const meUrl = `https://magiceden.io/marketplace/${c.symbol}`;
@@ -129,11 +136,12 @@ function normalize(c: MEPopular, stats: MEStats | null): NFTCollection {
     verified:      true,
     marketplaceUrl: meUrl,
     marketplaces:  { openSea: null, magicEden: meUrl },
-    topOffer:      floorSOL ? round(floorSOL * 0.95) : null,
+    // topOffer: not available from ME public API — never fabricate as floor * 0.95
+    topOffer:      null,
     dataSource:    "magiceden",
   };
 
-  return { ...base, bubbleScore: computeScore(floorSOL, volume24h, floorChange24h) };
+  return { ...base, bubbleScore: computeScore(floorSOL, volume24h) };
 }
 
 // ── Fetch helpers ─────────────────────────────────────────────────────────────

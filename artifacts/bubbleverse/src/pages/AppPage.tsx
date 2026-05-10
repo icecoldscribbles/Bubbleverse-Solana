@@ -121,13 +121,33 @@ export default function AppPage() {
   }, [appConfig]);
 
   // ── Market data ──────────────────────────────────────────────────────────────
-  const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
+  const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["collections", "trending"],
     queryFn:  () => fetchCollections(150),
     refetchInterval: 60_000,
     staleTime:       55_000,
     placeholderData: keepPreviousData,
   });
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || !data) return;
+    console.log("[Market] data source:", data.source);
+    console.log("[Market] collection count:", data.collections.length);
+    console.log("[Market] sample (first 5):", data.collections.slice(0, 5).map(c => ({
+      name:          c.name,
+      slug:          c.slug,
+      dataSource:    c.dataSource,
+      floorPrice:    c.floorPrice,
+      floorCurrency: c.floorCurrency,
+      floorChange24h: c.floorChange24h,
+      volume24h:     c.volume24h,
+      topOffer:      c.topOffer,
+      listedCount:   c.listedCount,
+    })));
+    if (data.source === "mock") {
+      console.warn("[Market] ⚠️  Using MOCK data — Magic Eden API is unreachable.");
+    }
+  }, [data]);
 
   // ── Portfolio data ───────────────────────────────────────────────────────────
   const portfolioQuery = useQuery({

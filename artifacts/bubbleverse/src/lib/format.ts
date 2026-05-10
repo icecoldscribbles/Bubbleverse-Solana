@@ -13,13 +13,13 @@ export function formatFloor(
   floorPrice: number | null | undefined,
   floorCurrency: string | null | undefined,
 ): string {
-  if (floorPrice == null) return 'N/A';
+  if (floorPrice == null) return '—';
   const curr = floorCurrency ?? 'SOL';
   return `${floorPrice} ${curr}`;
 }
 
 export function formatPercent(value: number | null | undefined): string {
-  if (value == null) return 'N/A';
+  if (value == null) return '—';
   const sign = value > 0 ? '+' : '';
   return `${sign}${value.toFixed(2)}%`;
 }
@@ -28,7 +28,7 @@ export function formatVolume(
   value: number | null | undefined,
   currency: string | null | undefined,
 ): string {
-  if (value == null) return 'N/A';
+  if (value == null) return '—';
   const curr = currency ?? 'SOL';
   if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(2)}M ${curr}`;
   if (value >= 1_000)     return `${(value / 1_000).toFixed(2)}K ${curr}`;
@@ -37,7 +37,7 @@ export function formatVolume(
 }
 
 export function formatNumber(value: number | null | undefined): string {
-  if (value == null) return 'N/A';
+  if (value == null) return '—';
   return value.toLocaleString();
 }
 

@@ -77,8 +77,8 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
     { key: 'name',       label: 'Collection',  align: 'left'  as const },
     { key: 'floorPrice', label: 'Floor Price', align: 'right' as const },
     { key: 'topOffer',   label: 'Top Offer',   align: 'right' as const },
-    { key: 'volume',     label: `Vol ${tf}`,   align: 'right' as const },
-    { key: 'change',     label: `Chg ${tf}`,   align: 'right' as const },
+    { key: 'volume',     label: 'Volume',      align: 'right' as const },
+    { key: 'change',     label: 'Change',      align: 'right' as const },
   ];
 
   const PORTFOLIO_COLS = [
@@ -86,7 +86,7 @@ export function CollectionTable({ collections, isLoading, fullHeight = false, fr
     { key: 'ownedNftCount', label: 'Owned',       align: 'right' as const },
     { key: 'floorPrice',    label: 'Floor Price', align: 'right' as const },
     { key: 'estValue',      label: 'Est. Value',  align: 'right' as const },
-    { key: 'change',        label: `Chg ${tf}`,   align: 'right' as const },
+    { key: 'change',        label: 'Change',      align: 'right' as const },
   ];
 
   const COLS = isPortfolio ? PORTFOLIO_COLS : MARKET_COLS;

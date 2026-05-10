@@ -1,0 +1,170 @@
+BubbleVerse market data is wrong.
+
+The collection logos and names are showing, but the corresponding floor prices, percentage changes, and collection stats are way off compared with Magic Eden.
+
+Example:
+Magic Eden shows different floor/volume/change data for collections like:
+- SMB Gen2
+- Mad Lads
+- Famous Fox Federation
+- Okay Bears
+- Portals
+- TENSORIANS
+
+BubbleVerse must not show fake, stale, mismatched, or incorrectly mapped data.
+
+Please do a full market-data audit.
+
+TASK 1 — IDENTIFY CURRENT DATA SOURCE
+Find exactly what API or dataset currently powers Market View.
+
+Log clearly in development:
+
+console.log("Market data source:", sourceName);
+console.log("Raw market API response:", rawData);
+console.log("Mapped market collections:", mappedCollections);
+
+Confirm whether it is:
+- Magic Eden API
+- Helius
+- Reservoir
+- OpenSea
+- static mock data
+- cached fallback data
+- local JSON
+- random/generated values
+
+TASK 2 — REMOVE FAKE / MOCK MARKET DATA
+Search the project for:
+- mockCollections
+- fallbackCollections
+- sampleData
+- demoData
+- fakeData
+- random
+- Math.random
+- hardcoded floorPrice
+- hardcoded changePercent
+- hardcoded volume
+- hardcoded listedCount
+
+Remove or clearly disable fake market data.
+
+Do not show fake market data as real live data.
+
+If the live API fails, show:
+“Market data temporarily unavailable.”
+
+TASK 3 — FIX COLLECTION IDENTIFIERS
+Do not match collections only by display name.
+
+Use stable collection identifiers from the API, such as:
+- collection symbol
+- collection id
+- collection mint
+- verified collection address
+- marketplace collection slug
+
+Each BubbleVerse collection must map to the correct marketplace collection.
+
+Example:
+SMB Gen2 must map to the official SMB Gen2 collection, not SMB Gen3 or another similar collection.
+
+TASK 4 — FIX FLOOR PRICE FIELD
+Audit the mapping for floor price.
+
+The floor price displayed in BubbleVerse must come from the correct live floor price field.
+
+Do not use:
+- top offer
+- average sale
+- volume
+- market cap
+- last sale
+- random fallback price
+
+Only use real floor price.
+
+If floor price is unavailable, display “—”.
+
+TASK 5 — FIX 24H CHANGE FIELD
+Audit the mapping for 24h change.
+
+The % change shown in the bubbles should use real 24h floor change or real 24h volume/change data, depending on the selected tab.
+
+Do not generate percentage changes manually.
+Do not use Math.random.
+Do not calculate change from unrelated fields.
+
+If 24h change is unavailable, display “—” and do not size bubbles based on fake change.
+
+TASK 6 — FIX BUBBLE SIZE LOGIC
+Bubble size should correspond to the active tab:
+
+Trending:
+- size by volume or trending rank if available
+
+Gainers:
+- size by positive 24h change
+
+Losers:
+- size by negative 24h change magnitude
+
+High Floor:
+- size by floor price
+
+If required data is unavailable, use a neutral default size and display “—”.
+
+Do not size bubbles based on fake or missing values.
+
+TASK 7 — COMPARE AGAINST MAGIC EDEN
+Use Magic Eden as the visual/data reference for Solana collections.
+
+For each collection, compare:
+- collection name
+- logo
+- floor price
+- top offer if available
+- 24h volume
+- listed count if available
+- 24h change if available
+
+If our API cannot provide one of these fields, show “—”.
+Do not invent it.
+
+TASK 8 — ADD RAW DATA DEBUG PANEL
+Add a development-only debug panel for Market View.
+
+For each collection bubble, allow inspecting:
+- collection name
+- collection id/symbol/slug
+- raw floor price field
+- mapped floor price
+- raw change field
+- mapped change percent
+- raw volume field
+- mapped volume
+- image URL
+- API source
+
+This will help find incorrect field mapping.
+
+TASK 9 — CLEAR CACHE / FALLBACK
+If there is caching:
+- show cache timestamp
+- refresh button should force a fresh API call
+- do not show old cached data as live if it is stale
+
+If fallback data is used, label it clearly in dev mode.
+
+TASK 10 — ACCEPTANCE TEST
+After fixing:
+
+- BubbleVerse should show accurate collection names/logos.
+- SMB Gen2, Mad Lads, Famous Fox Federation, Okay Bears, Portals, TENSORIANS should map to the correct official collections.
+- Floor prices should match the live API source as closely as possible.
+- Percentage changes should not be fake/random.
+- Bubbles should not use made-up values.
+- If data is unavailable, show “—”.
+- Console should show the live API source and mapped data.
+- Market View should not silently fall back to fake data.

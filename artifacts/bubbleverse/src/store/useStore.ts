@@ -100,7 +100,7 @@ export const useStore = create<StoreState>()(
       timeframe: '24h',
       setTimeframe: (timeframe) => set({ timeframe }),
 
-      sizeMetric: 'floorChange24h',
+      sizeMetric: 'volume24h',
       setSizeMetric: (sizeMetric) => set({ sizeMetric }),
 
       searchQuery: '',

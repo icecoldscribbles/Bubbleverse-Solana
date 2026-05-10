@@ -194,6 +194,7 @@ export function CollectionDrawer() {
                       {formatFloor(collection.floorPrice, curr)}
                     </span>
                     <span className={`flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${
+                      changeIsNull ? 'bg-white/[0.06] text-white/40' :
                       isPositive ? 'bg-[#16ff9d]/10 text-[#16ff9d]' : 'bg-[#f645de]/10 text-[#f645de]'
                     }`}>
                       <ChangeIcon className="w-3 h-3" />
@@ -204,12 +205,12 @@ export function CollectionDrawer() {
 
                 {/* Stats grid */}
                 <div className="px-5 pb-3 grid grid-cols-3 gap-2">
-                  <StatBox label="Supply"    value={collection.totalSupply?.toLocaleString() ?? 'N/A'} />
+                  <StatBox label="Supply"    value={collection.totalSupply?.toLocaleString() ?? '—'} />
                   <StatBox label="Floor"     value={formatFloor(collection.floorPrice, curr)} />
-                  <StatBox label="Vol 24h"   value={formatVolume(collection.volume24h, curr)} />
+                  <StatBox label="Volume"    value={formatVolume(collection.volume24h, curr)} />
                   <StatBox label="Holders"   value={formatNumber(collection.holders)} />
-                  <StatBox label="Top Offer" value={offer ? formatFloor(offer, curr) : 'N/A'} />
-                  <StatBox label="Listed"    value={collection.listedCount?.toLocaleString() ?? 'N/A'} />
+                  <StatBox label="Top Offer" value={offer ? formatFloor(offer, curr) : '—'} />
+                  <StatBox label="Listed"    value={collection.listedCount?.toLocaleString() ?? '—'} />
                 </div>
 
                 {/* Portfolio est value */}

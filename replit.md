@@ -139,11 +139,12 @@ Express 5 API server backing the Bubbleverse frontend. **Solana-only.**
 - `src/lib/providers/index.ts` — provider selection: Orbis (if key) → Magic Eden → mock on error
 
 **NFTCollection normalized fields (all prices in SOL):**
-- `floorPrice: number | null` — SOL
+- `floorPrice: number | null` — SOL. Real live floor from ME `/stats` endpoint (lamports ÷ 1e9). ✅
 - `floorCurrency: "SOL"` — always
-- `floorChange24h: number | null` — percent, computed as `(floor - avgPrice24hr) / avgPrice24hr × 100`
-- `volume24h: number | null` — SOL (proxy: avgPrice24hr from stats)
-- `listedCount: number | null`
+- `floorChange24h: number | null` — **always `null` from ME public API.** ME public API does not expose a true 24h floor change. `avgPrice24hr` from stats is average sale price per NFT (not floor-to-floor), so it was removed to avoid fake data. Displayed as "—". Gainers/Losers tabs intentionally show empty with live ME data.
+- `volume24h: number | null` — All-time cumulative trading volume in SOL (`volumeAll` from `popular_collections`, already in SOL). Real on-chain data — best available proxy for collection activity without an API key.
+- `topOffer: number | null` — **always `null` from ME public API.** Was previously fabricated as `floor × 0.95`; removed. Displayed as "—".
+- `listedCount: number | null` — from ME `/stats`. ✅
 - `marketplaceUrl: string` — always a Magic Eden URL
 - `dataSource: "magiceden" | "orbis" | "mock"`
 - `chain: "solana"` — always

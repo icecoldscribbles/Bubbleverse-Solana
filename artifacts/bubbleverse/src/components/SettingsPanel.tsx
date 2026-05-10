@@ -60,7 +60,7 @@ export function SettingsPanel() {
             transition={{ type: 'spring', damping: 28, stiffness: 260, mass: 0.7 }}
             className="fixed top-[60px] left-4 z-[51] w-[300px] bg-[#071d43] rounded-2xl border border-white/[0.1] shadow-2xl overflow-hidden"
           >
-            <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
+            <div className="h-px w-full bg-white/10" />
 
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
               <h3 className="text-base font-black text-white tracking-tight">Settings</h3>

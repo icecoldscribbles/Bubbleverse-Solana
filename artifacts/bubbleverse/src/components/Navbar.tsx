@@ -147,7 +147,7 @@ export function Navbar() {
                 transition={{ duration: 0.12 }}
                 className="absolute top-11 left-0 right-0 z-[70] bg-[#071d43] rounded-xl border border-[#16ff9d]/30 shadow-2xl overflow-hidden"
               >
-                <div className="h-[2px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
+                <div className="h-px w-full bg-white/10" />
                 <button
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => submitWalletAddress(inputValue)}
@@ -253,8 +253,7 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Gradient bar */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
+      <div className="h-px w-full bg-white/10" />
     </header>
   );
 }

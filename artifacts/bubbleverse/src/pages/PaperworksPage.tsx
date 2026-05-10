@@ -71,7 +71,7 @@ export default function PaperworksPage() {
       <Navbar />
       <main className="flex-1 mt-[57px] flex flex-col">
         <div className="flex-1 max-w-2xl mx-auto w-full px-6 py-12">
-          <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de] rounded-full mb-10" />
+          <div className="h-px w-full bg-white/10 mb-10" />
 
           <h1 className="text-3xl font-black text-white mb-2 tracking-tight">Paperworks</h1>
           <p className="text-white/50 text-sm mb-10 leading-relaxed">

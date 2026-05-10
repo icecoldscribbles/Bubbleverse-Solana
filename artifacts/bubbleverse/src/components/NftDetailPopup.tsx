@@ -36,7 +36,7 @@ export function NftDetailPopup({ nft, onClose }: NftDetailPopupProps) {
               className="relative w-full max-w-[320px] bg-[#071d43] rounded-2xl border border-white/[0.1] shadow-2xl overflow-hidden pointer-events-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de]" />
+              <div className="h-px w-full bg-white/10" />
 
               <div className="flex items-center justify-between px-5 pt-4 pb-2">
                 <span className="text-xs text-white/40 uppercase tracking-widest font-medium">NFT Detail</span>

@@ -148,8 +148,7 @@ export function CollectionDrawer() {
                 onClick={(e) => e.stopPropagation()}
                 data-testid="collection-drawer"
               >
-                {/* Gradient top bar */}
-                <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] to-[#f645de] sticky top-0 z-10" />
+                <div className="h-px w-full bg-white/10 sticky top-0 z-10" />
 
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 pt-4 pb-2 sticky top-[3px] bg-[#071d43] z-10">

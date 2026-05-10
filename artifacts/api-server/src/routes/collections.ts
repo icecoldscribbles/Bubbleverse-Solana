@@ -179,10 +179,11 @@ router.get("/wallet-nfts", async (req, res) => {
     return;
   }
 
-  const heliusKey = process.env.HELIUS_API_KEY;
+  // Accept HELIUS_API_KEY or the NEXT_PUBLIC_ variant (Replit Secrets may use either name)
+  const heliusKey = process.env.HELIUS_API_KEY ?? process.env.NEXT_PUBLIC_HELIUS_API_KEY;
 
   if (!heliusKey) {
-    req.log.info("No HELIUS_API_KEY configured for wallet NFT lookup");
+    req.log.info("No HELIUS_API_KEY (or NEXT_PUBLIC_HELIUS_API_KEY) configured for wallet NFT lookup");
     res.json({ collections: [], source: "none", total: 0 });
     return;
   }

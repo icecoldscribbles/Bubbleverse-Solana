@@ -17,6 +17,18 @@ import { Wallet, RefreshCw, AlertTriangle } from "lucide-react";
 
 type DataSource = "magiceden" | "orbis" | "mock";
 
+type AppConfig = {
+  heliusKeyPresent: boolean;
+  heliusRpcPresent: boolean;
+  rpcUrl: string | null;
+};
+
+async function fetchAppConfig(): Promise<AppConfig> {
+  const res = await fetch("/api/config");
+  if (!res.ok) return { heliusKeyPresent: false, heliusRpcPresent: false, rpcUrl: null };
+  return res.json() as Promise<AppConfig>;
+}
+
 async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: DataSource }> {
   const res = await fetch(`/api/collections/trending?limit=${limit}`);
   if (!res.ok) throw new Error(`API ${res.status}`);
@@ -99,16 +111,40 @@ export default function AppPage() {
     setWalletModalOpen,
   } = useStore();
 
-  // TASK 1 — wallet adapter state for debug logging
+  // ── Wallet adapter state ─────────────────────────────────────────────────────
   const { connected, publicKey, wallet: walletAdapter } = useWallet();
 
-  if (import.meta.env.DEV) {
-    // Log wallet adapter state whenever it might change (render-time is fine for debug)
+  // ── App config (helius key / RPC presence) ───────────────────────────────────
+  const { data: appConfig } = useQuery({
+    queryKey: ["app-config"],
+    queryFn: fetchAppConfig,
+    staleTime: Infinity,      // config doesn't change while the app is open
+    refetchOnWindowFocus: false,
+  });
+
+  // Dev logging — Helius config (fires once after config loads)
+  useEffect(() => {
+    if (!import.meta.env.DEV || !appConfig) return;
+    console.log("[Config] Helius key detected:", appConfig.heliusKeyPresent);
+    console.log("[Config] Helius RPC detected:", appConfig.heliusRpcPresent);
+  }, [appConfig]);
+
+  // Dev logging — wallet adapter state (fires when connection changes)
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
     console.log("[Wallet] connected:", connected);
     console.log("[Wallet] publicKey:", publicKey?.toBase58() ?? null);
     console.log("[Wallet] adapter:", walletAdapter?.adapter?.name ?? null);
     console.log("[Wallet] appMode:", appMode);
-  }
+  }, [connected, publicKey, walletAdapter, appMode]);
+
+  // Dev logging — Helius fetch trigger
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    if (walletAddress && appMode === "portfolio") {
+      console.log("[Helius] Calling Helius for wallet:", walletAddress);
+    }
+  }, [walletAddress, appMode]);
 
   // ── Market data ──────────────────────────────────────────────────────────────
   const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
@@ -192,8 +228,10 @@ export default function AppPage() {
     : isLoading;
   const portfolioSource  = portfolioQuery.data?.source;
   const portfolioIsError = portfolioQuery.isError || portfolioSource === "error";
-  // API key missing = server responded but has no Helius key configured
-  const portfolioKeyMissing = portfolioSource === "none" && !!walletAddress;
+  // API key missing = server confirmed no key (runtime), OR config says no key (pre-fetch)
+  const portfolioKeyMissing =
+    (portfolioSource === "none" && !!walletAddress) ||
+    (!!walletAddress && appConfig?.heliusKeyPresent === false);
   const noResults    = !isLoadingAny && sorted.length === 0;
 
   // ── Portfolio canvas overlay ─────────────────────────────────────────────────
@@ -329,6 +367,8 @@ export default function AppPage() {
             connected={connected}
             publicKey={publicKey?.toBase58() ?? null}
             adapterName={walletAdapter?.adapter?.name ?? null}
+            heliusKeyPresent={appConfig?.heliusKeyPresent ?? null}
+            heliusRpcPresent={appConfig?.heliusRpcPresent ?? null}
             queryStatus={portfolioQuery.status}
             portfolioSource={portfolioSource}
             rawNftTotal={portfolioQuery.data?.total}
@@ -424,6 +464,8 @@ export default function AppPage() {
           connected={connected}
           publicKey={publicKey?.toBase58() ?? null}
           adapterName={walletAdapter?.adapter?.name ?? null}
+          heliusKeyPresent={appConfig?.heliusKeyPresent ?? null}
+          heliusRpcPresent={appConfig?.heliusRpcPresent ?? null}
           queryStatus={portfolioQuery.status}
           portfolioSource={portfolioSource}
           rawNftTotal={portfolioQuery.data?.total}

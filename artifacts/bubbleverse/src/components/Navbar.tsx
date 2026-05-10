@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "wouter";
 import { PublicKey } from "@solana/web3.js";
 import { useStore } from "@/store/useStore";
-import { Search, Settings, Menu, Copy, ExternalLink, X } from "lucide-react";
+import { Search, Settings, Menu, Copy, ExternalLink, X, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
 import { abbreviateAddress } from "@/lib/format";

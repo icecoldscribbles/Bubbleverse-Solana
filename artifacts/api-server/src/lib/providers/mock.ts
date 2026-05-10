@@ -83,7 +83,7 @@ function m({
     verified:      true,
     marketplaceUrl: meUrl,
     marketplaces:  { openSea: null, magicEden: meUrl },
-    topOffer:      round(floor * (0.93 + (h % 5) / 100)),
+    topOffer:      null,
     bubbleScore:   computeScore(floor, vol24h, c24),
     dataSource:    "mock",
   };

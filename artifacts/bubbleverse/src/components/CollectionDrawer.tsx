@@ -5,35 +5,8 @@ import { BadgeCheck, Star, X, ExternalLink, TrendingUp, TrendingDown, Minus, Pac
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatFloor, formatPercent, formatVolume, formatNumber, changeTextColor } from '@/lib/format';
-import { AreaChart, Area, ResponsiveContainer, Tooltip } from 'recharts';
 import { useMemo, useState } from 'react';
 import { WalletNft } from '@/lib/types';
-
-function seededRand(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
-  };
-}
-
-function generateSparkline(change: number | null, baseVol: number | null, seed: number) {
-  const rng = seededRand(seed);
-  const trend = (change ?? 0) / 100;
-  const base = baseVol ?? 50;
-  return Array.from({ length: 20 }, (_, i) => {
-    const progress = i / 19;
-    const noise = (rng() - 0.5) * 0.25;
-    const trendVal = trend * progress;
-    return { v: Math.max(0, base * (1 + trendVal + noise)) };
-  });
-}
-
-function slugSeed(slug: string) {
-  let h = 5381;
-  for (let i = 0; i < slug.length; i++) h = ((h << 5) + h) ^ slug.charCodeAt(i);
-  return Math.abs(h);
-}
 
 const StatBox = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex flex-col items-center justify-center bg-[#0a1c3e] rounded-lg p-3 gap-1 border border-white/[0.06]">
@@ -92,11 +65,6 @@ export function CollectionDrawer() {
 
   const [selectedNft, setSelectedNft] = useState<WalletNft | null>(null);
 
-  const sparkData = useMemo(() => {
-    if (!collection) return [];
-    return generateSparkline(collection.floorChange24h, collection.volume24h, slugSeed(collection.slug));
-  }, [collection]);
-
   // Find matching portfolio collection for NFT grid
   const portfolioEntry = useMemo(() => {
     if (!collection || appMode !== 'portfolio') return null;
@@ -117,7 +85,6 @@ export function CollectionDrawer() {
   const isPositive = changeVal >= 0;
   const meUrl      = collection.marketplaces?.magicEden ?? collection.marketplaceUrl ?? `https://magiceden.io/marketplace/${collection.slug}`;
   const offer      = collection.topOffer ?? null;
-  const chartColor = isPositive ? '#16ff9d' : '#f645de';
   const curr       = collection.floorCurrency ?? 'SOL';
 
   return (
@@ -224,37 +191,6 @@ export function CollectionDrawer() {
                     </div>
                   </div>
                 )}
-
-                {/* Sparkline chart */}
-                <div className="px-5 pb-2">
-                  <div className="h-[72px] w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={sparkData} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
-                        <defs>
-                          <linearGradient id={`sg-${collection.id}`} x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%"  stopColor={chartColor} stopOpacity={0.25} />
-                            <stop offset="95%" stopColor={chartColor} stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <Area
-                          type="monotone"
-                          dataKey="v"
-                          stroke={chartColor}
-                          strokeWidth={1.5}
-                          fill={`url(#sg-${collection.id})`}
-                          dot={false}
-                          activeDot={{ r: 3, fill: chartColor }}
-                        />
-                        <Tooltip
-                          contentStyle={{ background: '#0a1c3e', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, fontSize: 11 }}
-                          itemStyle={{ color: chartColor }}
-                          formatter={(v: number) => [v.toFixed(2), 'Vol']}
-                          labelFormatter={() => ''}
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                </div>
 
                 {/* NFT Grid — portfolio mode only */}
                 {appMode === 'portfolio' && portfolioEntry && portfolioEntry.nfts.length > 0 && (

@@ -10,11 +10,12 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
 import { WalletCollectionSummary } from "@/components/wallet/WalletCollectionSummary";
 import { PortfolioDebugPanel } from "@/components/wallet/PortfolioDebugPanel";
+import { MarketDebugPanel } from "@/components/MarketDebugPanel";
 import { useStore } from "@/store/useStore";
-import { NFTCollection, PortfolioCollection } from "@/lib/types";
-import { Search, RefreshCw, AlertTriangle } from "lucide-react";
+import { NFTCollection, DataSource, PortfolioCollection } from "@/lib/types";
+import { Search, RefreshCw, AlertTriangle, WifiOff } from "lucide-react";
 
-type DataSource = "magiceden" | "orbis" | "mock";
+type ApiDataSource = DataSource | "unavailable" | string;
 
 type AppConfig = {
   heliusKeyPresent: boolean;
@@ -28,10 +29,10 @@ async function fetchAppConfig(): Promise<AppConfig> {
   return res.json() as Promise<AppConfig>;
 }
 
-async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: DataSource }> {
+async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: ApiDataSource }> {
   const res = await fetch(`/api/collections/trending?limit=${limit}`);
   if (!res.ok) throw new Error(`API ${res.status}`);
-  return res.json() as Promise<{ collections: NFTCollection[]; source: DataSource }>;
+  return res.json() as Promise<{ collections: NFTCollection[]; source: ApiDataSource }>;
 }
 
 async function fetchWalletNfts(address: string): Promise<{
@@ -44,7 +45,6 @@ async function fetchWalletNfts(address: string): Promise<{
   const data = await res.json() as { collections: PortfolioCollection[]; source: string; total: number };
 
   if (import.meta.env.DEV) {
-    console.log("[Helius] wallet NFT API response:", data);
     if (data.source === "none") {
       console.warn("[Helius] source=none — HELIUS_API_KEY is not set on the server.");
     } else if (data.source === "error") {
@@ -59,39 +59,48 @@ async function fetchWalletNfts(address: string): Promise<{
 
 /** Convert a PortfolioCollection into a synthetic NFTCollection for the bubble canvas */
 function portfolioToCollection(pc: PortfolioCollection): NFTCollection {
-  const id = pc.collectionAddress ?? pc.collectionName.toLowerCase().replace(/\s+/g, '-');
+  const id       = pc.collectionAddress ?? pc.collectionName.toLowerCase().replace(/\s+/g, '-');
   const estValue = pc.ownedCount * (pc.floorPriceSol ?? 0);
-  const mktSrc = pc.dataSources.market;
+  const mktSrc   = pc.dataSources.market;
+
+  const dataSource: DataSource =
+    mktSrc === "tensor"    ? "tensor"    :
+    mktSrc === "coingecko" ? "coingecko" :
+    mktSrc === "magiceden" ? "magiceden" :
+    mktSrc === "orbis"     ? "orbis"     :
+    "mock";
+
   return {
     id,
-    slug:          id,
-    symbol:        pc.symbol,
-    name:          pc.collectionName,
-    chain:         "solana",
-    image:         pc.image,
-    banner:        null,
-    description:   null,
-    floorPrice:    pc.floorPriceSol,
-    floorCurrency: "SOL",
-    floorChange1h:   null,
-    floorChange24h:  pc.floorChange24hPercent,
-    floorChange7d:   null,
-    floorChange30d:  null,
-    volume24h:     pc.volume24hSol,
-    volume7d:      null,
-    volume30d:     null,
-    sales24h:      null,
-    listedCount:   null,
-    totalSupply:   null,
-    holders:       null,
+    slug:              id,
+    symbol:            pc.symbol,
+    collectionAddress: pc.collectionAddress,
+    name:              pc.collectionName,
+    chain:             "solana",
+    image:             pc.image,
+    banner:            null,
+    description:       null,
+    floorPrice:        pc.floorPriceSol,
+    floorCurrency:     "SOL",
+    floorChange1h:     null,
+    floorChange24h:    pc.floorChange24hPercent,
+    floorChange7d:     null,
+    floorChange30d:    null,
+    volume24h:         pc.volume24hSol,
+    volume7d:          null,
+    volume30d:         null,
+    sales24h:          null,
+    listedCount:       null,
+    totalSupply:       null,
+    holders:           null,
     marketCapEstimate: estValue > 0 ? estValue : null,
-    verified:      mktSrc === "magiceden" || mktSrc === "orbis",
-    marketplaceUrl: pc.marketplaceUrl,
-    marketplaces:  { magicEden: pc.marketplaceUrl },
-    bubbleScore:   null,
-    topOffer:      null,
-    dataSource:    mktSrc === "magiceden" ? "magiceden" : mktSrc === "orbis" ? "orbis" : "mock",
-    ownedNftCount: pc.ownedCount,
+    verified:          mktSrc !== "none",
+    marketplaceUrl:    pc.marketplaceUrl,
+    marketplaces:      { magicEden: pc.marketplaceUrl },
+    bubbleScore:       null,
+    topOffer:          null,
+    dataSource,
+    ownedNftCount:     pc.ownedCount,
   };
 }
 
@@ -115,11 +124,6 @@ export default function AppPage() {
     refetchOnWindowFocus: false,
   });
 
-  useEffect(() => {
-    if (!import.meta.env.DEV || !appConfig) return;
-    console.log("[Config] Helius key detected:", appConfig.heliusKeyPresent);
-  }, [appConfig]);
-
   // ── Market data ──────────────────────────────────────────────────────────────
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["collections", "trending"],
@@ -133,14 +137,16 @@ export default function AppPage() {
     if (!import.meta.env.DEV || !data) return;
     console.log(`[Market] source=${data.source}  count=${data.collections.length}`);
     console.table(data.collections.slice(0, 10).map(c => ({
-      name:          c.name,
-      floorPrice:    c.floorPrice,
+      name:           c.name,
+      floorPrice:     c.floorPrice,
       floorChange24h: c.floorChange24h,
-      volume24h:     c.volume24h,
-      dataSource:    c.dataSource,
+      volume24h:      c.volume24h,
+      dataSource:     c.dataSource,
     })));
-    if (data.source === "mock") {
-      console.warn("[Market] Using MOCK data — Magic Eden API is unreachable.");
+    if (data.source === "unavailable") {
+      console.warn("[Market] source=unavailable — all providers failed. No market data.");
+    } else if (data.source === "mock") {
+      console.warn("[Market] Using MOCK data — all live APIs are unreachable.");
     }
   }, [data]);
 
@@ -214,9 +220,11 @@ export default function AppPage() {
     (!!searchedWalletAddress && appConfig?.heliusKeyPresent === false);
   const noResults = !isLoadingAny && sorted.length === 0;
 
+  // ── Market unavailable state ──────────────────────────────────────────────────
+  const marketUnavailable = !isPortfolio && !isLoading && data?.source === "unavailable";
+
   // ── Portfolio canvas overlay ─────────────────────────────────────────────────
   const PortfolioEmpty = () => {
-    // No address entered yet: show wallet lookup CTA
     if (!searchedWalletAddress) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
@@ -239,10 +247,8 @@ export default function AppPage() {
       );
     }
 
-    // Still loading
     if (portfolioLoading) return null;
 
-    // HELIUS_API_KEY missing
     if (portfolioKeyMissing) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
@@ -276,7 +282,6 @@ export default function AppPage() {
       );
     }
 
-    // Error: API call failed
     if (portfolioIsError) {
       return (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -298,7 +303,6 @@ export default function AppPage() {
       );
     }
 
-    // Loaded but empty
     return (
       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
         <div className="text-center max-w-xs px-4">
@@ -318,6 +322,28 @@ export default function AppPage() {
       </div>
     );
   };
+
+  // ── Market unavailable overlay ────────────────────────────────────────────────
+  const MarketUnavailable = () => (
+    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      <div className="text-center max-w-sm px-4">
+        <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
+          <WifiOff className="w-7 h-7 text-white/30" />
+        </div>
+        <div className="text-white/60 text-sm font-semibold mb-1">Market data temporarily unavailable</div>
+        <div className="text-white/25 text-xs leading-relaxed mb-4">
+          All market data sources are unreachable. The universe will reload automatically.
+        </div>
+        <button
+          onClick={() => refetch()}
+          className="pointer-events-auto inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/50 text-xs hover:text-white/80 hover:bg-white/10 transition-all"
+        >
+          <RefreshCw className="w-3 h-3" />
+          Retry now
+        </button>
+      </div>
+    </div>
+  );
 
   // ── List-only mode ───────────────────────────────────────────────────────────
   if (viewMode === "list") {
@@ -353,6 +379,13 @@ export default function AppPage() {
             mappedNftCount={sorted.length}
           />
         )}
+        {import.meta.env.DEV && !isPortfolio && data && (
+          <MarketDebugPanel
+            source={data.source}
+            rawCount={data.collections.length}
+            collections={data.collections}
+          />
+        )}
         <CollectionDrawer />
         <SettingsPanel />
         <MenuPanel />
@@ -382,6 +415,8 @@ export default function AppPage() {
                 </div>
               </div>
             </div>
+          ) : marketUnavailable ? (
+            <MarketUnavailable />
           ) : isPortfolio && (sorted.length === 0 || portfolioKeyMissing) ? (
             <PortfolioEmpty />
           ) : isPortfolio && sorted.length > 0 ? (
@@ -396,7 +431,7 @@ export default function AppPage() {
             />
           ) : null}
 
-          {!isLoadingAny && noResults && !isPortfolio && (
+          {!isLoadingAny && noResults && !isPortfolio && !marketUnavailable && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div className="text-center">
                 <div className="text-4xl mb-3">🔭</div>
@@ -445,6 +480,13 @@ export default function AppPage() {
           portfolioSource={portfolioSource}
           rawNftTotal={portfolioQuery.data?.total}
           mappedNftCount={sorted.length}
+        />
+      )}
+      {import.meta.env.DEV && !isPortfolio && data && (
+        <MarketDebugPanel
+          source={data.source}
+          rawCount={data.collections.length}
+          collections={data.collections}
         />
       )}
       <CollectionDrawer />

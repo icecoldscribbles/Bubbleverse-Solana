@@ -9,11 +9,20 @@ export type NFTChain =
   | "bitcoin"
   | "other";
 
+export type DataSource =
+  | "tensor"
+  | "coingecko"
+  | "orbis"
+  | "magiceden"
+  | "mock"
+  | "unavailable";
+
 export interface NFTCollection {
   id: string;
   name: string;
   slug: string;
   symbol: string | null;
+  collectionAddress?: string | null;  // on-chain collection address
   chain: NFTChain;
   image: string | null;
   banner: string | null;
@@ -42,7 +51,7 @@ export interface NFTCollection {
   };
   bubbleScore: number | null;
   topOffer?: number | null;
-  dataSource: "orbis" | "mock" | "magiceden";
+  dataSource: DataSource;
   // Portfolio mode — only set when displaying a wallet's owned collection
   ownedNftCount?: number;
 }
@@ -61,6 +70,8 @@ export interface WalletNft {
   marketplaceUrl: string | null;
 }
 
+export type MarketSource = "tensor" | "coingecko" | "magiceden" | "orbis" | "none";
+
 export interface PortfolioCollection {
   collectionName: string;
   collectionAddress: string | null;
@@ -74,6 +85,6 @@ export interface PortfolioCollection {
   marketplaceUrl: string | null;
   dataSources: {
     wallet: "helius" | "orbis_rpc";
-    market: "orbis" | "magiceden" | "none";
+    market: MarketSource;
   };
 }

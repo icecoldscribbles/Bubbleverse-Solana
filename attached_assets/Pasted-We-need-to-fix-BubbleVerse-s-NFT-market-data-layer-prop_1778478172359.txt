@@ -1,0 +1,128 @@
+We need to fix BubbleVerse’s NFT market data layer properly.
+
+The current data is still stale/mismatched/wrong. Floor prices, collection logos, and percentage changes are not trustworthy.
+
+Please stop relying on the current weak/fallback data source as the main market source.
+
+NEW DATA STRATEGY:
+
+1. Market View should use Tensor API as the primary source for Solana NFT market data.
+2. CoinGecko NFT API can be used as a fallback/secondary normalised market data source.
+3. Helius should be used only for wallet portfolio lookup and NFT ownership/metadata, not primary market pricing.
+4. No fake/random/hardcoded prices or percentage changes.
+
+DATA PRIORITY:
+
+For Market View:
+- Primary: Tensor API
+- Fallback: CoinGecko NFT API
+- If unavailable: show “Market data temporarily unavailable”
+
+For Wallet Lookup / Portfolio View:
+- Primary: Helius DAS getAssetsByOwner
+- Use pasted wallet address
+- Do not require wallet sign-in
+
+IMPORTANT:
+Do not match collections by display name only.
+Use stable IDs/slugs/symbols/collection addresses wherever possible.
+
+TASKS:
+
+1. Create a clean market data service layer:
+
+/src/lib/marketData/
+  tensor.ts
+  coingecko.ts
+  normalizeCollection.ts
+  index.ts
+
+2. Define one canonical BubbleVerse collection shape:
+
+{
+  id: string;
+  name: string;
+  symbol?: string;
+  slug?: string;
+  collectionAddress?: string;
+  image: string | null;
+  floorPrice: number | null;
+  floorCurrency: "SOL";
+  changePercent24h: number | null;
+  volume24h: number | null;
+  listedCount: number | null;
+  topOffer: number | null;
+  source: "tensor" | "coingecko" | "helius" | "fallback";
+  raw?: unknown;
+}
+
+3. Update all bubbles and tables to use this canonical shape.
+
+4. For Tensor:
+- Add env variable support:
+  TENSOR_API_KEY or VITE_TENSOR_API_KEY if required
+- Fetch Solana NFT collection market data
+- Map Tensor fields into the canonical shape
+- Preserve real collection images/logos
+- Preserve real floor price
+- Preserve real 24h change if available
+- Preserve real volume/listed/top offer if available
+
+5. For CoinGecko:
+- Add env variable support:
+  COINGECKO_API_KEY or VITE_COINGECKO_API_KEY
+- Use CoinGecko NFT endpoints as fallback:
+  /nfts/markets
+  /nfts/{id}
+  /nfts/{id}/tickers
+- Filter to Solana where possible
+- Map fields into the canonical shape
+
+6. For Helius:
+- Keep Helius only for wallet lookup:
+  getAssetsByOwner
+- Use it to show wallet NFTs
+- Do not use Helius as the primary source for market-wide floor/change/volume data.
+
+7. Remove all fake market values:
+Search and remove:
+- Math.random
+- mockCollections
+- fallbackCollections shown as live
+- hardcoded floorPrice
+- hardcoded changePercent
+- random change generation
+- generated volume/listed count
+
+If a field is unavailable, show “—”.
+
+8. Fix bubble colours:
+Use changePercent24h:
+- > 0 = green bubble glow and +% text
+- < 0 = pink/purple bubble glow and -% text
+- null = neutral bubble and “—”
+
+9. Fix logos:
+Use real image/logo URL from Tensor or CoinGecko.
+Only use initials fallback if no image exists or image fails to load.
+
+10. Add development debug panel:
+Show:
+- active market data source
+- raw API count
+- mapped collection count
+- first 10 mapped collections
+- floorPrice
+- changePercent24h
+- image URL
+- source ID/slug/address
+
+11. Acceptance test:
+- Market View shows accurate Solana NFT collection data
+- Mad Lads, SMB Gen2, Famous Fox Federation, Okay Bears, Portals, TENSORIANS map correctly
+- Floor prices are not fake
+- % changes are not fake
+- logos show correctly
+- bubbles are green/pink based on real changePercent24h
+- if API data is missing, field shows “—”
+- no stale mock data is displayed as real

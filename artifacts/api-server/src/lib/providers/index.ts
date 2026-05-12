@@ -21,9 +21,13 @@ let _source:   DataSource         = "magiceden";
 export function createProvider(): { provider: NFTProvider; source: DataSource } {
   if (_provider) return { provider: _provider, source: _source };
 
-  const tensorKey   = process.env.TENSOR_API_KEY;
-  const cgKey       = process.env.COINGECKO_API_KEY;
-  const orbisKey    = process.env.ORBIS_API_KEY;
+  // Accept all three common env-var names for the Tensor key
+  const tensorKey =
+    process.env.TENSOR_API_KEY ??
+    process.env.VITE_TENSOR_API_KEY ??
+    process.env.NEXT_PUBLIC_TENSOR_API_KEY;
+  const cgKey    = process.env.COINGECKO_API_KEY;
+  const orbisKey = process.env.ORBIS_API_KEY;
 
   if (tensorKey) {
     _provider = new TensorProvider(tensorKey);

@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { createProvider } from "../lib/providers/index.js";
+import { createProvider, MagicEdenProvider } from "../lib/providers/index.js";
 import type { NFTCollection } from "../lib/providers/types.js";
 
 const router: IRouter = Router();
@@ -14,7 +14,18 @@ router.get("/collections/trending", async (req, res) => {
     const collections = await provider.getTrendingCollections({ limit, sortBy });
     res.json({ collections, source });
   } catch (err) {
-    req.log.warn({ err }, `Provider (${source}) failed — returning unavailable`);
+    req.log.warn({ err }, `Provider (${source}) failed — trying Magic Eden fallback`);
+    // Fall back to Magic Eden so the app never goes dark on intermittent errors
+    if (source !== "magiceden") {
+      try {
+        const me = new MagicEdenProvider();
+        const collections = await me.getTrendingCollections({ limit, sortBy });
+        res.json({ collections, source: "magiceden" });
+        return;
+      } catch (err2) {
+        req.log.warn({ err: err2 }, "Magic Eden fallback also failed — returning unavailable");
+      }
+    }
     res.json({ collections: [], source: "unavailable" });
   }
 });
@@ -58,11 +69,16 @@ router.get("/collections/:slug", async (req, res) => {
 // ── Data source status ─────────────────────────────────────────────────────────
 router.get("/status/data-source", (_req, res) => {
   const { source } = createProvider();
+  const tensorKeyPresent = !!(
+    process.env.TENSOR_API_KEY ??
+    process.env.VITE_TENSOR_API_KEY ??
+    process.env.NEXT_PUBLIC_TENSOR_API_KEY
+  );
   res.json({
     source,
-    tensorKeyPresent:   !!process.env.TENSOR_API_KEY,
+    tensorKeyPresent,
     coingeckoKeyPresent: !!process.env.COINGECKO_API_KEY,
-    orbisKeyPresent:    !!process.env.ORBIS_API_KEY,
+    orbisKeyPresent:     !!process.env.ORBIS_API_KEY,
   });
 });
 

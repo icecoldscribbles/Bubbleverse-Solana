@@ -1,0 +1,132 @@
+I now have a Tensor API key.
+
+Please wire Tensor into BubbleVerse as the primary Solana NFT market data source.
+
+CRITICAL DESIGN RULE:
+Do not change any UI/UX, styling, layout, colours, animations, buttons, tabs, typography, spacing, or BubbleVerse visual design.
+
+This is a data-layer/API integration task only.
+
+Keep the current BubbleVerse UI exactly as it is:
+- same bubble canvas
+- same bubble movement
+- same green/pink gain/loss styling
+- same header
+- same tabs
+- same search bar
+- same table/list layout
+- same collection logo sizing
+- same Market View / Portfolio View layout
+- same dark navy visual theme
+
+Only replace the market data source with Tensor.
+
+Use the Tensor API key from environment variables only.
+
+Support both env names:
+
+VITE_TENSOR_API_KEY
+NEXT_PUBLIC_TENSOR_API_KEY
+
+Do not hardcode the key.
+
+Tensor rate limit is 1 request per second, so add throttling/caching. Do not spam the API on every render.
+
+TASKS:
+
+1. Create a Tensor market data service:
+
+/src/lib/marketData/tensor.ts
+
+2. Use Tensor as the primary Market View source for:
+- Solana NFT collections
+- collection name
+- collection image/logo
+- floor price
+- 24h change if available
+- 24h volume if available
+- listed count if available
+- collection ID/address/slug
+
+3. Map Tensor response into the existing BubbleVerse data shape.
+
+If BubbleVerse already has a canonical collection shape, use that. Do not rename fields in a way that breaks existing UI components.
+
+The mapped data should include:
+
+{
+  id: string;
+  name: string;
+  symbol?: string;
+  slug?: string;
+  collectionAddress?: string;
+  image: string | null;
+  floorPrice: number | null;
+  floorCurrency: "SOL";
+  changePercent24h: number | null;
+  volume24h: number | null;
+  listedCount: number | null;
+  topOffer: number | null;
+  source: "tensor";
+  raw?: unknown;
+}
+
+4. Update the data mapper only where required so the existing bubbles and collection table/list receive correct Tensor data.
+
+5. Use real Tensor image/logo URLs.
+Fallback initials only if image is missing or fails.
+
+6. Use real Tensor floor price.
+Do not use fake/random prices.
+
+7. Use real Tensor changePercent24h if available.
+If unavailable, show “—”.
+
+8. Preserve the current bubble colour logic:
+- positive changePercent24h = green glow
+- negative changePercent24h = pink/purple glow
+- null = neutral
+
+Do not redesign the bubbles.
+
+9. Respect Tensor rate limit:
+- max 1 request per second
+- cache response for at least 30–60 seconds
+- refresh button should force reload but still respect rate limit
+
+10. Keep Helius only for wallet address lookup / portfolio view.
+Tensor should power Market View.
+Helius should power Wallet Portfolio View.
+
+11. Add or keep a dev-only debug panel hidden by default showing:
+- active API source: Tensor
+- raw count
+- mapped count
+- first 10 mapped collections
+- image URL
+- floorPrice
+- changePercent24h
+- volume24h
+- listedCount
+- collection ID/address
+
+12. Do not remove, alter, or restyle:
+- header
+- search bar
+- nav tabs
+- Market View / Portfolio View toggle
+- bubble canvas styling
+- gain/loss colours
+- collection logo sizing
+- table/list layout
+- animations
+- mobile responsiveness
+
+Acceptance test:
+- UI looks visually the same before and after the Tensor integration
+- Market View uses Tensor as primary source
+- logos return correctly
+- floor prices come from Tensor
+- no mock/random data is displayed
+- green/pink gain/loss styling remains
+- BubbleVerse does not exceed Tensor’s 1/sec rate limit

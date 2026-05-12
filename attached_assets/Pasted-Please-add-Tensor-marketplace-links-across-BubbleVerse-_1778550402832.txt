@@ -1,0 +1,215 @@
+Please add Tensor marketplace links across BubbleVerse without changing the existing UI/UX design.
+
+GOAL:
+Anywhere BubbleVerse currently has a “Buy” button or “View on Magic Eden” button, add support for both:
+- Magic Eden
+- Tensor
+
+Users should be able to choose where they want to open/trade the collection.
+
+CRITICAL:
+Do not redesign the BubbleVerse UI.
+Keep the current dark navy style, button styling, spacing, typography, bubble layout, table layout, and modal styling.
+This is a marketplace-linking feature only.
+
+TASK 1 — ADD MARKETPLACE URLS TO COLLECTION DATA
+
+Extend the canonical collection object to support marketplace URLs:
+
+{
+  id,
+  name,
+  symbol,
+  slug,
+  collectionAddress,
+  image,
+  floorPrice,
+  changePercent24h,
+  volume24h,
+  listedCount,
+  magicEdenUrl,
+  tensorUrl,
+  source
+}
+
+Generate URLs safely.
+
+Magic Eden URL examples:
+https://magiceden.io/marketplace/{symbol-or-slug}
+
+Tensor URL examples:
+https://www.tensor.trade/trade/{slug-or-collection-id}
+
+Use the best available Tensor identifier from the Tensor API response:
+- slug
+- collectionSlug
+- collectionId
+- collectionAddress
+- tensorSlug
+- id
+
+Do not guess if there is no reliable identifier.
+If Tensor URL cannot be built, disable/hide Tensor for that collection.
+
+TASK 2 — COLLECTION DETAILS MODAL
+
+In the collection popup/details modal, where it currently says:
+
+“View on Magic Eden”
+
+Add a second button:
+
+“View on Tensor”
+
+Button rules:
+- Magic Eden button opens Magic Eden collection page
+- Tensor button opens Tensor collection page
+- both open in a new tab
+- use target="_blank"
+- use rel="noopener noreferrer"
+
+Keep the current button design.
+Make the Tensor button visually match the existing CTA style.
+
+If both are available:
+Show both buttons side by side or stacked cleanly on mobile.
+
+If only one is available:
+Show only the available marketplace button.
+
+TASK 3 — BUY BUTTON POPUP CHOICE
+
+In the collection table/list, the Buy button should no longer open only one marketplace directly.
+
+When user clicks “Buy”:
+Open a small BubbleVerse-styled popup/dropdown with two choices:
+
+- Buy on Magic Eden
+- Buy on Tensor
+
+Each option should:
+- show marketplace name
+- open the correct marketplace URL in a new tab
+- close the popup after click
+
+If Tensor URL is unavailable:
+- show only Magic Eden
+
+If Magic Eden URL is unavailable:
+- show only Tensor
+
+If neither URL is available:
+- disable Buy button and show tooltip:
+“Marketplace link unavailable”
+
+TASK 4 — APPLY ACROSS WHOLE WEBSITE
+
+Apply marketplace linking everywhere collection actions appear:
+
+- Market View table/list Buy buttons
+- Trending / Gainers / Losers / High Floor list rows
+- Bubble click collection detail modal
+- Portfolio View collection rows if collection link exists
+- Collection Summary table
+- Search result rows/dropdowns if they have action links
+- Watchlist if present
+
+TASK 5 — DO NOT BREAK EXISTING API DATA
+
+Do not remove or change:
+- Tensor market data integration
+- Helius wallet lookup
+- collection logos
+- floor prices
+- 24h changes
+- bubble gain/loss colours
+- bubble movement
+- Market View / Portfolio View
+- search bar behaviour
+
+Only add marketplace action links.
+
+TASK 6 — LINK BUILDING HELPER
+
+Create a helper:
+
+/src/lib/marketplaces.ts
+
+Example functions:
+
+buildMagicEdenUrl(collection) {
+  const slug = collection.magicEdenSlug || collection.symbol || collection.slug;
+  return slug ? `https://magiceden.io/marketplace/${slug}` : null;
+}
+
+buildTensorUrl(collection) {
+  const slug = collection.tensorSlug || collection.slug || collection.collectionId || collection.id;
+  return slug ? `https://www.tensor.trade/trade/${slug}` : null;
+}
+
+But check the actual Tensor API response and use the correct Tensor collection identifier.
+Do not blindly use display names.
+
+TASK 7 — MARKETPLACE CHOICE COMPONENT
+
+Create a reusable component:
+
+/src/components/MarketplaceActionMenu.tsx
+
+It should accept:
+
+{
+  magicEdenUrl?: string | null;
+  tensorUrl?: string | null;
+  buttonLabel?: string;
+}
+
+Default button label:
+“Buy”
+
+Dropdown choices:
+“Buy on Magic Eden”
+“Buy on Tensor”
+
+Use the existing BubbleVerse button styling.
+
+TASK 8 — COLLECTION MODAL BUTTONS
+
+In the collection detail modal, show:
+
+[View on Magic Eden] [View on Tensor]
+
+or if preferred:
+
+[Buy on Magic Eden] [Buy on Tensor]
+
+Use existing neon green CTA styling for primary action.
+Use secondary outlined style for the second action if needed.
+
+TASK 9 — TRACKING / REFERRALS READY
+
+Structure URLs through helper functions so later we can add referral parameters.
+
+Add comments:
+
+// TODO: Add Magic Eden referral tracking when available.
+// TODO: Add Tensor referral tracking when available.
+
+Do not add fake referral params yet.
+
+TASK 10 — ACCEPTANCE TEST
+
+After implementation:
+
+- Clicking a bubble opens the collection modal.
+- Modal shows “View on Magic Eden” and “View on Tensor” where links exist.
+- Clicking either opens the correct marketplace in a new tab.
+- Clicking table/list “Buy” opens a small choice menu.
+- User can choose Magic Eden or Tensor.
+- No marketplace choice appears if no valid link exists.
+- No broken links.
+- No UI redesign.
+- Works on desktop and mobile.
+- Market View still works.
+- Portfolio View still works.
+- Search still works.

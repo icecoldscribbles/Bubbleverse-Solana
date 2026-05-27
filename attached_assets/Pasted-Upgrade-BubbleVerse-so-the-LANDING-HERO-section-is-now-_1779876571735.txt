@@ -1,0 +1,295 @@
+Upgrade BubbleVerse so the LANDING / HERO section is now the Solana Meme Coin Bubbleverse.
+
+This means when a user lands on the homepage, the first thing they see should be a full-screen, high-impact Solana meme coin bubble visualization — not the NFT section.
+
+IMPORTANT:
+Do not remove the NFT section completely.
+Do not mix NFTs into the landing hero.
+The homepage hero must be Solana meme coins only.
+
+Primary goal:
+Make BubbleVerse feel like CryptoBubbles for Solana meme coins, with BubbleVerse branding, smooth animated bubbles, real token logos, token-specific columns, safe external trade links, and a clean Figma-matching UI.
+
+PAGE STRUCTURE:
+
+1. Hero / landing section
+The homepage hero should show:
+- BubbleVerse logo/nav at top
+- Main headline:
+  “See what’s popping on Solana”
+- Subheadline:
+  “Live meme coin bubbles for price action, volume, liquidity and market moves.”
+- Primary CTA:
+  “Explore Meme Coins”
+- Secondary CTA:
+  “View NFTs”
+- Large animated bubble field as the main hero visual
+
+The hero should feel alive, premium, crypto-native, and easy to understand within 3 seconds.
+
+2. Default market = Solana Meme Coins
+When users open BubbleVerse, default the market to:
+Solana Meme Coins
+
+Do not default to NFTs.
+Do not show Ethereum collections.
+Do not show NFT columns in the hero.
+
+3. Hero bubble content
+The bubbles in the hero must use Solana meme coin logos and labels only.
+
+Examples:
+- BONK
+- WIF
+- POPCAT
+- MEW
+- BOME
+- MUMU
+- PONKE
+- SLERF
+- MYRO
+- GIGA
+- FWOG
+- GOAT
+- ACT
+- CHILLGUY
+- RETARDIO
+- LOCKIN
+- SIGMA
+- FARTCOIN
+- MOODENG
+- CATANA
+
+Each bubble should show:
+- Token logo
+- Symbol
+- 24h % change
+- Optional price on hover/click
+
+If token logo fails, use a clean fallback with the token initials.
+
+4. Bubble sizing and colours
+Bubble size must correlate to the selected metric:
+- Default: 24h volume
+- Optional filter: market cap
+- Optional filter: liquidity
+
+Bubble colour must correlate to 24h price change:
+- Positive = green / purple positive BubbleVerse styling
+- Negative = red / pink negative BubbleVerse styling
+- Neutral = subtle grey / neutral styling
+
+The biggest movers should visually stand out.
+The largest volume tokens should be larger.
+Do not make all bubbles the same size.
+
+5. Smooth animation
+The bubble animation must be smooth, constantly moving, and not sticky.
+
+Requirements:
+- Bubbles should bounce and collide naturally.
+- Bubbles must not freeze, stack, clump, or stick together.
+- Bubbles should fill most of the hero area with a little breathing space.
+- Use efficient animation logic with requestAnimationFrame.
+- Avoid expensive React re-renders.
+- Memoize bubble calculations.
+- Limit visible bubbles to a performant number, around 50–100.
+- Make it responsive for desktop, tablet, and mobile.
+
+6. Navigation update
+Update the app navigation to include clear market sections:
+
+Top nav / tabs:
+- Meme Coins
+- NFTs
+- Portfolio
+- Watchlist
+- About
+
+The active default tab should be:
+Meme Coins
+
+Clicking NFTs should take the user to the NFT bubble page.
+Clicking Meme Coins should return to the Solana meme coin bubble page.
+
+7. Token-specific table / dropdown
+Any dropdown, side panel, list, or table attached to the hero must use token-specific data only.
+
+Correct meme coin columns:
+- Token
+- Symbol
+- Price
+- 1h %
+- 24h %
+- 7d %
+- 24h Volume
+- Market Cap
+- Liquidity
+- Holders, if available
+- Trade
+
+Do not include NFT columns:
+- Floor price
+- Listed
+- Owners
+- Collection supply
+- Rarity
+- ETH floor
+- OpenSea collection
+- Tensor NFT listing
+
+8. Safe trade links only
+Each token can have a Trade button, but do not build in-app swaps yet.
+
+Trade buttons should open safe external links in a new tab using:
+target="_blank"
+rel="noopener noreferrer"
+
+Preferred routing:
+- Jupiter swap/search
+- Dexscreener Solana token/pair page
+- Birdeye Solana token page
+
+Do not:
+- Add hidden swaps
+- Request token approvals
+- Trigger wallet signatures
+- Ask users to sign transactions
+- Build Hangouts swap or any unsafe swap logic
+- Add wallet-draining or approval-based code
+
+For now, BubbleVerse is a visual discovery and routing product, not an in-app trading venue.
+
+9. Data source setup
+Use a clean token data service layer.
+
+Create or update:
+src/services/solanaMemeTokenService.ts
+
+Normalise all data into:
+
+{
+  name: string;
+  symbol: string;
+  mint: string;
+  logoURI: string;
+  priceUsd: number;
+  priceChange1h?: number;
+  priceChange24h: number;
+  priceChange7d?: number;
+  volume24h: number;
+  marketCap: number;
+  liquidity: number;
+  holders?: number;
+  tradeUrl: string;
+  source: "birdeye" | "dexscreener" | "jupiter" | "mock";
+}
+
+Preferred sources:
+- Dexscreener API for public pair/token data
+- Birdeye API if API key is available
+- Jupiter token list / price data where useful
+
+If API keys are missing, use a clearly labelled mock Solana meme coin dataset so the landing page still works without crashing.
+
+10. Security
+Do not expose private API keys in frontend code.
+Do not hardcode secrets.
+Do not log secrets.
+Use environment variables.
+If a key is server-side only, create a backend proxy route.
+
+Add:
+- API response validation
+- loading state
+- error state
+- empty state
+- rate-limit fallback
+- image fallback
+- safe external link handling
+
+11. Figma precision
+Match the attached Figma as closely as possible:
+- Layout
+- Spacing
+- Bubble placement
+- Header/nav
+- Background
+- Typography
+- Button style
+- Colour palette
+- Glow effects
+- Cards/dropdowns
+- Table/list styling
+- Responsive behavior
+
+Do not invent a new design.
+Do not use generic template styling.
+BubbleVerse should look premium, polished, and exactly aligned to the Figma direction.
+
+12. Suggested landing layout
+
+Top:
+- BubbleVerse logo left
+- Nav tabs: Meme Coins / NFTs / Portfolio / Watchlist / About
+- Connect Wallet button right
+
+Hero left:
+- Badge: “Solana Meme Coin Radar”
+- H1: “See what’s popping on Solana”
+- Subtext: “Track meme coins by price action, volume, liquidity and market moves in one live bubble view.”
+- CTA 1: “Explore Meme Coins”
+- CTA 2: “View NFTs”
+
+Hero right / background:
+- Full animated bubble field with Solana meme coin logos
+
+Below hero:
+- Filter bar:
+  Trending / Top Gainers / Top Losers / Highest Volume / New Pairs / Watchlist
+- Time filters:
+  1h / 6h / 24h / 7d
+- Metric filters:
+  Volume / Market Cap / Liquidity / Price Change
+
+Then:
+- Token table/list with correct meme coin columns
+
+13. Keep NFT section separate
+NFTs should become a secondary market page:
+- /nfts
+- NFT BubbleVerse page
+- NFT-specific columns remain only there
+
+Meme coins should live at:
+- /
+- /meme-coins
+
+Do not let NFT state, NFT columns, or NFT APIs leak into the meme coin landing page.
+
+14. QA before finishing
+Before completion, verify:
+
+- Homepage opens to Solana meme coin bubbles
+- No NFT columns appear on the homepage
+- No Ethereum NFT data appears
+- All hero bubbles are Solana meme coins only
+- Logos display correctly or fallback cleanly
+- Bubble size correlates to selected metric
+- Bubble colour correlates to price movement
+- Bubbles move smoothly and do not freeze
+- Filter tabs work
+- Table/dropdown columns match token data
+- Trade buttons are external and safe only
+- No wallet signatures are requested
+- No API secrets are exposed
+- No console errors
+- Mobile view works
+- NFT section still works separately
+
+After implementing, provide a summary of:
+- Files changed
+- Components added
+- Data source used
+- What was fixed
+- Any remaining issues

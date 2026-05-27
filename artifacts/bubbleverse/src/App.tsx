@@ -2,7 +2,8 @@ import { Switch, Route, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import AppPage from "@/pages/AppPage";
+import HomePage from "@/pages/HomePage";
+import NftsPage from "@/pages/NftsPage";
 import TrendingPage from "@/pages/TrendingPage";
 import WatchlistPage from "@/pages/WatchlistPage";
 import PortfolioPage from "@/pages/PortfolioPage";
@@ -16,8 +17,10 @@ const queryClient = new QueryClient();
 function Router() {
   return (
     <Switch>
-      <Route path="/">{() => <Redirect to="/app" />}</Route>
-      <Route path="/app"        component={AppPage} />
+      <Route path="/"           component={HomePage} />
+      <Route path="/meme-coins" component={HomePage} />
+      <Route path="/nfts"       component={NftsPage} />
+      <Route path="/app">{() => <Redirect to="/nfts" />}</Route>
       <Route path="/trending"   component={TrendingPage} />
       <Route path="/watchlist"  component={WatchlistPage} />
       <Route path="/portfolio"  component={PortfolioPage} />

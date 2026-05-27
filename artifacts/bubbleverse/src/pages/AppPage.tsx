@@ -284,9 +284,12 @@ export default function AppPage() {
         </div>
       </div>
 
-      {/* Dual tables */}
-      <NftTable collections={sortedNfts} isLoading={isLoadingNft} />
-      <TokenTable tokens={filteredTokens} isLoading={tokenQuery.isLoading} />
+      {/* Tables — conditional on assetMode so /nfts stays NFT-only */}
+      {assetMode === "nft" ? (
+        <NftTable collections={sortedNfts} isLoading={isLoadingNft} />
+      ) : (
+        <TokenTable tokens={filteredTokens} isLoading={tokenQuery.isLoading} />
+      )}
 
       <AppFooter />
 

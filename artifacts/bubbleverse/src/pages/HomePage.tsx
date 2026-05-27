@@ -208,8 +208,16 @@ export default function HomePage() {
         style={{
           height: "calc(100vh - 158px)",
           minHeight: 540,
-          background:
-            "radial-gradient(ellipse 90% 70% at 50% 40%, rgba(7,29,67,0.55) 0%, rgba(4,17,40,0.92) 65%, #041128 100%)",
+          backgroundColor: "#041128",
+          backgroundImage: [
+            // Soft neon glow lobes
+            "radial-gradient(ellipse 55% 45% at 18% 28%, rgba(22,255,157,0.10) 0%, transparent 70%)",
+            "radial-gradient(ellipse 50% 40% at 82% 72%, rgba(246,69,222,0.10) 0%, transparent 70%)",
+            "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(7,29,67,0.55) 0%, rgba(4,17,40,0.95) 70%, #041128 100%)",
+            // Faint dotted grid for crypto-native feel
+            "radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)",
+          ].join(", "),
+          backgroundSize: "auto, auto, auto, 28px 28px",
         }}
       >
         {/* Bubble field — absolute fill */}

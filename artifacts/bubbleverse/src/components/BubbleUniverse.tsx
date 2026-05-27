@@ -311,9 +311,9 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       });
       const maxVal = Math.max(...rawVals, 1);
       // Scale the base radius down a touch as we render more bubbles so a
-      // dense full-screen hero (50–100+ tokens) doesn't have one mega bubble
-      // eating the whole viewport. Min/max caps live below at line ~332.
-      const densityFactor = collections.length > 40 ? 0.16 : collections.length > 25 ? 0.18 : 0.195;
+      // dense full-screen hero doesn't have one mega bubble eating the
+      // whole viewport. Min/max caps live below at line ~332.
+      const densityFactor = collections.length > 40 ? 0.14 : collections.length > 25 ? 0.15 : 0.165;
       const BASE   = Math.min(w, h) * densityFactor;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
@@ -332,12 +332,14 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
       const next: PhysicsBubble[] = collections.map((c, i) => {
         const val = rawVals[i];
-        // Min radius 28 keeps tiny tokens visible & tappable on mobile.
-        // Max cap scales with viewport: ~18% of the smaller dimension, capped
-        // at 160px so no single bubble dominates a large desktop hero.
-        const MIN_R = 28;
-        const MAX_R = Math.min(160, Math.min(w, h) * 0.18);
-        let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : MIN_R;
+        // Use a compressed exponent (~0.38) instead of sqrt(0.5) so a token
+        // with 100× the volume of the median doesn't end up 10× the radius —
+        // it ends up ~5×. This prevents BONK/FARTCOIN/TRUMP from visually
+        // dominating and keeps the whole field readable.
+        const MIN_R = 34;
+        const MAX_R = Math.min(118, Math.min(w, h) * 0.13);
+        const ratio = val > 0 ? Math.pow(val / maxVal, 0.38) : 0;
+        let r = val > 0 ? BASE * ratio : MIN_R;
         r = Math.max(MIN_R, Math.min(MAX_R, r));
 
         const chg = getChangeForTimeframe(c, timeframe) ?? 0;

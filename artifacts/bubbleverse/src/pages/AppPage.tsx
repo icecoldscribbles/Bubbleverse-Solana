@@ -1,11 +1,11 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { useMemo, useEffect, useCallback } from "react";
 import { Navbar } from "@/components/Navbar";
+import { NavTabs } from "@/components/NavTabs";
 import { FilterRow } from "@/components/FilterRow";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
 import { CollectionDrawer } from "@/components/CollectionDrawer";
 import { NftTable } from "@/components/NftTable";
-import { TokenTable } from "@/components/TokenTable";
 import { AppFooter } from "@/components/AppFooter";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
@@ -192,6 +192,10 @@ export default function AppPage() {
 
   const isRefreshing = assetMode === "token" ? tokenQuery.isFetching : (isPortfolio ? portfolioLoading : isFetchingNft);
 
+  // This page is NFT-only. Token mode is intentionally not surfaced here per the
+  // unified BubbleVerse contract — meme coin tokens live at `/`.
+  const showWalletPrompt = isPortfolio && !searchedWalletAddress;
+
   return (
     <div className="bg-[#041128] min-h-screen">
       <Navbar />
@@ -199,97 +203,121 @@ export default function AppPage() {
       {/* Spacer for fixed header (72-80px + 3px gradient) */}
       <div className="h-[75px] sm:h-[83px]" />
 
+      <NavTabs />
+
       <FilterRow onRefresh={handleRefresh} isRefreshing={isRefreshing} />
 
-      {/* Bubble universe — rounded mask */}
-      <div className="px-3 sm:px-6 pt-2 pb-4">
-        <div className="max-w-[1440px] mx-auto">
-          <div
-            className="relative w-full overflow-hidden rounded-[28px] border border-white/[0.06]"
-            style={{
-              height: "min(72vh, 720px)",
-              background:
-                "radial-gradient(ellipse 80% 60% at 50% 40%, rgba(7,29,67,0.85) 0%, rgba(4,17,40,0.95) 60%, #041128 100%)",
-              boxShadow: "inset 0 0 80px rgba(22,255,157,0.06), inset 0 0 40px rgba(246,69,222,0.04)",
-            }}
-          >
-            {isLoadingBubbles ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-14 h-14 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
-                  <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
-                    Loading {assetMode === "token" ? "Tokens" : "Universe"}
-                  </div>
+      {/* Full-screen NFT bubble hero — matches HomePage treatment (no boxed card). */}
+      <section
+        id="nft-bubbles"
+        className="relative w-full overflow-hidden"
+        style={{
+          height: "calc(100vh - 220px)",
+          minHeight: 540,
+          backgroundColor: "#041128",
+          backgroundImage: [
+            "radial-gradient(ellipse 55% 45% at 18% 28%, rgba(22,255,157,0.10) 0%, transparent 70%)",
+            "radial-gradient(ellipse 50% 40% at 82% 72%, rgba(246,69,222,0.10) 0%, transparent 70%)",
+            "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(7,29,67,0.55) 0%, rgba(4,17,40,0.95) 70%, #041128 100%)",
+            "radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)",
+          ].join(", "),
+          backgroundSize: "auto, auto, auto, 28px 28px",
+        }}
+      >
+        <div className="absolute inset-0">
+          {isLoadingBubbles ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-14 h-14 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
+                <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">Loading Universe</div>
+              </div>
+            </div>
+          ) : marketUnavailable ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center max-w-sm px-4">
+                <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
+                  <WifiOff className="w-7 h-7 text-white/30" />
                 </div>
+                <div className="text-white/60 text-sm font-semibold mb-1">Market data temporarily unavailable</div>
+                <button onClick={() => refetchNft()} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/60 text-xs hover:text-white">
+                  <RefreshCw className="w-3 h-3" /> Retry
+                </button>
               </div>
-            ) : marketUnavailable ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center max-w-sm px-4">
-                  <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
-                    <WifiOff className="w-7 h-7 text-white/30" />
-                  </div>
-                  <div className="text-white/60 text-sm font-semibold mb-1">Market data temporarily unavailable</div>
-                  <button onClick={() => refetchNft()} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/60 text-xs hover:text-white">
-                    <RefreshCw className="w-3 h-3" /> Retry
-                  </button>
-                </div>
+            </div>
+          ) : showWalletPrompt ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center max-w-xs px-4">
+                <div className="text-4xl mb-3">🎒</div>
+                <div className="text-white/70 text-sm font-semibold mb-1">Paste a Solana wallet to view portfolio</div>
               </div>
-            ) : isPortfolio && !searchedWalletAddress && assetMode === "nft" ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center max-w-xs px-4">
-                  <div className="text-4xl mb-3">🎒</div>
-                  <div className="text-white/70 text-sm font-semibold mb-1">Paste a Solana wallet to view portfolio</div>
-                </div>
+            </div>
+          ) : bubbleCollections.length === 0 ? (
+            <div className="absolute inset-0 flex items-center justify-center text-white/40 text-sm">
+              <div className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[#f5a623]" /> No NFT collections match your filters.</div>
+            </div>
+          ) : (
+            <BubbleUniverse
+              key={`nft-${bubbleCollections.map(c => c.id).join(',')}`}
+              collections={bubbleCollections}
+            />
+          )}
+        </div>
+
+        {/* NFT-themed hero copy overlay — top-left, transparent so bubbles stay draggable */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-8 z-10">
+          <div className="max-w-[1440px] mx-auto">
+            <div className="max-w-[560px]">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f645de]/10 border border-[#f645de]/30 backdrop-blur-md text-[#f645de] text-[11px] font-bold tracking-[0.12em] uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#f645de] animate-pulse" />
+                Solana NFT Radar
               </div>
-            ) : !isPortfolio && bubbleCollections.length === 0 && !isLoadingBubbles ? (
-              <div className="absolute inset-0 flex items-center justify-center text-white/40 text-sm">
-                {assetMode === "token" && !tokenQuery.data ? (
-                  <div className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[#f5a623]" /> Token data unavailable</div>
-                ) : "No assets to display."}
+              <h1 className="mt-4 text-white font-extrabold leading-[1.05] tracking-tight text-[36px] sm:text-[48px] lg:text-[58px]">
+                Discover Solana's{" "}
+                <span className="bg-gradient-to-r from-[#16ff9d] to-[#f645de] bg-clip-text text-transparent">hottest</span> NFTs
+              </h1>
+              <p className="mt-3 text-white/70 text-[14px] sm:text-[16px] leading-relaxed max-w-[480px]">
+                Track floor moves, volume and listings across the top Solana collections in one live bubble view.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-3 pointer-events-auto">
+                <a
+                  href="#nft-table"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#16ff9d] text-[#041128] text-[14px] font-bold shadow-[0_0_22px_rgba(22,255,157,0.45)] hover:brightness-110 transition-all"
+                >
+                  Explore NFTs →
+                </a>
+                <a
+                  href="/"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.04] border border-white/15 text-white/85 text-[14px] font-semibold hover:bg-white/[0.08] transition-all"
+                >
+                  View Meme Coins
+                </a>
               </div>
-            ) : (
-              <BubbleUniverse
-                key={`${assetMode}-${bubbleCollections.map(c => c.id).join(',')}`}
-                collections={bubbleCollections}
-              />
-            )}
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Stats ribbon */}
       <div className="px-3 sm:px-6">
         <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4 py-2 border-t border-b border-white/[0.05] text-[12px] text-white/55">
           <span>
-            Total Volume:{" "}
+            Total 24h Volume:{" "}
             <span className="text-white/85 font-semibold">
               {(() => {
-                if (assetMode === "token") {
-                  const sum = (tokenQuery.data?.tokens ?? []).reduce((a, t) => a + (t.volume24hUsd ?? 0), 0);
-                  if (sum >= 1e9) return `$${(sum / 1e9).toFixed(2)}B`;
-                  if (sum >= 1e6) return `$${(sum / 1e6).toFixed(2)}M`;
-                  return `$${sum.toFixed(0)}`;
-                }
                 const sum = (nftData?.collections ?? []).reduce((a, c) => a + (c.volume24h ?? 0), 0);
                 return `${sum >= 1000 ? `${(sum / 1000).toFixed(2)}K` : sum.toFixed(2)} SOL`;
               })()}
             </span>
           </span>
           <span>
-            Items:{" "}
-            <span className="text-white/85 font-semibold">
-              {assetMode === "token" ? (tokenQuery.data?.tokens.length ?? 0) : sortedNfts.length}
-            </span>
+            Collections:{" "}
+            <span className="text-white/85 font-semibold">{sortedNfts.length}</span>
           </span>
         </div>
       </div>
 
-      {/* Tables — conditional on assetMode so /nfts stays NFT-only */}
-      {assetMode === "nft" ? (
-        <NftTable collections={sortedNfts} isLoading={isLoadingNft} />
-      ) : (
-        <TokenTable tokens={filteredTokens} isLoading={tokenQuery.isLoading} />
-      )}
+      <div id="nft-table" />
+      <NftTable collections={sortedNfts} isLoading={isLoadingNft} />
 
       <AppFooter />
 

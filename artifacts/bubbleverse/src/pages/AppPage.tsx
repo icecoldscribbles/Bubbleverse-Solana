@@ -263,10 +263,20 @@ export default function AppPage() {
           )}
         </div>
 
-        {/* NFT-themed hero copy overlay — top-left, transparent so bubbles stay draggable */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-8 z-10">
+        {/* Safe-zone scrim — fades bubbles beneath hero copy for legibility. */}
+        <div
+          className="pointer-events-none absolute inset-0 z-[20]"
+          style={{
+            background:
+              "radial-gradient(ellipse 720px 480px at 16% 30%, rgba(4,17,40,0.92) 0%, rgba(4,17,40,0.55) 45%, transparent 75%)",
+          }}
+        />
+
+        {/* Hero copy: z-30 sits above scrim (z-20) which sits above bubble nodes
+            (inline zIndex:10/40-on-hover). pointer-events-none so bubbles stay draggable. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-8 z-[30]">
           <div className="max-w-[1440px] mx-auto">
-            <div className="max-w-[560px]">
+            <div className="max-w-[520px]" style={{ textShadow: "0 2px 14px rgba(4,17,40,0.85)" }}>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f645de]/10 border border-[#f645de]/30 backdrop-blur-md text-[#f645de] text-[11px] font-bold tracking-[0.12em] uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#f645de] animate-pulse" />
                 Solana NFT Radar

@@ -1,4 +1,5 @@
 import { Link } from 'wouter';
+import { BvLogo } from '@/components/BvLogo';
 
 const COL_A = [
   { label: 'Contact Us',  href: '/contact'    },
@@ -33,11 +34,8 @@ export function AppFooter() {
         </nav>
 
         <div className="col-span-2 sm:col-span-1 flex flex-col items-start sm:items-end gap-2 sm:text-right">
-          <div className="flex items-center gap-1.5">
-            <svg width="18" height="18" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="BubbleVerse">
-              <circle cx="17" cy="18" r="13" fill="#16ff9d" opacity="0.85" />
-              <circle cx="32" cy="32" r="14" fill="#f645de" opacity="0.85" />
-            </svg>
+          <div className="flex items-center gap-2">
+            <BvLogo size={22} />
             <span className="text-white font-black text-[14px] tracking-tight lowercase">bubbleverse</span>
           </div>
           <p className="text-[11px] text-white/35 leading-relaxed max-w-[260px]">

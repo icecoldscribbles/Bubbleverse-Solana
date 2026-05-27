@@ -5,6 +5,7 @@ import { useStore } from "@/store/useStore";
 import { Search, Settings, Menu, Copy, ExternalLink, X, Wallet } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { abbreviateAddress } from "@/lib/format";
+import { BvLogo } from "@/components/BvLogo";
 
 function isSolanaAddress(value: string): boolean {
   const trimmed = value.trim();
@@ -82,22 +83,9 @@ export function Navbar() {
         <div className="h-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-3 sm:gap-6">
 
           {/* Logo + wordmark */}
-          <Link href="/" className="flex items-center gap-2 shrink-0 cursor-pointer">
-            <svg width="44" height="44" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-label="BubbleVerse" className="sm:w-[56px] sm:h-[56px]">
-              <defs>
-                <radialGradient id="bv-grad-a" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#16ff9d" stopOpacity="0.95" />
-                  <stop offset="100%" stopColor="#16ff9d" stopOpacity="0.4" />
-                </radialGradient>
-                <radialGradient id="bv-grad-b" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stopColor="#f645de" stopOpacity="0.95" />
-                  <stop offset="100%" stopColor="#f645de" stopOpacity="0.4" />
-                </radialGradient>
-              </defs>
-              <circle cx="17" cy="18" r="13" fill="url(#bv-grad-a)" />
-              <circle cx="32" cy="32" r="14" fill="url(#bv-grad-b)" />
-            </svg>
-            <span className="text-white font-black text-[18px] sm:text-[26px] tracking-tight select-none lowercase">
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 cursor-pointer group">
+            <BvLogo size={42} className="sm:!w-[50px] sm:!h-[50px] transition-transform group-hover:scale-[1.04]" />
+            <span className="text-white font-black text-[18px] sm:text-[24px] tracking-tight select-none lowercase">
               bubbleverse
             </span>
           </Link>

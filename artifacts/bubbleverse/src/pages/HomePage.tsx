@@ -255,12 +255,24 @@ export default function HomePage() {
           )}
         </div>
 
-        {/* Hero copy overlay — top-left, narrow column, pointer-events-none on
-            the wrapper so users can still grab bubbles behind it. Buttons re-
-            enable pointer events on themselves. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-10 z-10">
+        {/* Safe-zone scrim — fades the bubble field to dark beneath the hero
+            text block so copy is always legible. pointer-events-none so bubbles
+            stay draggable. */}
+        <div
+          className="pointer-events-none absolute inset-0 z-[20]"
+          style={{
+            background:
+              "radial-gradient(ellipse 720px 480px at 16% 30%, rgba(4,17,40,0.92) 0%, rgba(4,17,40,0.55) 45%, transparent 75%)",
+          }}
+        />
+
+        {/* Hero copy overlay — sits above scrim (z-30) which sits above bubble
+            layer (bubble nodes use inline zIndex:10, selected:40). Wrapper is
+            pointer-events-none so users can still grab bubbles behind it; CTA
+            buttons re-enable pointer events on themselves. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-10 z-[30]">
           <div className="max-w-[1440px] mx-auto">
-            <div className="max-w-[560px]">
+            <div className="max-w-[520px]" style={{ textShadow: "0 2px 14px rgba(4,17,40,0.85)" }}>
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16ff9d]/10 border border-[#16ff9d]/30 backdrop-blur-md text-[#16ff9d] text-[11px] font-bold tracking-[0.12em] uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#16ff9d] animate-pulse" />
                 Solana Meme Coin Radar

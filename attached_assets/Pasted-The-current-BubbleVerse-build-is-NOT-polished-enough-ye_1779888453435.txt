@@ -1,0 +1,339 @@
+The current BubbleVerse build is NOT polished enough yet. It needs a cleanup and refinement pass.
+
+Main issues to fix:
+1. Hero wording/text is overlapping bubbles and other UI elements
+2. The layout flow feels messy and not professional
+3. The BubbleVerse logo needs to be updated across the entire website to the new attached logo
+4. The table / columns section should go back to the previous full-screen / full-width clean layout
+5. The NFT page should feel smoother, cleaner, and more premium like the earlier version
+6. Overall UI spacing, hierarchy, and responsiveness need refinement
+
+IMPORTANT:
+Do not redesign BubbleVerse from scratch.
+Do not add random new features.
+Do not mix NFTs and meme coins on the wrong pages.
+This is a professional UI/UX cleanup and consistency pass.
+
+==================================================
+CORE STRUCTURE TO KEEP
+==================================================
+
+Keep this site structure:
+
+- `/` = Solana Meme Coins landing page
+- `/nfts` = NFT-only page
+- Top nav switches cleanly between Meme Coins and NFTs
+
+Do NOT:
+- add Tokens toggle back into `/nfts`
+- mix NFT columns into meme coin page
+- mix token columns into NFT page
+
+==================================================
+1. UPDATE THE LOGO ACROSS THE ENTIRE WEBSITE
+==================================================
+
+Use the newly attached BubbleVerse logo everywhere across the app.
+
+Update the logo consistently in:
+- header/navbar
+- any sidebar or menu
+- mobile nav
+- favicon/app icon if applicable
+- loading states / placeholders if applicable
+- any old BubbleVerse wordmark references
+
+Requirements:
+- Use the exact attached updated BubbleVerse logo
+- Keep consistent sizing and spacing
+- Ensure logo is crisp on dark background
+- Do not stretch or distort it
+- Maintain professional alignment in the header
+
+==================================================
+2. FIX THE HERO SECTION SO IT LOOKS PROFESSIONAL
+==================================================
+
+The hero section currently has overlapping copy and poor flow.
+
+Fix the hero so it feels polished, premium, and readable.
+
+Requirements:
+- No text overlap with bubbles
+- No CTA overlap
+- No copy collision with floating assets
+- The hero must feel intentional and professionally laid out
+- Maintain the full-screen bubble background / field
+- Keep the hero copy readable and not crowded
+
+For both Meme Coins and NFTs hero sections:
+- Use a proper content container for text
+- Ensure text has enough breathing room
+- Ensure bubbles do not sit directly underneath important text
+- Either reserve a safe content zone for hero copy OR dynamically avoid collisions in that area
+- Keep typography hierarchy strong and clear
+
+Suggested layout:
+- Header/nav at top
+- Hero copy aligned cleanly on left or center-left
+- Bubble field fills the rest of the screen/background
+- CTAs below the copy
+- No overlapping token/NFT bubbles inside the text block area
+
+==================================================
+3. CREATE A SAFE CONTENT ZONE IN HERO
+==================================================
+
+Very important:
+The floating bubbles are visually strong, but they must not interfere with important UI.
+
+Implement a “safe content zone” around:
+- headline
+- subheadline
+- badge
+- CTA buttons
+
+This means:
+- bubbles should not render directly under text at full opacity
+- bubbles in the content zone should be repositioned, masked, faded, or excluded
+- copy must always remain readable
+
+This is a key professionalism issue.
+
+==================================================
+4. KEEP FULL-SCREEN BUBBLE FIELD
+==================================================
+
+Keep the hero as a full-screen animated bubble field.
+
+Requirements:
+- no boxed/contained hero card
+- no cramped layout
+- full-width / full-height feel
+- premium dark background
+- smooth animated bubbles
+- good density
+- visually balanced composition
+
+For Meme Coins page:
+- use Solana meme coin bubbles only
+
+For NFT page:
+- use Solana NFT collection bubbles only
+
+But in both cases:
+- keep the hero readable
+- do not let bubbles break the layout
+
+==================================================
+5. REVERT THE TABLE / COLUMNS SECTION TO THE OLD FULL-WIDTH CLEAN LOOK
+==================================================
+
+This is important:
+The columns/table section looked smoother and cleaner before.
+
+Revert the table/list section back to the earlier style:
+- full-width
+- cleaner spacing
+- more professional
+- smoother alignment
+- not cramped
+- not narrow
+- not floating awkwardly inside too much unused space
+
+Requirements:
+- table section should span the page cleanly
+- columns should breathe properly
+- row spacing should be consistent
+- headers should align properly
+- the layout should feel like a polished dashboard, not a rough prototype
+
+For `/nfts`, use NFT-specific columns only:
+- Collection Name
+- Floor Price
+- Mkt Cap (if available)
+- Top Offer (if available)
+- Volume
+- Change
+
+For `/`, use meme coin/token-specific columns only:
+- Token
+- Symbol
+- Price
+- 1h %
+- 24h %
+- 7d %
+- Volume
+- Market Cap
+- Liquidity
+- Trade
+
+No mixing between the two.
+
+==================================================
+6. IMPROVE OVERALL VISUAL FLOW
+==================================================
+
+Right now, the app flow is not smooth enough.
+
+Refine overall UX flow:
+- cleaner spacing between nav, hero, filters, and table
+- better alignment across sections
+- consistent padding system
+- consistent card/table/button styling
+- consistent type hierarchy
+- cleaner interaction states
+
+Make the entire experience feel:
+- more professional
+- more premium
+- more deliberate
+- less cluttered
+- less prototype-like
+
+==================================================
+7. CLEAN UP NAVBAR / HEADER
+==================================================
+
+The header should feel premium and aligned.
+
+Requirements:
+- updated logo on left
+- centered or well-balanced search bar
+- nav tabs cleanly spaced
+- connect wallet button aligned and visually balanced
+- settings / menu icons consistent
+- no crowding
+- good responsiveness
+
+Nav tabs:
+- Meme Coins
+- NFTs
+- Portfolio
+- Watchlist
+- About
+
+Active state should be visually clear.
+
+==================================================
+8. FIX RESPONSIVENESS
+==================================================
+
+Check responsiveness carefully.
+
+Requirements:
+- no overlapping text on tablet/mobile
+- no broken nav on smaller screens
+- no overflowing columns
+- hero remains readable
+- CTA buttons stack properly on smaller screens
+- logo scales properly
+- search bar and nav collapse cleanly if needed
+
+==================================================
+9. POLISH THE NFT PAGE SPECIFICALLY
+==================================================
+
+The `/nfts` page needs a professional cleanup.
+
+Issues to solve:
+- text overlap
+- awkward hero composition
+- table layout not as smooth as before
+- inconsistent polish
+
+What I want:
+- NFT page should look premium and clean
+- hero should clearly communicate Solana NFT discovery
+- bubble field should feel alive but not interfere with content
+- table below should be full-width and elegant
+- overall page should feel like a finished product
+
+==================================================
+10. POLISH THE MEME COINS PAGE SPECIFICALLY
+==================================================
+
+The `/` page should remain the main landing page.
+
+Requirements:
+- full-screen Solana meme coin bubble field
+- clear hero copy
+- safe text zone
+- no overlap
+- smooth animation
+- polished layout
+- full-width clean table below
+
+==================================================
+11. DO NOT BREAK DATA SEPARATION
+==================================================
+
+Very important:
+Maintain strict separation between the two sections.
+
+Meme Coins page:
+- Solana meme coin data only
+
+NFT page:
+- Solana NFT data only
+
+Do not leak:
+- NFT fields into token page
+- token fields into NFT page
+- wrong logos
+- wrong labels
+- mixed filters
+
+==================================================
+12. QA CHECKLIST
+==================================================
+
+Before marking complete, verify:
+
+LOGO
+- New BubbleVerse logo is used everywhere consistently
+- No old logo remains
+
+HERO
+- No overlapping hero text
+- No overlapping CTA buttons
+- Safe content zone is working
+- Bubble field still looks full-screen and premium
+
+TABLES
+- Full-width clean table layout restored
+- NFT page table feels smooth and polished
+- Meme coin page table feels smooth and polished
+- Correct columns on each page
+
+UX / FLOW
+- Page spacing feels professional
+- Header/nav feels aligned
+- Overall app flow is cleaner
+- No awkward crowding
+
+RESPONSIVE
+- No mobile/tablet overlaps
+- No broken layout
+- No cut-off content
+
+DATA
+- Meme coin page uses token data only
+- NFT page uses NFT data only
+
+PERFORMANCE
+- No obvious lag
+- No console errors
+- No layout thrashing
+- No broken images
+
+==================================================
+13. DELIVERABLE
+==================================================
+
+After implementation, provide:
+1. What files were changed
+2. What was fixed in the hero
+3. What was fixed in the table/layout
+4. Where the new logo was updated
+5. Any remaining polish suggestions

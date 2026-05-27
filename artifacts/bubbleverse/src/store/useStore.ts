@@ -3,11 +3,17 @@ import { persist } from 'zustand/middleware';
 import { NFTCollection, PortfolioCollection } from '@/lib/types';
 
 export type AppMode = 'market' | 'portfolio';
+export type AssetMode = 'nft' | 'token';
+export type Timeframe = 'day' | 'week' | 'month' | 'year';
 
 interface StoreState {
   // ── App mode ──────────────────────────────────────────────────────────────
   appMode: AppMode;
   setAppMode: (mode: AppMode) => void;
+
+  // ── Asset mode (NFT vs Token) ─────────────────────────────────────────────
+  assetMode: AssetMode;
+  setAssetMode: (mode: AssetMode) => void;
 
   // ── Collection selection ──────────────────────────────────────────────────
   selectedCollection: NFTCollection | null;
@@ -84,6 +90,9 @@ export const useStore = create<StoreState>()(
       appMode: 'market',
       setAppMode: (appMode) => set({ appMode }),
 
+      assetMode: 'nft',
+      setAssetMode: (assetMode) => set({ assetMode }),
+
       selectedCollection: null,
       setSelectedCollection: (collection) => set({ selectedCollection: collection }),
 
@@ -154,6 +163,7 @@ export const useStore = create<StoreState>()(
         tableCollapsed: state.tableCollapsed,
         reduceMotion: state.reduceMotion,
         appMode: state.appMode,
+        assetMode: state.assetMode,
       }),
     }
   )

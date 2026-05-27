@@ -101,15 +101,15 @@ export default function HomePage() {
 
   const memeQuery = useMemeCoins(apiSortBy, 60);
 
-  // Responsive bubble-count target — CryptoBubbles spec:
-  //   desktop  (≥1024px): 45–65 bubbles  → target 55
-  //   tablet   (≥640px):  30–45 bubbles  → target 40
-  //   mobile   (<640px):  18–30 bubbles  → target 26
-  const [bubbleTarget, setBubbleTarget] = useState(55);
+  // Responsive bubble-count target — matched to the NFT page's main-movers feel:
+  //   desktop  (≥1024px): 35–50 bubbles  → target 42
+  //   tablet   (≥640px):  25–35 bubbles  → target 30
+  //   mobile   (<640px):  15–25 bubbles  → target 20
+  const [bubbleTarget, setBubbleTarget] = useState(42);
   useEffect(() => {
     const recalc = () => {
       const w = window.innerWidth;
-      setBubbleTarget(w >= 1024 ? 55 : w >= 640 ? 40 : 26);
+      setBubbleTarget(w >= 1024 ? 42 : w >= 640 ? 30 : 20);
     };
     recalc();
     window.addEventListener("resize", recalc);

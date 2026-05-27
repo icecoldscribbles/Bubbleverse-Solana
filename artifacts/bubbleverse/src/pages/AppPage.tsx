@@ -263,41 +263,52 @@ export default function AppPage() {
           )}
         </div>
 
-        {/* Safe-zone scrim — fades bubbles beneath hero copy for legibility. */}
+        {/* Hero safe zone — see HomePage for rationale. Mobile = top-down,
+            desktop = left→right opaque panel. */}
         <div
-          className="pointer-events-none absolute inset-0 z-[20]"
+          className="pointer-events-none absolute inset-0 z-[45] sm:hidden"
           style={{
             background:
-              "radial-gradient(ellipse 720px 480px at 16% 30%, rgba(4,17,40,0.92) 0%, rgba(4,17,40,0.55) 45%, transparent 75%)",
+              "linear-gradient(180deg, #041128 0%, rgba(4,17,40,0.95) 38%, rgba(4,17,40,0.65) 58%, transparent 78%)",
+          }}
+        />
+        <div
+          className="pointer-events-none absolute inset-0 z-[45] hidden sm:block"
+          style={{
+            background:
+              "linear-gradient(100deg, #041128 0%, #041128 28%, rgba(4,17,40,0.95) 40%, rgba(4,17,40,0.55) 52%, transparent 65%)",
           }}
         />
 
-        {/* Hero copy: z-30 sits above scrim (z-20) which sits above bubble nodes
-            (inline zIndex:10/40-on-hover). pointer-events-none so bubbles stay draggable. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-8 z-[30]">
+        {/* Hero copy: text z-55 > scrim z-45 > bubble z-index ceiling of 40
+            (BubbleUniverse hover/select bumps bubble to zIndex:40). */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 px-5 sm:px-10 lg:px-[72px] pt-5 sm:pt-10 lg:pt-14 z-[55]">
           <div className="max-w-[1440px] mx-auto">
-            <div className="max-w-[520px]" style={{ textShadow: "0 2px 14px rgba(4,17,40,0.85)" }}>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f645de]/10 border border-[#f645de]/30 backdrop-blur-md text-[#f645de] text-[11px] font-bold tracking-[0.12em] uppercase">
+            <div className="max-w-[560px] lg:max-w-[640px]">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f645de]/10 border border-[#f645de]/30 backdrop-blur-md text-[#f645de] text-[10px] sm:text-[11px] font-bold tracking-[0.14em] uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#f645de] animate-pulse" />
                 Solana NFT Radar
               </div>
-              <h1 className="mt-4 text-white font-extrabold leading-[1.05] tracking-tight text-[36px] sm:text-[48px] lg:text-[58px]">
+              <h1
+                className="mt-4 sm:mt-5 text-white font-extrabold tracking-tight"
+                style={{ fontSize: "clamp(32px, 5vw, 58px)", lineHeight: 1.04 }}
+              >
                 Discover Solana's{" "}
                 <span className="bg-gradient-to-r from-[#16ff9d] to-[#f645de] bg-clip-text text-transparent">hottest</span> NFTs
               </h1>
-              <p className="mt-3 text-white/70 text-[14px] sm:text-[16px] leading-relaxed max-w-[480px]">
+              <p className="mt-3 sm:mt-4 text-white/70 text-[13px] sm:text-[15px] lg:text-[16px] leading-relaxed max-w-[460px]">
                 Track floor moves, volume and listings across the top Solana collections in one live bubble view.
               </p>
-              <div className="mt-5 flex flex-wrap items-center gap-3 pointer-events-auto">
+              <div className="mt-5 sm:mt-6 flex flex-col xs:flex-row sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pointer-events-auto">
                 <a
                   href="#nft-table"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#16ff9d] text-[#041128] text-[14px] font-bold shadow-[0_0_22px_rgba(22,255,157,0.45)] hover:brightness-110 transition-all"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#16ff9d] text-[#041128] text-[13px] sm:text-[14px] font-bold shadow-[0_0_22px_rgba(22,255,157,0.45)] hover:brightness-110 transition-all whitespace-nowrap"
                 >
                   Explore NFTs →
                 </a>
                 <a
                   href="/"
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.04] border border-white/15 text-white/85 text-[14px] font-semibold hover:bg-white/[0.08] transition-all"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.04] border border-white/15 text-white/85 text-[13px] sm:text-[14px] font-semibold hover:bg-white/[0.08] transition-all whitespace-nowrap"
                 >
                   View Meme Coins
                 </a>

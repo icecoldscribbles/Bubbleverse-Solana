@@ -1,0 +1,228 @@
+STOP. The meme coin bubble field is now too dense and ugly.
+
+You overcorrected.
+
+The goal is NOT to fill every pixel with static circles.
+The goal is a clean CryptoBubbles-style flowing field:
+- bubbles have breathing room
+- bubbles move naturally
+- bubbles float and collide smoothly
+- density is balanced
+- the layout feels alive, not packed/cluttered
+
+CURRENT PROBLEM:
+- too many bubbles on screen
+- bubbles are too tightly packed
+- bubbles look static and jammed
+- labels are cluttered
+- it looks worse and wastes space
+- it does not flow like CryptoBubbles
+
+DO NOT add more bubbles.
+DO NOT pack bubbles wall-to-wall.
+
+FIX THE BUBBLE FIELD ONLY.
+
+==================================================
+1. REDUCE BUBBLE COUNT TO BALANCED RANGE
+==================================================
+
+Set visible bubble count to:
+
+Desktop:
+- 45–65 bubbles max
+
+Tablet:
+- 30–45 bubbles max
+
+Mobile:
+- 18–30 bubbles max
+
+Do NOT use 90–110 anymore.
+That is too dense for this design.
+
+Use enough bubbles to feel active, but not overcrowded.
+
+==================================================
+2. ADD REAL FLOWING MOVEMENT
+==================================================
+
+The bubbles should behave like CryptoBubbles.
+
+Requirements:
+- bubbles constantly drift slowly
+- bubbles bounce off screen edges
+- bubbles softly collide
+- bubbles separate after collision
+- bubbles do not stack
+- bubbles do not freeze
+- bubbles do not sit like a static packed grid
+- each bubble has slightly different speed and direction
+- movement should feel smooth and organic
+
+Use requestAnimationFrame properly.
+Avoid React re-rendering every frame if causing lag.
+Use canvas or transform-based animation if needed.
+
+==================================================
+3. ADD SPACING / REPULSION BETWEEN BUBBLES
+==================================================
+
+Add collision padding so bubbles have breathing room.
+
+Requirements:
+- bubbles should not overlap
+- bubbles should not touch too tightly
+- add minimum gap between bubbles
+- after collision, push them apart gently
+- avoid wall-to-wall packing
+
+Suggested:
+- collisionPadding: 8px–16px
+- minimumDistance = radiusA + radiusB + collisionPadding
+
+==================================================
+4. CONTROL BUBBLE SIZES
+==================================================
+
+The current bubble sizes make the screen look messy.
+
+Use controlled sizing:
+
+Desktop:
+- min radius: 28px
+- average radius: 45–70px
+- max radius: 115px
+
+Tablet:
+- min radius: 24px
+- max radius: 90px
+
+Mobile:
+- min radius: 20px
+- max radius: 72px
+
+Do not create giant bubbles unless the metric really justifies it.
+Cap max size aggressively.
+
+==================================================
+5. LABEL RULES TO REDUCE CLUTTER
+==================================================
+
+Not every bubble needs full detail.
+
+Small bubbles:
+- logo or initials only
+- no price
+- no long decimal price
+
+Medium bubbles:
+- symbol
+- 24h %
+
+Large bubbles:
+- symbol
+- 24h %
+- short price
+
+Do NOT show long prices like:
+0.005849293493605 USD
+
+Use compact formatting:
+- $0.0058
+- $0.12
+- $1.24
+- $12.4M volume if needed
+
+Long decimals are making it look ugly.
+
+==================================================
+6. USE REAL LOGOS WHERE POSSIBLE
+==================================================
+
+The field currently has too many initials-only bubbles.
+
+Use real Solana meme coin logos where available.
+
+If logo is missing:
+- initials fallback is okay
+- but fallback bubbles should look clean
+- do not let initials dominate the whole page
+
+==================================================
+7. DISTRIBUTION
+==================================================
+
+Bubbles should be distributed naturally across the field.
+
+Do:
+- spread bubbles across the full available area
+- allow some empty space
+- keep motion organic
+- use randomised starting positions with collision checks
+
+Do NOT:
+- pack bubbles into a grid
+- create a wall of circles
+- leave them static
+- spawn too many at once
+- cover every inch of the screen
+
+==================================================
+8. CRYPTOBUBBLES FEEL
+==================================================
+
+Reference behaviour:
+CryptoBubbles has:
+- lots of bubbles, but not ugly packed
+- breathing room
+- slow movement
+- readable labels
+- big movers stand out
+- smaller assets drift around
+- the whole field feels alive
+
+That is the target.
+
+==================================================
+9. KEEP STRUCTURE
+==================================================
+
+Do not change routes.
+
+Keep:
+- `/` = Meme Coins
+- `/nfts` = NFTs
+
+Do not add:
+- Tokens tab
+- NFT/token toggle
+- CoinGecko route
+- hero wording
+- CTA buttons
+
+Only fix:
+- bubble count
+- bubble spacing
+- bubble movement
+- label clutter
+- bubble sizing
+- logo rendering
+
+==================================================
+10. ACCEPTANCE TEST
+==================================================
+
+Do not mark complete until:
+
+- desktop shows around 45–65 bubbles, not 100+
+- bubbles have breathing room
+- bubbles visibly drift/move
+- bubbles collide and separate smoothly
+- no wall-to-wall packed circles
+- no long decimal prices shown
+- small bubbles do not show cluttered text
+- bubble field feels like CryptoBubbles
+- no route or feature changes were made
+
+Show changed files after implementation.

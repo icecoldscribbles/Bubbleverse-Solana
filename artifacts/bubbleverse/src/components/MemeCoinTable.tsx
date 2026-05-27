@@ -98,67 +98,74 @@ export function MemeCoinTable({ coins, isLoading }: Props) {
     </button>
   );
 
+  // Single grid template shared by header and every row so columns line up perfectly.
+  const GRID = "44px minmax(180px,1.6fr) 100px 80px 80px 80px 110px 110px 110px 90px";
+
   return (
     <section className="px-4 sm:px-6 lg:px-8 pb-6">
       <div className="w-full">
         <h2 className="text-white text-base font-bold mb-3 tracking-tight">Trending Meme Coins</h2>
         <div className="rounded-2xl border border-white/[0.06] overflow-hidden bg-white/[0.02]">
           <div className="overflow-x-auto">
-            <table className="w-full text-[13px] min-w-[920px]">
-              <thead>
-                <tr className="text-white/45 text-[11px] uppercase tracking-wider border-b border-white/[0.06] bg-white/[0.02]">
-                  <th className="text-left px-4 py-3 font-medium w-[44px]">#</th>
-                  <th className="text-left px-4 py-3 font-medium">Token</th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="price"     label="Price"    className="ml-auto" /></th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="change1h"  label="1h %"     className="ml-auto" /></th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="change24h" label="24h %"    className="ml-auto" /></th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="change7d"  label="7d %"     className="ml-auto" /></th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="volume"    label="Volume 24h" className="ml-auto" /></th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="marketCap" label="Market Cap" className="ml-auto" /></th>
-                  <th className="text-right px-3 py-3 font-medium"><SortHeader k="liquidity" label="Liquidity"  className="ml-auto" /></th>
-                  <th className="text-right px-4 py-3 font-medium">Trade</th>
-                </tr>
-              </thead>
-              <tbody>
-                {isLoading && coins.length === 0 ? (
-                  <tr><td colSpan={10} className="px-4 py-10 text-center text-white/40">Loading meme coins…</td></tr>
-                ) : sorted.length === 0 ? (
-                  <tr><td colSpan={10} className="px-4 py-10 text-center text-white/40">No meme coins to display.</td></tr>
-                ) : sorted.map((c, i) => (
-                  <tr key={c.mint} className="border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors">
-                    <td className="px-4 py-3 text-white/40 font-medium">{i + 1}</td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <TokenLogo coin={c} />
-                        <div className="min-w-0">
-                          <div className="text-white font-semibold truncate">{c.name}</div>
-                          <div className="text-white/40 text-[11px] font-mono uppercase">{c.symbol}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-3 text-right text-white/85 font-medium">{formatUsd(c.priceUsd)}</td>
-                    <td className={`px-3 py-3 text-right font-semibold ${pctClass(c.priceChange1h)}`}>{formatPct(c.priceChange1h)}</td>
-                    <td className={`px-3 py-3 text-right font-semibold ${pctClass(c.priceChange24h)}`}>{formatPct(c.priceChange24h)}</td>
-                    <td className={`px-3 py-3 text-right font-semibold ${pctClass(c.priceChange7d)}`}>{formatPct(c.priceChange7d)}</td>
-                    <td className="px-3 py-3 text-right text-white/75">{formatUsdCompact(c.volume24h)}</td>
-                    <td className="px-3 py-3 text-right text-white/75">{formatUsdCompact(c.marketCap)}</td>
-                    <td className="px-3 py-3 text-right text-white/75">{formatUsdCompact(c.liquidity)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <a
-                        href={c.tradeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#16ff9d]/10 hover:bg-[#16ff9d]/20 text-[#16ff9d] text-[12px] font-bold border border-[#16ff9d]/25 hover:border-[#16ff9d]/50 transition-all"
-                        title={`Trade ${c.symbol} on Jupiter`}
-                      >
-                        Trade
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="min-w-[960px] text-[13px]">
+              {/* Header */}
+              <div
+                className="grid items-center text-white/45 text-[11px] uppercase tracking-wider border-b border-white/[0.06] bg-white/[0.02] px-4 py-3"
+                style={{ gridTemplateColumns: GRID, columnGap: "12px" }}
+              >
+                <div className="font-medium">#</div>
+                <div className="font-medium">Token</div>
+                <div className="text-right font-medium"><SortHeader k="price"     label="Price"      className="ml-auto" /></div>
+                <div className="text-right font-medium"><SortHeader k="change1h"  label="1h %"       className="ml-auto" /></div>
+                <div className="text-right font-medium"><SortHeader k="change24h" label="24h %"      className="ml-auto" /></div>
+                <div className="text-right font-medium"><SortHeader k="change7d"  label="7d %"       className="ml-auto" /></div>
+                <div className="text-right font-medium"><SortHeader k="volume"    label="Volume"     className="ml-auto" /></div>
+                <div className="text-right font-medium"><SortHeader k="marketCap" label="Mkt Cap"    className="ml-auto" /></div>
+                <div className="text-right font-medium"><SortHeader k="liquidity" label="Liquidity"  className="ml-auto" /></div>
+                <div className="text-right font-medium">Trade</div>
+              </div>
+
+              {/* Rows */}
+              {isLoading && coins.length === 0 ? (
+                <div className="px-4 py-10 text-center text-white/40">Loading meme coins…</div>
+              ) : sorted.length === 0 ? (
+                <div className="px-4 py-10 text-center text-white/40">No meme coins to display.</div>
+              ) : sorted.map((c, i) => (
+                <div
+                  key={c.mint}
+                  className="grid items-center border-b border-white/[0.04] last:border-0 hover:bg-white/[0.02] transition-colors px-4 py-3"
+                  style={{ gridTemplateColumns: GRID, columnGap: "12px" }}
+                >
+                  <div className="text-white/40 font-medium">{i + 1}</div>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <TokenLogo coin={c} />
+                    <div className="min-w-0">
+                      <div className="text-white font-semibold truncate">{c.name}</div>
+                      <div className="text-white/40 text-[11px] font-mono uppercase">{c.symbol}</div>
+                    </div>
+                  </div>
+                  <div className="text-right text-white/85 font-medium tabular-nums">{formatUsd(c.priceUsd)}</div>
+                  <div className={`text-right font-semibold tabular-nums ${pctClass(c.priceChange1h)}`}>{formatPct(c.priceChange1h)}</div>
+                  <div className={`text-right font-semibold tabular-nums ${pctClass(c.priceChange24h)}`}>{formatPct(c.priceChange24h)}</div>
+                  <div className={`text-right font-semibold tabular-nums ${pctClass(c.priceChange7d)}`}>{formatPct(c.priceChange7d)}</div>
+                  <div className="text-right text-white/75 tabular-nums">{formatUsdCompact(c.volume24h)}</div>
+                  <div className="text-right text-white/75 tabular-nums">{formatUsdCompact(c.marketCap)}</div>
+                  <div className="text-right text-white/75 tabular-nums">{formatUsdCompact(c.liquidity)}</div>
+                  <div className="text-right">
+                    <a
+                      href={c.tradeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#16ff9d]/10 hover:bg-[#16ff9d]/20 text-[#16ff9d] text-[12px] font-bold border border-[#16ff9d]/25 hover:border-[#16ff9d]/50 transition-all"
+                      title={`Trade ${c.symbol} on Jupiter`}
+                    >
+                      Trade
+                      <ExternalLink className="w-3 h-3" />
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
           {coins.length > 0 && (
             <div className="px-4 py-2 text-[11px] text-white/35 border-t border-white/[0.04] flex items-center justify-between">
@@ -171,3 +178,6 @@ export function MemeCoinTable({ coins, isLoading }: Props) {
     </section>
   );
 }
+
+// unused helper retained for legacy: formatNum
+void formatNum;

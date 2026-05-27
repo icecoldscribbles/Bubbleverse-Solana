@@ -79,19 +79,19 @@ export function Navbar() {
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
-      <div className="relative bg-[#071d43] h-[72px] sm:h-[80px] shadow-[0_4px_25px_rgba(0,0,0,0.25)]">
-        <div className="h-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center gap-3 sm:gap-6">
+      <div className="relative bg-[#071d43] h-[64px] sm:h-[68px] shadow-[0_2px_18px_rgba(0,0,0,0.35)]">
+        <div className="h-full w-full px-4 sm:px-6 lg:px-8 flex items-center gap-3 sm:gap-5">
 
           {/* Logo + wordmark */}
           <Link href="/" className="flex items-center gap-2 shrink-0 cursor-pointer group">
-            <BvLogo size={36} className="sm:!w-[46px] sm:!h-[46px] transition-transform group-hover:scale-[1.04]" />
-            <span className="text-white font-black text-[16px] sm:text-[24px] tracking-tight select-none lowercase">
+            <BvLogo size={32} className="sm:!w-[38px] sm:!h-[38px] transition-transform group-hover:scale-[1.04]" />
+            <span className="text-white font-black text-[15px] sm:text-[20px] tracking-tight select-none lowercase">
               bubbleverse
             </span>
           </Link>
 
           {/* Centered search — hidden on small screens to leave room for actions */}
-          <div className="hidden md:block flex-1 max-w-[520px] mx-auto relative">
+          <div className="hidden md:block flex-1 max-w-[560px] mx-auto relative">
             <div className="relative group">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6193ea] group-focus-within:text-[#16ff9d] transition-colors pointer-events-none" />
               <input
@@ -103,7 +103,7 @@ export function Navbar() {
                 onKeyDown={handleKeyDown}
                 onFocus={() => { if (isValidAddress && inputValue.trim().length > 0) setShowSuggestion(true); }}
                 onBlur={() => { setTimeout(() => setShowSuggestion(false), 150); }}
-                className="w-full bg-[#0f2245] rounded-full border border-white/[0.06] text-white placeholder:text-[#6193ea] placeholder:text-sm pl-11 pr-10 h-10 sm:h-11 text-sm focus:outline-none focus:border-[#16ff9d]/40 focus:ring-2 focus:ring-[#16ff9d]/20 transition-all"
+                className="w-full bg-[#0c1f40] rounded-full border border-white/[0.08] text-white placeholder:text-[#6193ea] placeholder:text-[13px] pl-11 pr-10 h-9 sm:h-10 text-[13px] focus:outline-none focus:border-[#16ff9d]/40 focus:ring-2 focus:ring-[#16ff9d]/15 transition-all"
               />
               {inputValue && (
                 <button
@@ -186,7 +186,7 @@ export function Navbar() {
             ) : (
               <button
                 onClick={() => { bumpWalletInputFocus(); inputRef.current?.focus(); }}
-                className="h-9 sm:h-11 px-3 sm:px-6 rounded-full bg-gradient-to-r from-[#16ff9d] via-[#3df0c4] to-[#f645de] text-[#041128] font-bold text-[12px] sm:text-sm tracking-tight transition-all shadow-[0_0_22px_rgba(22,255,157,0.35)] hover:shadow-[0_0_32px_rgba(246,69,222,0.45)] hover:brightness-110 whitespace-nowrap"
+                className="h-8 sm:h-10 px-3 sm:px-5 rounded-full bg-gradient-to-r from-[#16ff9d] via-[#3df0c4] to-[#f645de] text-[#041128] font-bold text-[12px] sm:text-[13px] tracking-tight transition-all shadow-[0_0_18px_rgba(22,255,157,0.30)] hover:shadow-[0_0_28px_rgba(246,69,222,0.45)] hover:brightness-110 whitespace-nowrap"
               >
                 <span className="hidden xs:inline sm:inline">connect wallet</span>
                 <span className="inline xs:hidden sm:hidden">connect</span>
@@ -196,28 +196,28 @@ export function Navbar() {
             <button
               onClick={() => { setSettingsOpen(!settingsOpen); if (menuOpen) setMenuOpen(false); }}
               title="Settings"
-              className={`w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg transition-all ${
+              className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg transition-all ${
                 settingsOpen ? 'bg-[#16ff9d]/15 text-[#16ff9d]' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
-              <Settings className="w-5 h-5" />
+              <Settings className="w-[18px] h-[18px]" />
             </button>
 
             <button
               onClick={() => { setMenuOpen(!menuOpen); if (settingsOpen) setSettingsOpen(false); }}
               title="Menu"
-              className={`w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center rounded-lg transition-all ${
+              className={`w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center rounded-lg transition-all ${
                 menuOpen ? 'bg-[#16ff9d]/15 text-[#16ff9d]' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-[18px] h-[18px]" />
             </button>
           </div>
         </div>
       </div>
 
-      {/* Gradient underline */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#16ff9d] via-[#16ff9d]/70 to-[#f645de]" />
+      {/* Thin neon divider */}
+      <div className="h-px w-full bg-gradient-to-r from-transparent via-[#16ff9d]/60 to-transparent" />
     </header>
   );
 }

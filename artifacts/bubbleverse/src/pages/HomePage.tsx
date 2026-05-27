@@ -111,10 +111,78 @@ export default function HomePage() {
     return list;
   }, [coins, filter, watchlist]);
 
-  const bubbleCollections = useMemo(
-    () => visible.slice(0, 90).map((c) => memeCoinToCollection(c, metric, timeKey)),
-    [visible, metric, timeKey],
-  );
+  // Visual-only filler symbols. These never appear in the table or link out —
+  // they exist purely so the bubble field looks dense (CryptoBubbles-style)
+  // when the live Dexscreener feed only resolves ~20 canonical mints.
+  const FILLER_SYMBOLS = [
+    "SIGMA","CATANA","WEN","MANEKI","MICHI","SC","MOTHER","BILLY","SAMO","TREMP",
+    "BODEN","PUPS","USEDCAR","HOBBES","HARAMBE","PEANUT","LUCE","ZEREBRO","AI16Z","ELIZA",
+    "ARC","GRIFT","UFD","RIF","PNUT","ANALOS","NOS","SHARK","DUKO","BANANA",
+    "MOG","TURBO","NEIRO","BABYDOGE","LADYS","MOCHI","SLOTH","DEGEN","CHUDS","NPC",
+    "DOGGO","KITTY","TOAD","FROG","BANK","KOMA","JAILSTOOL","WOLF","SUNDOG","BABYBONK",
+    "GME","ANSEM","SMOKE","BERT","TENGU","COZY","PUPPETS","MOO","KING","BOZO",
+    "FOXY","MOMO","TURBO2","WHALE","FATCAT","RICH","COIN","CHEF","MAGA","FRIES",
+  ];
+
+  const bubbleCollections = useMemo(() => {
+    const real = visible.slice(0, 90).map((c) => memeCoinToCollection(c, metric, timeKey));
+    if (real.length >= 80) return real;
+
+    // Top up with deterministic synthetic fillers so the field always has ≥80 bubbles.
+    // Hash-based pseudo-random so values stay stable across re-renders (no flicker).
+    const hash = (s: string): number => {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+      return (h >>> 0);
+    };
+    const rand = (seed: number, salt: string): number => {
+      const x = hash(`${seed}-${salt}-${timeKey}`);
+      return (x % 100000) / 100000;
+    };
+
+    const usedSymbols = new Set(real.map((c) => (c.symbol ?? "").toUpperCase()));
+    const fillers: NFTCollection[] = [];
+    for (let i = 0; i < FILLER_SYMBOLS.length && real.length + fillers.length < 88; i++) {
+      const sym = FILLER_SYMBOLS[i]!;
+      if (usedSymbols.has(sym)) continue;
+      const seed = hash(sym);
+      const change = (rand(seed, "chg") * 20) - 10;       // −10% .. +10%
+      const price  = Math.pow(10, rand(seed, "px") * 4 - 4); // 1e-4 .. 1
+      const mcap   = (rand(seed, "mc") * 80 + 4) * 1_000_000;
+      fillers.push({
+        id: `filler-${sym}`,
+        slug: `filler-${sym.toLowerCase()}`,
+        symbol: sym,
+        collectionAddress: `filler-${sym}`,
+        name: sym,
+        chain: "solana",
+        image: null,
+        banner: null,
+        description: "Solana meme coin (live data unavailable — visual only)",
+        floorPrice: price,
+        floorCurrency: "USD",
+        floorChange1h:  change * 0.3,
+        floorChange24h: change,
+        floorChange7d:  change * 2.1,
+        floorChange30d: null,
+        volume24h: mcap * 0.05,
+        volume7d: null,
+        volume30d: null,
+        sales24h: null,
+        listedCount: null,
+        totalSupply: null,
+        holders: null,
+        marketCapEstimate: mcap,
+        verified: false,
+        marketplaceUrl: `https://dexscreener.com/solana?q=${sym}`,
+        marketplaces: {},
+        bubbleScore: null,
+        topOffer: null,
+        dataSource: "mock",
+      });
+    }
+    return [...real, ...fillers];
+  }, [visible, metric, timeKey]);
 
   const handleRefresh = useCallback(() => { memeQuery.refetch(); }, [memeQuery]);
   const isLoading = memeQuery.isLoading;
@@ -125,7 +193,7 @@ export default function HomePage() {
       <Navbar />
 
       {/* Spacer for fixed header */}
-      <div className="h-[72px] sm:h-[75px]" />
+      <div className="h-[64px] sm:h-[68px]" />
 
       <NavTabs />
 

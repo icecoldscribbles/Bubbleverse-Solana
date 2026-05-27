@@ -310,7 +310,11 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         return Math.max(0, (primary ?? fallback) ?? 0);
       });
       const maxVal = Math.max(...rawVals, 1);
-      const BASE   = Math.min(w, h) * 0.195;
+      // Scale the base radius down a touch as we render more bubbles so a
+      // dense full-screen hero (50–100+ tokens) doesn't have one mega bubble
+      // eating the whole viewport. Min/max caps live below at line ~332.
+      const densityFactor = collections.length > 40 ? 0.16 : collections.length > 25 ? 0.18 : 0.195;
+      const BASE   = Math.min(w, h) * densityFactor;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
       const n = collections.length;
@@ -328,8 +332,13 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
 
       const next: PhysicsBubble[] = collections.map((c, i) => {
         const val = rawVals[i];
-        let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : 22;
-        r = Math.max(22, Math.min(Math.min(w, h) * 0.15, r));
+        // Min radius 28 keeps tiny tokens visible & tappable on mobile.
+        // Max cap scales with viewport: ~18% of the smaller dimension, capped
+        // at 160px so no single bubble dominates a large desktop hero.
+        const MIN_R = 28;
+        const MAX_R = Math.min(160, Math.min(w, h) * 0.18);
+        let r = val > 0 ? BASE * Math.sqrt(val / maxVal) : MIN_R;
+        r = Math.max(MIN_R, Math.min(MAX_R, r));
 
         const chg = getChangeForTimeframe(c, timeframe) ?? 0;
         let glowColor: string; let color: string;

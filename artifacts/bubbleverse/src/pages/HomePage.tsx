@@ -1,7 +1,6 @@
 import { useMemo, useState, useCallback, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { NavTabs } from "@/components/NavTabs";
-import { HeroSection } from "@/components/HeroSection";
 import { BubbleUniverse } from "@/components/BubbleUniverse";
 import { MemeCoinTable } from "@/components/MemeCoinTable";
 import { AppFooter } from "@/components/AppFooter";
@@ -100,7 +99,7 @@ export default function HomePage() {
     metric === "liquidity" ? "liquidity" :
     "volume";
 
-  const memeQuery = useMemeCoins(apiSortBy, 50);
+  const memeQuery = useMemeCoins(apiSortBy, 100);
   const coins = memeQuery.data?.memecoins ?? [];
 
   const visible: MemeCoin[] = useMemo(() => {
@@ -130,10 +129,8 @@ export default function HomePage() {
 
       <NavTabs />
 
-      <HeroSection />
-
       {/* Filter strip */}
-      <section className="px-3 sm:px-6 pt-6">
+      <section className="px-3 sm:px-6 pt-4">
         <div className="max-w-[1440px] mx-auto flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             {FILTERS.map((f) => (
@@ -202,52 +199,90 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Bubble universe — rounded mask */}
-      <div id="meme-bubbles" className="px-3 sm:px-6 pt-4 pb-4">
-        <div className="max-w-[1440px] mx-auto">
-          <div
-            className="relative w-full overflow-hidden rounded-[28px] border border-white/[0.06]"
-            style={{
-              height: "min(72vh, 720px)",
-              background:
-                "radial-gradient(ellipse 80% 60% at 50% 40%, rgba(7,29,67,0.85) 0%, rgba(4,17,40,0.95) 60%, #041128 100%)",
-              boxShadow: "inset 0 0 80px rgba(22,255,157,0.06), inset 0 0 40px rgba(246,69,222,0.04)",
-            }}
-          >
-            {isLoading && bubbleCollections.length === 0 ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="flex flex-col items-center gap-4">
-                  <div className="w-14 h-14 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
-                  <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
-                    Loading Meme Coins
-                  </div>
+      {/* Full-screen bubble hero — no card, no rounded mask, bleeds edge-to-edge.
+          Hero copy is overlaid in the top-left, transparent to pointer events so
+          bubbles underneath stay draggable. */}
+      <section
+        id="meme-bubbles"
+        className="relative w-full overflow-hidden"
+        style={{
+          height: "calc(100vh - 158px)",
+          minHeight: 540,
+          background:
+            "radial-gradient(ellipse 90% 70% at 50% 40%, rgba(7,29,67,0.55) 0%, rgba(4,17,40,0.92) 65%, #041128 100%)",
+        }}
+      >
+        {/* Bubble field — absolute fill */}
+        <div className="absolute inset-0">
+          {isLoading && bubbleCollections.length === 0 ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-14 h-14 rounded-full border-4 border-[#16ff9d]/20 border-t-[#16ff9d] animate-spin" />
+                <div className="text-white/40 font-medium tracking-[0.2em] text-xs uppercase">
+                  Loading Meme Coins
                 </div>
               </div>
-            ) : isError ? (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center max-w-sm px-4">
-                  <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
-                    <WifiOff className="w-7 h-7 text-white/30" />
-                  </div>
-                  <div className="text-white/60 text-sm font-semibold mb-1">Meme coin data temporarily unavailable</div>
-                  <button onClick={handleRefresh} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/60 text-xs hover:text-white">
-                    <RefreshCw className="w-3 h-3" /> Retry
-                  </button>
+            </div>
+          ) : isError ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center max-w-sm px-4">
+                <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
+                  <WifiOff className="w-7 h-7 text-white/30" />
                 </div>
+                <div className="text-white/60 text-sm font-semibold mb-1">Meme coin data temporarily unavailable</div>
+                <button onClick={handleRefresh} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/60 text-xs hover:text-white">
+                  <RefreshCw className="w-3 h-3" /> Retry
+                </button>
               </div>
-            ) : bubbleCollections.length === 0 ? (
-              <div className="absolute inset-0 flex items-center justify-center text-white/40 text-sm">
-                <div className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[#f5a623]" /> No meme coins match your filters.</div>
+            </div>
+          ) : bubbleCollections.length === 0 ? (
+            <div className="absolute inset-0 flex items-center justify-center text-white/40 text-sm">
+              <div className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[#f5a623]" /> No meme coins match your filters.</div>
+            </div>
+          ) : (
+            <BubbleUniverse
+              key={`meme-${metric}-${timeKey}-${bubbleCollections.map((c) => c.id).join(",")}`}
+              collections={bubbleCollections}
+            />
+          )}
+        </div>
+
+        {/* Hero copy overlay — top-left, narrow column, pointer-events-none on
+            the wrapper so users can still grab bubbles behind it. Buttons re-
+            enable pointer events on themselves. */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 px-4 sm:px-8 pt-6 sm:pt-10 z-10">
+          <div className="max-w-[1440px] mx-auto">
+            <div className="max-w-[560px]">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16ff9d]/10 border border-[#16ff9d]/30 backdrop-blur-md text-[#16ff9d] text-[11px] font-bold tracking-[0.12em] uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#16ff9d] animate-pulse" />
+                Solana Meme Coin Radar
               </div>
-            ) : (
-              <BubbleUniverse
-                key={`meme-${metric}-${timeKey}-${bubbleCollections.map((c) => c.id).join(",")}`}
-                collections={bubbleCollections}
-              />
-            )}
+              <h1 className="mt-4 text-white font-extrabold leading-[1.05] tracking-tight text-[40px] sm:text-[52px] lg:text-[64px]">
+                See what's{" "}
+                <span className="bg-gradient-to-r from-[#16ff9d] to-[#f645de] bg-clip-text text-transparent">popping</span>
+                <br className="hidden sm:block" /> on Solana
+              </h1>
+              <p className="mt-3 text-white/70 text-[14px] sm:text-[16px] leading-relaxed max-w-[480px]">
+                Track meme coins by price action, volume, liquidity and market moves in one live bubble view.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-3 pointer-events-auto">
+                <a
+                  href="#meme-table"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#16ff9d] text-[#041128] text-[14px] font-bold shadow-[0_0_22px_rgba(22,255,157,0.45)] hover:brightness-110 transition-all"
+                >
+                  Explore Meme Coins →
+                </a>
+                <a
+                  href="/nfts"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.04] border border-white/15 text-white/85 text-[14px] font-semibold hover:bg-white/[0.08] transition-all"
+                >
+                  View NFTs
+                </a>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Stats ribbon */}
       <div className="px-3 sm:px-6">
@@ -276,6 +311,7 @@ export default function HomePage() {
         </div>
       </div>
 
+      <div id="meme-table" />
       <MemeCoinTable coins={visible} isLoading={isLoading} />
 
       <AppFooter />

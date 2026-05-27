@@ -1,1 +1,2 @@
 - [BubbleUniverse sizing key](bubbleuniverse-sizing.md) — BubbleUniverse reads bubble-size field name from `store.sizeMetric`, not props; per-page toggles must sync the store or be silently ignored.
+- [Solana meme coin mint allowlist](solana-meme-mints.md) — meme coin trade links use a hardcoded canonical mint allowlist (never trust pair.baseToken.address); Dexscreener `/tokens/{addresses}` caps at ~30 addresses per call.

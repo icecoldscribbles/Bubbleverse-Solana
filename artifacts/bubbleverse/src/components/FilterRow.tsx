@@ -1,5 +1,5 @@
 import { useStore } from "@/store/useStore";
-import type { Timeframe, AssetMode } from "@/store/useStore";
+import type { Timeframe } from "@/store/useStore";
 import { Bookmark, Plus, RefreshCw } from "lucide-react";
 
 interface Props {
@@ -14,11 +14,6 @@ const TIMEFRAMES: Array<{ value: Timeframe; label: string }> = [
   { value: "year",  label: "Year"  },
 ];
 
-const ASSETS: Array<{ value: AssetMode; label: string }> = [
-  { value: "nft",   label: "NFT"    },
-  { value: "token", label: "Tokens" },
-];
-
 function pillClass(active: boolean): string {
   return [
     "h-9 px-4 rounded-[6px] text-[14px] font-medium select-none cursor-pointer transition-all",
@@ -29,7 +24,7 @@ function pillClass(active: boolean): string {
 }
 
 export function FilterRow({ onRefresh, isRefreshing }: Props) {
-  const { timeframe, setTimeframe, assetMode, setAssetMode } = useStore();
+  const { timeframe, setTimeframe } = useStore();
   const tf = (timeframe === "day" || timeframe === "week" || timeframe === "month" || timeframe === "year") ? timeframe : "day";
 
   return (
@@ -39,14 +34,6 @@ export function FilterRow({ onRefresh, isRefreshing }: Props) {
           {TIMEFRAMES.map((t) => (
             <button key={t.value} onClick={() => setTimeframe(t.value)} className={pillClass(tf === t.value)}>
               {t.label}
-            </button>
-          ))}
-
-          <div className="mx-1 sm:mx-3 h-6 w-px bg-white/10" />
-
-          {ASSETS.map((a) => (
-            <button key={a.value} onClick={() => setAssetMode(a.value)} className={pillClass(assetMode === a.value)}>
-              {a.label}
             </button>
           ))}
 

@@ -1,0 +1,292 @@
+STOP. The current layout is still wrong and wasting build credits.
+
+Do not keep trying to fix the hero text overlap.
+REMOVE the hero marketing wording completely.
+
+The page should be designed cleanly like CryptoBubbles:
+- full-screen bubble field
+- top navigation / filters
+- no big marketing headline
+- no paragraph copy over the bubbles
+- no CTA buttons floating over bubbles
+- no hero text overlay
+- clean full-screen market visual first
+- full-width table below
+
+This is a rebuild/polish instruction, not a new feature request.
+
+==================================================
+PRIMARY FIX
+==================================================
+
+Remove the following from both Meme Coins and NFT pages:
+- hero badge text
+- large headline
+- subheadline paragraph
+- CTA buttons
+- any text overlay sitting on top of bubbles
+
+Specifically remove text like:
+- “Discover Solana’s hottest NFTs”
+- “See what’s popping on Solana”
+- “Track floor moves…”
+- “Explore NFTs”
+- “View Meme Coins”
+- any hero copy block
+
+The app should not look like a landing page anymore.
+It should look like a market dashboard / CryptoBubbles-style interface.
+
+==================================================
+DESIGN DIRECTION
+==================================================
+
+Use CryptoBubbles as the visual structure reference:
+
+Top bar:
+- BubbleVerse logo on left
+- search bar
+- nav buttons/tabs
+- connect wallet
+- settings/menu icons
+
+Below top bar:
+- market tabs:
+  Meme Coins | NFTs | Portfolio | Watchlist | About
+
+Below tabs:
+- time filters:
+  1H | 1D | 1W | 1M | 1Y
+- metric/filter buttons
+- refresh button
+
+Main screen:
+- full viewport animated bubble field
+- no hero copy
+- no text overlay
+- bubbles fill the available page area cleanly
+- bubble field starts below the nav/filter area
+- bubbles do not sit behind navbar/filter controls
+
+Below bubble field:
+- full-width data table
+- table should be flush, aligned, and professional
+
+==================================================
+ROUTE STRUCTURE
+==================================================
+
+Keep current structure:
+
+/ = Meme Coins
+/nfts = NFTs
+
+Do not add:
+- third Tokens tab
+- CoinGecko SPL token plan
+- NFT/Token toggle
+- random new route
+
+==================================================
+MEME COINS PAGE
+==================================================
+
+The Meme Coins page `/` should show:
+
+Top controls:
+- BubbleVerse logo/header
+- search
+- nav tabs
+- time filters
+- metric filters
+
+Main bubble field:
+- Solana meme coin bubbles only
+- no NFTs
+- no Ethereum
+- no hero text
+
+Bubble labels:
+- symbol
+- 24h %
+- price if enough room
+
+Table below:
+Use full-width clean table with token columns:
+
+# | Token | Symbol | Price | 1H % | 24H % | 7D % | Volume | Market Cap | Liquidity | Trade
+
+No NFT columns on this page.
+
+==================================================
+NFT PAGE
+==================================================
+
+The NFT page `/nfts` should show:
+
+Top controls:
+- BubbleVerse logo/header
+- search
+- nav tabs
+- time filters
+- metric filters
+
+Main bubble field:
+- Solana NFT collection bubbles only
+- no meme coin tokens
+- no hero text
+- no CTA buttons
+- no paragraph copy
+
+Bubble labels:
+- collection name
+- change %
+- floor price if enough room
+
+Table below:
+Use full-width clean table with NFT columns:
+
+# | Collection Name | Floor Price | Mkt Cap | Top Offer | Volume | Change
+
+No token columns on this page.
+
+==================================================
+TABLE / COLUMN FIX — IMPORTANT
+==================================================
+
+The table is still not flush enough.
+
+Rebuild the table layout so it is clean and full-width like a professional dashboard.
+
+Requirements:
+- table container width: 100%
+- use consistent page padding, around 24px to 32px
+- table should stretch across the available screen
+- columns must align perfectly
+- header and row cells must use the same grid layout
+- no weird left/right offsets
+- no narrow centered table
+- no clipped columns
+- no uneven spacing
+- no awkward gaps
+- row height consistent
+- header labels aligned with row values
+
+Use CSS grid or table layout properly.
+
+Suggested NFT table grid:
+grid-template-columns:
+64px minmax(280px, 2fr) minmax(140px, 1fr) minmax(140px, 1fr) minmax(140px, 1fr) minmax(160px, 1fr) minmax(120px, 1fr)
+
+Suggested Meme Coin table grid:
+grid-template-columns:
+64px minmax(260px, 2fr) 100px 130px 110px 110px 110px 160px 160px 160px 120px
+
+Make headers and rows use the exact same grid-template-columns.
+
+==================================================
+BUBBLE FIELD LAYOUT
+==================================================
+
+The bubble field should behave like CryptoBubbles:
+
+- full width
+- large visible area
+- dense but not cluttered
+- smooth motion
+- no boxed card container
+- no rounded rectangle frame around the bubbles
+- no marketing copy overlay
+- no bubbles hidden under nav
+- proper top offset below controls
+- responsive height
+
+Suggested layout:
+- Header: fixed or sticky at top
+- Filters row below header
+- Bubble field: calc(100vh - header height - filters height)
+- Table starts below bubble field
+
+Do not allow the bubble field to overlap the header or filters.
+
+==================================================
+LOGO FIX
+==================================================
+
+Use the attached BubbleVerse logo everywhere:
+- top navbar
+- mobile nav
+- favicon if possible
+- any loading state if applicable
+
+Remove old logo versions.
+Do not stretch or distort the logo.
+Keep it crisp and aligned.
+
+==================================================
+VISUAL STYLE
+==================================================
+
+Make it cleaner and closer to CryptoBubbles:
+
+- dark background
+- clean top controls
+- full-screen bubbles
+- minimal copy
+- professional spacing
+- no hero marketing section
+- no overlapping UI
+- no clutter
+- no random panels
+
+The product should feel like:
+“CryptoBubbles for Solana Meme Coins and NFTs.”
+
+Not:
+“a landing page with bubbles behind text.”
+
+==================================================
+STRICT RULES
+==================================================
+
+Do NOT:
+- add hero wording back
+- add paragraph copy over bubbles
+- add CTA buttons over bubbles
+- add a boxed hero card
+- add a third Tokens route
+- put tokens on NFT page
+- put NFTs on meme coin page
+- change the product structure
+- invent new UI sections
+
+Only fix:
+- layout
+- table alignment
+- logo consistency
+- bubble field structure
+- polish
+- responsiveness
+
+==================================================
+FINAL QA
+==================================================
+
+Do not mark complete until all are true:
+
+1. No large hero headline exists on `/`
+2. No large hero headline exists on `/nfts`
+3. No paragraph text overlays the bubble field
+4. No CTA buttons overlay the bubble field
+5. Bubble field starts below controls
+6. Bubble field is full-screen/full-width like CryptoBubbles
+7. Table is full-width and columns are flush/aligned
+8. NFT page uses NFT columns only
+9. Meme coin page uses token columns only
+10. Updated BubbleVerse logo is used everywhere
+11. No old logo remains
+12. No overlapping text
+13. No console errors
+14. Mobile layout does not break
+
+If any of these fail, fix them before stopping.

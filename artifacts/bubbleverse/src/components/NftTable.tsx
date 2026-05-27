@@ -59,8 +59,8 @@ export function NftTable({ collections, isLoading }: Props) {
   };
 
   return (
-    <section className="px-3 sm:px-6 pb-6 pt-2">
-      <div className="max-w-[1440px] mx-auto">
+    <section className="px-4 sm:px-6 lg:px-8 pb-6 pt-2">
+      <div className="w-full">
         <h2 className="text-white text-base font-bold mb-3 tracking-tight">Trending NFTs</h2>
         <div className="rounded-2xl border border-white/[0.06] overflow-hidden bg-white/[0.02]">
           <div className="overflow-x-auto">

@@ -199,9 +199,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Full-screen bubble hero — no card, no rounded mask, bleeds edge-to-edge.
-          Hero copy is overlaid in the top-left, transparent to pointer events so
-          bubbles underneath stay draggable. */}
+      {/* Full-screen bubble field — CryptoBubbles-style. No hero copy, no
+          overlays, no CTAs. Bubbles fill the available space cleanly between
+          the filter row and the table below. */}
       <section
         id="meme-bubbles"
         className="relative w-full overflow-hidden"
@@ -210,17 +210,14 @@ export default function HomePage() {
           minHeight: 540,
           backgroundColor: "#041128",
           backgroundImage: [
-            // Soft neon glow lobes
-            "radial-gradient(ellipse 55% 45% at 18% 28%, rgba(22,255,157,0.10) 0%, transparent 70%)",
-            "radial-gradient(ellipse 50% 40% at 82% 72%, rgba(246,69,222,0.10) 0%, transparent 70%)",
-            "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(7,29,67,0.55) 0%, rgba(4,17,40,0.95) 70%, #041128 100%)",
-            // Faint dotted grid for crypto-native feel
-            "radial-gradient(rgba(255,255,255,0.035) 1px, transparent 1px)",
+            "radial-gradient(ellipse 55% 45% at 18% 28%, rgba(22,255,157,0.08) 0%, transparent 70%)",
+            "radial-gradient(ellipse 50% 40% at 82% 72%, rgba(246,69,222,0.08) 0%, transparent 70%)",
+            "radial-gradient(ellipse 80% 60% at 50% 50%, rgba(7,29,67,0.45) 0%, rgba(4,17,40,0.92) 70%, #041128 100%)",
+            "radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px)",
           ].join(", "),
           backgroundSize: "auto, auto, auto, 28px 28px",
         }}
       >
-        {/* Bubble field — absolute fill */}
         <div className="absolute inset-0">
           {isLoading && bubbleCollections.length === 0 ? (
             <div className="absolute inset-0 flex items-center justify-center">
@@ -253,66 +250,6 @@ export default function HomePage() {
               collections={bubbleCollections}
             />
           )}
-        </div>
-
-        {/* Hero safe zone — true left-side opaque panel that fully masks any
-            bubbles beneath the hero copy. On mobile it's a top-down gradient
-            (since hero stacks above bubbles). On desktop it's a strong left→
-            right gradient that fully covers the ~560px text column.
-            pointer-events-none keeps bubbles draggable outside the zone. */}
-        <div
-          className="pointer-events-none absolute inset-0 z-[45] sm:hidden"
-          style={{
-            background:
-              "linear-gradient(180deg, #041128 0%, rgba(4,17,40,0.95) 38%, rgba(4,17,40,0.65) 58%, transparent 78%)",
-          }}
-        />
-        <div
-          className="pointer-events-none absolute inset-0 z-[45] hidden sm:block"
-          style={{
-            background:
-              "linear-gradient(100deg, #041128 0%, #041128 28%, rgba(4,17,40,0.95) 40%, rgba(4,17,40,0.55) 52%, transparent 65%)",
-          }}
-        />
-
-        {/* Hero copy overlay — text z-55 > scrim z-45 > bubble z-index ceiling
-            of 40 (BubbleUniverse sets hovered/selected bubbles to zIndex:40),
-            so the safe zone is never breached. pointer-events-none on wrapper
-            so bubbles outside the safe zone remain draggable; CTAs re-enable. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 px-5 sm:px-10 lg:px-[72px] pt-6 sm:pt-12 lg:pt-16 z-[55]">
-          <div className="max-w-[1440px] mx-auto">
-            <div className="max-w-[560px] lg:max-w-[640px]">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#16ff9d]/10 border border-[#16ff9d]/30 backdrop-blur-md text-[#16ff9d] text-[10px] sm:text-[11px] font-bold tracking-[0.14em] uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#16ff9d] animate-pulse" />
-                Solana Meme Coin Radar
-              </div>
-              <h1
-                className="mt-4 sm:mt-5 text-white font-extrabold tracking-tight"
-                style={{ fontSize: "clamp(34px, 5.4vw, 64px)", lineHeight: 1.02 }}
-              >
-                See what's{" "}
-                <span className="bg-gradient-to-r from-[#16ff9d] to-[#f645de] bg-clip-text text-transparent">popping</span>
-                <br /> on Solana
-              </h1>
-              <p className="mt-3 sm:mt-4 text-white/70 text-[13px] sm:text-[15px] lg:text-[16px] leading-relaxed max-w-[460px]">
-                Track meme coins by price action, volume, liquidity and market moves in one live bubble view.
-              </p>
-              <div className="mt-5 sm:mt-6 flex flex-col xs:flex-row sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pointer-events-auto">
-                <a
-                  href="#meme-table"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-[#16ff9d] text-[#041128] text-[13px] sm:text-[14px] font-bold shadow-[0_0_22px_rgba(22,255,157,0.45)] hover:brightness-110 transition-all whitespace-nowrap"
-                >
-                  Explore Meme Coins →
-                </a>
-                <a
-                  href="/nfts"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-white/[0.04] border border-white/15 text-white/85 text-[13px] sm:text-[14px] font-semibold hover:bg-white/[0.08] transition-all whitespace-nowrap"
-                >
-                  View NFTs
-                </a>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 

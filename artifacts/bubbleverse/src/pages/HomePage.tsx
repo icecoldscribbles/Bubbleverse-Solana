@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState, useCallback, useEffect } from "react";
 import { Navbar } from "@/components/Navbar";
 import { NavTabs } from "@/components/NavTabs";
 import { HeroSection } from "@/components/HeroSection";
@@ -81,7 +81,16 @@ export default function HomePage() {
   const [filter, setFilter] = useState<FilterKey>("trending");
   const [timeKey, setTimeKey] = useState<TimeKey>("24h");
   const [metric, setMetric] = useState<MetricKey>("volume");
-  const { watchlist } = useStore();
+  const { watchlist, setSizeMetric } = useStore();
+
+  // BubbleUniverse sizes bubbles by `store.sizeMetric` (a field name on each
+  // collection). We pre-bake the user's Volume/MCap/Liquidity choice into the
+  // synthesized collection's `marketCapEstimate` field, then force the store's
+  // size metric to that key while this page is mounted. NftsPage restores
+  // a sensible NFT default on its own mount.
+  useEffect(() => {
+    setSizeMetric("marketCapEstimate");
+  }, [setSizeMetric, metric]);
 
   const apiSortBy =
     filter === "gainers" ? "gainers" :

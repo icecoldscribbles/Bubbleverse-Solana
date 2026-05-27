@@ -9,9 +9,13 @@ import { useStore } from "@/store/useStore";
  * the user back to NFT every time they clicked "Tokens".
  */
 export default function NftsPage() {
-  const setAssetMode = useStore((s) => s.setAssetMode);
+  const setAssetMode  = useStore((s) => s.setAssetMode);
+  const setSizeMetric = useStore((s) => s.setSizeMetric);
   useEffect(() => {
     setAssetMode("nft");
+    // HomePage repurposes `marketCapEstimate` for token sizing; restore the
+    // NFT-appropriate default so bubble sizes reflect on-chain NFT volume.
+    setSizeMetric("volume24h");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // mount-only
   return <AppPage />;

@@ -1,0 +1,214 @@
+Fix the BubbleVerse landing hero.
+
+The current hero is wrong:
+- It is boxed inside a rounded container
+- It has too much empty space
+- It has too few meme coin bubbles
+- It does not feel animated or full enough
+- It does not match the original full-page BubbleVerse/CryptoBubbles-style experience
+
+We need to go back to the original full-screen bubble layout that covers the whole page/background and feels more professional.
+
+Core change:
+The homepage hero should be a full-page animated Solana meme coin bubble field, not a small contained card/box.
+
+Requirements:
+
+1. Full-screen hero layout
+- Remove the large rounded rectangular bubble container/card.
+- The bubble field should cover the full hero viewport.
+- Use the full available screen width and height.
+- The bubbles should feel integrated into the page background.
+- Keep the BubbleVerse navbar/header floating above the bubbles.
+- Keep hero copy/buttons either overlayed cleanly or positioned without blocking the bubbles.
+- Do not make the bubble section look like an iframe/card.
+
+2. More Solana meme coin bubbles
+Increase the visible bubble count significantly.
+
+Target:
+- Desktop: 70–120 bubbles visible
+- Tablet: 50–80 bubbles visible
+- Mobile: 25–50 bubbles visible
+
+The page should feel full and active, with only a little breathing room.
+
+Use Solana meme coins only, including:
+BONK, WIF, POPCAT, MEW, BOME, MUMU, PONKE, SLERF, MYRO, GIGA, FWOG, GOAT, ACT, CHILLGUY, RETARDIO, LOCKIN, SIGMA, FARTCOIN, MOODENG, CATANA, WEN, MANEKI, HARAMBE, MICHI, SC, MOTHER, BILLY, SAMO, TREMPCOIN, BODEN, PUPS, USEDCAR, HOBBES, HARAMBEAI, PENGU if Solana data is available, and other verified Solana meme coins.
+
+Do not use Ethereum tokens.
+Do not use NFTs.
+Do not use fake NFT collection data.
+
+3. Better bubble density
+- Calculate bubble sizes so large tokens stand out, but do not let one bubble dominate the entire screen.
+- Add more medium and small bubbles around the hero.
+- Fill the full page similar to CryptoBubbles.
+- Avoid huge empty areas.
+- Bubbles should distribute across the entire viewport, not sit in clusters.
+
+4. Animation behaviour
+The animation should feel alive.
+
+Requirements:
+- Bubbles should constantly drift.
+- Bubbles should bounce off screen edges.
+- Bubbles should softly collide or avoid overlap.
+- Bubbles should not freeze.
+- Bubbles should not clump together.
+- Bubbles should not stick to each other.
+- Bubbles should not all move at the same speed.
+- Add slight random velocity variation.
+- Keep performance smooth.
+
+Use requestAnimationFrame efficiently.
+Avoid React state updates every frame if they cause lag.
+Use canvas or optimized absolutely positioned elements if needed.
+Memoize token data and layout calculations.
+
+5. Visual style
+Restore the original premium full-page look:
+- Dark BubbleVerse background
+- Subtle glow
+- Bubbles floating across the full screen
+- Neon edge highlights
+- Token logos inside bubbles
+- Symbol and % change clearly visible on medium/large bubbles
+- Small bubbles can show logo only
+- No ugly empty card container
+- No cramped table-looking hero
+
+6. Bubble information
+Each bubble should show:
+- Token logo
+- Token symbol
+- 24h % change
+- Price only on larger bubbles or hover
+
+Small bubbles:
+- Logo only or logo + symbol
+
+Medium bubbles:
+- Logo, symbol, 24h %
+
+Large bubbles:
+- Logo, symbol, 24h %, price
+
+7. Bubble sizing logic
+Default sizing should be based on 24h volume.
+
+Allow future filters:
+- 24h Volume
+- Market Cap
+- Liquidity
+- Price Change
+
+Cap max bubble size so FARTCOIN/BONK/WIF do not become ridiculously oversized.
+Set min bubble size so small tokens are still visible.
+
+Suggested:
+- min radius: 28px
+- medium radius: 50–80px
+- max radius: 130–160px on desktop
+- reduce max radius on mobile
+
+8. Bubble colour logic
+Use 24h price change:
+- Positive = green/purple glow
+- Negative = pink/red glow
+- Neutral = blue/grey glow
+
+The current screenshot has too many purple negative bubbles. Negative movers need to look clearly negative, but still on-brand.
+
+9. Keep homepage Solana meme coins only
+The landing page must remain:
+Solana Meme Coins only.
+
+No:
+- NFT columns
+- NFT floor price
+- NFT listed count
+- OpenSea
+- ETH
+- Ethereum collections
+- Tensor NFT data
+
+10. Data and logo handling
+Use proper Solana meme coin token logos.
+
+If a logo is missing:
+- Use initials fallback
+- Do not show broken images
+- Do not stretch logos
+- Do not show random wrong logos
+
+Add a logo fallback component if needed.
+
+11. Hero copy placement
+Use this hero copy:
+
+Badge:
+“Solana Meme Coin Radar”
+
+Headline:
+“See what’s popping on Solana”
+
+Subheadline:
+“Track meme coins by price action, volume, liquidity and market moves in one live bubble view.”
+
+CTA buttons:
+“Explore Meme Coins”
+“View NFTs”
+
+But do not let the copy block too much of the bubble field.
+
+The design should feel like:
+- BubbleVerse first
+- Live market visual second
+- Clean CTA third
+
+12. Keep token table below hero
+Below the full-screen hero, keep the token table/list section.
+
+The table columns must be token-specific:
+- Token
+- Symbol
+- Price
+- 1h %
+- 24h %
+- 7d %
+- 24h Volume
+- Market Cap
+- Liquidity
+- Trade
+
+No NFT fields.
+
+13. Performance requirements
+Because we are increasing bubble count:
+- Do not cause browser hangs.
+- Do not re-render the whole React tree every animation frame.
+- Use canvas if needed.
+- Throttle resize events.
+- Limit heavy calculations.
+- Use requestAnimationFrame.
+- Pause/reduce animation when tab is hidden.
+- Keep mobile performance stable.
+
+14. QA checklist
+Before finishing, verify:
+- Hero is full-page, not boxed/carded
+- Bubble field covers the whole landing screen
+- Bubble count is much higher
+- No major empty areas
+- Animation is smooth
+- Bubbles do not stick or freeze
+- Bubble logos are correct Solana meme coin logos
+- Homepage has no NFT data
+- Token table below hero has no NFT columns
+- No console errors
+- No exposed API secrets
+- Works on desktop and mobile
+
+Do not add random new features.
+Only fix the landing hero layout, bubble density, animation, token-only data, and visual polish.

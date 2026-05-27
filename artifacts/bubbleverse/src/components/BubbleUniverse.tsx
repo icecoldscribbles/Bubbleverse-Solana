@@ -299,7 +299,15 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         if (isPercentMetric) {
           return Math.abs(getChangeForTimeframe(c, timeframe) ?? 0);
         }
-        return Math.max(0, ((c as unknown) as Record<string, number>)[sizeMetric] ?? 0);
+        // Defensive: if the requested sizeMetric field is missing on this
+        // collection (e.g. HomePage left store.sizeMetric="marketCapEstimate"
+        // and we're now rendering NFTs that don't have that field), fall back
+        // to a known size signal so bubbles never collapse to min-radius.
+        const rec = (c as unknown) as Record<string, number | null | undefined>;
+        const primary = rec[sizeMetric];
+        const fallback =
+          rec.marketCapEstimate ?? rec.volume24h ?? rec.floorPrice ?? 0;
+        return Math.max(0, (primary ?? fallback) ?? 0);
       });
       const maxVal = Math.max(...rawVals, 1);
       const BASE   = Math.min(w, h) * 0.195;

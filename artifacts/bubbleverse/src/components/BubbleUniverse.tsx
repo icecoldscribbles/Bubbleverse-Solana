@@ -3,7 +3,7 @@ import { NFTCollection } from '@/lib/types';
 import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck, Package } from 'lucide-react';
-import { formatPercent, formatFloor, getChangeForTimeframe } from '@/lib/format';
+import { formatPercent, formatFloor, formatUsd, getChangeForTimeframe } from '@/lib/format';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
 const MIN_SPEED        = 0.06;
@@ -16,8 +16,8 @@ const DRIFT_RANDOM     = 0.005;
 const DRIFT_SINE       = 0.004;
 const EDGE_BUFFER      = 60;
 const EDGE_K           = 0.0006;
-const ANTI_CLUMP_BUFF  = 12;
-const ANTI_CLUMP_K     = 0.025;
+const ANTI_CLUMP_BUFF  = 18;
+const ANTI_CLUMP_K     = 0.032;
 const SPREAD_RADIUS_SQ = 160 * 160;
 const SPREAD_K         = 0.003;
 const SPREAD_THRESH    = 4;
@@ -120,12 +120,17 @@ const BubbleNode = React.memo(function BubbleNode({
   const changeColor = change == null ? '#6193ea' : change > 0 ? '#16ff9d' : change < 0 ? '#f645de' : '#6193ea';
   const r = radius;
 
-  const showName     = r > 34;
-  const showChange   = r > 26;
-  const showFloor    = r > 52;
-  const showOwned    = isPortfolio && r > 40 && (collection.ownedNftCount ?? 0) > 0;
-  const showVerified = r > 48 && collection.verified;
-  const avatarSize   = r > 55 ? 'lg' : r > 36 ? 'md' : 'sm';
+  // Label tiers per CryptoBubbles spec:
+  //  small  (r ≤ 36) → logo / initials only
+  //  medium (r ≤ 60) → symbol + 24h %
+  //  large  (r >  60) → symbol + 24h % + compact price
+  const showName     = r > 36;
+  const showChange   = r > 36;
+  const showFloor    = r > 60;
+  const showOwned    = isPortfolio && r > 44 && (collection.ownedNftCount ?? 0) > 0;
+  const showVerified = r > 52 && collection.verified;
+  const avatarSize   = r > 60 ? 'lg' : r > 38 ? 'md' : 'sm';
+  const isUsd = (collection.floorCurrency ?? '').toUpperCase() === 'USD';
 
   return (
     <div
@@ -224,7 +229,9 @@ const BubbleNode = React.memo(function BubbleNode({
             className="text-white/55 leading-none mt-0.5"
             style={{ fontSize: Math.max(8, Math.min(10, r / 9)) }}
           >
-            {formatFloor(collection.floorPrice, collection.floorCurrency)}
+            {isUsd
+              ? formatUsd(collection.floorPrice)
+              : formatFloor(collection.floorPrice, collection.floorCurrency)}
           </span>
         )}
       </div>
@@ -313,7 +320,10 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       // Scale the base radius down a touch as we render more bubbles so a
       // dense full-screen hero doesn't have one mega bubble eating the
       // whole viewport. Min/max caps live below at line ~332.
-      const densityFactor = collections.length > 60 ? 0.105 : collections.length > 40 ? 0.13 : collections.length > 25 ? 0.15 : 0.165;
+      // Looser density: bubbles should breathe. We target 45–65 bubbles on
+      // desktop, so the >60 branch is rare and even then we keep the base
+      // radius generous instead of cramming everything together.
+      const densityFactor = collections.length > 55 ? 0.135 : collections.length > 35 ? 0.16 : collections.length > 20 ? 0.18 : 0.20;
       const BASE   = Math.min(w, h) * densityFactor;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
@@ -336,8 +346,15 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         // with 100× the volume of the median doesn't end up 10× the radius —
         // it ends up ~5×. This prevents BONK/FARTCOIN/TRUMP from visually
         // dominating and keeps the whole field readable.
-        const MIN_R = collections.length > 60 ? 22 : collections.length > 40 ? 26 : 30;
-        const MAX_R = Math.min(collections.length > 60 ? 80 : 100, Math.min(w, h) * 0.11);
+        // Responsive sizing per spec:
+        //   desktop (w ≥ 1024): min 28, max 115
+        //   tablet  (w ≥ 640):  min 24, max  90
+        //   mobile  (w <  640): min 20, max  72
+        const isDesktop = w >= 1024;
+        const isTablet  = w >= 640;
+        const MIN_R = isDesktop ? 28 : isTablet ? 24 : 20;
+        const MAX_R_CAP = isDesktop ? 115 : isTablet ? 90 : 72;
+        const MAX_R = Math.min(MAX_R_CAP, Math.min(w, h) * 0.14);
         const ratio = val > 0 ? Math.pow(val / maxVal, 0.38) : 0;
         let r = val > 0 ? BASE * ratio : MIN_R;
         r = Math.max(MIN_R, Math.min(MAX_R, r));

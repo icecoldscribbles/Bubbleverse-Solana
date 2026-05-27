@@ -99,7 +99,22 @@ export default function HomePage() {
     metric === "liquidity" ? "liquidity" :
     "volume";
 
-  const memeQuery = useMemeCoins(apiSortBy, 100);
+  const memeQuery = useMemeCoins(apiSortBy, 60);
+
+  // Responsive bubble-count target — CryptoBubbles spec:
+  //   desktop  (≥1024px): 45–65 bubbles  → target 55
+  //   tablet   (≥640px):  30–45 bubbles  → target 40
+  //   mobile   (<640px):  18–30 bubbles  → target 26
+  const [bubbleTarget, setBubbleTarget] = useState(55);
+  useEffect(() => {
+    const recalc = () => {
+      const w = window.innerWidth;
+      setBubbleTarget(w >= 1024 ? 55 : w >= 640 ? 40 : 26);
+    };
+    recalc();
+    window.addEventListener("resize", recalc);
+    return () => window.removeEventListener("resize", recalc);
+  }, []);
   const coins = memeQuery.data?.memecoins ?? [];
 
   const visible: MemeCoin[] = useMemo(() => {
@@ -111,25 +126,23 @@ export default function HomePage() {
     return list;
   }, [coins, filter, watchlist]);
 
-  // Visual-only filler symbols. These never appear in the table or link out —
-  // they exist purely so the bubble field looks dense (CryptoBubbles-style)
-  // when the live Dexscreener feed only resolves ~20 canonical mints.
+  // Visual-only filler symbols. Used SPARINGLY — only enough to reach the
+  // responsive target if the live Dexscreener feed comes up short. Never
+  // appears in the table or links out.
   const FILLER_SYMBOLS = [
-    "SIGMA","CATANA","WEN","MANEKI","MICHI","SC","MOTHER","BILLY","SAMO","TREMP",
-    "BODEN","PUPS","USEDCAR","HOBBES","HARAMBE","PEANUT","LUCE","ZEREBRO","AI16Z","ELIZA",
-    "ARC","GRIFT","UFD","RIF","PNUT","ANALOS","NOS","SHARK","DUKO","BANANA",
-    "MOG","TURBO","NEIRO","BABYDOGE","LADYS","MOCHI","SLOTH","DEGEN","CHUDS","NPC",
-    "DOGGO","KITTY","TOAD","FROG","BANK","KOMA","JAILSTOOL","WOLF","SUNDOG","BABYBONK",
-    "GME","ANSEM","SMOKE","BERT","TENGU","COZY","PUPPETS","MOO","KING","BOZO",
-    "FOXY","MOMO","TURBO2","WHALE","FATCAT","RICH","COIN","CHEF","MAGA","FRIES",
+    "SIGMA","CATANA","WEN","MANEKI","MICHI","MOTHER","BILLY","TREMP","BODEN","PUPS",
+    "HARAMBE","PEANUT","LUCE","ZEREBRO","AI16Z","ELIZA","ARC","GRIFT","UFD","PNUT",
+    "ANALOS","SHARK","DUKO","BANANA","MOG","TURBO","NEIRO","BABYDOGE","LADYS","MOCHI",
+    "SLOTH","DEGEN","CHUDS","NPC","DOGGO","KITTY","TOAD","FROG","BANK","KOMA",
+    "JAILSTOOL","WOLF","SUNDOG","BABYBONK","GME","ANSEM","SMOKE","TENGU","COZY","FOXY",
   ];
 
   const bubbleCollections = useMemo(() => {
-    const real = visible.slice(0, 90).map((c) => memeCoinToCollection(c, metric, timeKey));
-    if (real.length >= 80) return real;
+    const real = visible.slice(0, bubbleTarget).map((c) => memeCoinToCollection(c, metric, timeKey));
+    if (real.length >= bubbleTarget) return real;
 
-    // Top up with deterministic synthetic fillers so the field always has ≥80 bubbles.
-    // Hash-based pseudo-random so values stay stable across re-renders (no flicker).
+    // Top up to the responsive target only — never over-fill the field.
+    // Hash-based pseudo-random so values stay stable across re-renders.
     const hash = (s: string): number => {
       let h = 2166136261 >>> 0;
       for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
@@ -142,7 +155,7 @@ export default function HomePage() {
 
     const usedSymbols = new Set(real.map((c) => (c.symbol ?? "").toUpperCase()));
     const fillers: NFTCollection[] = [];
-    for (let i = 0; i < FILLER_SYMBOLS.length && real.length + fillers.length < 88; i++) {
+    for (let i = 0; i < FILLER_SYMBOLS.length && real.length + fillers.length < bubbleTarget; i++) {
       const sym = FILLER_SYMBOLS[i]!;
       if (usedSymbols.has(sym)) continue;
       const seed = hash(sym);
@@ -182,7 +195,7 @@ export default function HomePage() {
       });
     }
     return [...real, ...fillers];
-  }, [visible, metric, timeKey]);
+  }, [visible, metric, timeKey, bubbleTarget]);
 
   const handleRefresh = useCallback(() => { memeQuery.refetch(); }, [memeQuery]);
   const isLoading = memeQuery.isLoading;

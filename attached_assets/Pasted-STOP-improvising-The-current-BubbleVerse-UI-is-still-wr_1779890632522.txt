@@ -1,0 +1,116 @@
+STOP improvising.
+
+The current BubbleVerse UI is still wrong.
+It does NOT match the attached design references closely enough.
+
+This is a UI POLISH + ALIGNMENT task only.
+Do NOT redesign creatively.
+Do NOT add features.
+Do NOT change the product structure.
+
+KEEP THIS STRUCTURE:
+- `/` = Meme Coins
+- `/nfts` = NFTs
+
+DO NOT ADD:
+- Tokens tab
+- NFT/Tokens toggle
+- CoinGecko SPL tokens plan
+- hero wording
+- CTA buttons
+- marketing sections
+
+WHAT TO FIX NOW:
+
+1. HEADER
+- Rebuild the header so it matches the attached design much more closely.
+- Current header is ugly, messy, and unbalanced.
+- Use the attached BubbleVerse logo style.
+- Fix spacing, alignment, icon sizing, and search bar proportions.
+- Make logo left, search centered/balanced, wallet/settings/menu right.
+- Add the thin neon divider line below the header like the design.
+
+2. LOGOS / FAVICON / ICONS
+- Update all logos and icons across the whole app to match the attached design.
+- Navbar logo, favicon, app icon, mobile icon, and any old logo references must match.
+- Remove inconsistent/old logo versions.
+
+3. COLOURS
+- Match the attached design colour palette more closely.
+- Dark navy background.
+- Mint/cyan primary accents.
+- Pink/magenta secondary accents.
+- Consistent glow style.
+- No random colours.
+
+4. TABS / FILTER PILLS
+- Rebuild tabs so they look like the attached design.
+- Clean rounded pills.
+- Better spacing.
+- Better active states.
+- No awkward oversized or messy pills.
+
+5. MEME COIN BUBBLE FIELD
+- Increase bubble count significantly.
+- It currently looks too empty.
+- Add more small and medium Solana meme coin bubbles.
+- Desktop target: 70–110 visible bubbles.
+- Use the full space more effectively.
+- Reduce empty areas.
+- Keep smooth animation.
+- Do not freeze or clump.
+
+6. BUBBLE STYLE
+- Match the attached design more closely.
+- Better density.
+- Better logo rendering.
+- Better glow.
+- Better balance of large/medium/small bubbles.
+- Do not let only a few bubbles dominate the page.
+
+7. TABLES
+- Restore the full-width clean flush table layout.
+- The columns are still not aligned cleanly enough.
+- Rebuild the table so header and row cells use the exact same grid.
+- Full-width, clean, professional, dashboard-like.
+
+For `/` use:
+# | Token | Symbol | Price | 1H % | 24H % | 7D % | Volume | Market Cap | Liquidity | Trade
+
+For `/nfts` use:
+# | Collection Name | Floor Price | Mkt Cap | Top Offer | Volume | Change
+
+8. NFT PAGE
+- Apply the same cleaned-up design system to the NFT page.
+- Same header quality.
+- Same logo consistency.
+- Same tabs and colour palette.
+- No hero wording.
+- No landing-page style copy.
+- Clean market dashboard only.
+
+9. OVERALL
+- Make the whole app look like one cohesive system.
+- Right now it looks patched together.
+- Fix spacing, radius, typography, icon sizes, padding, and overall polish.
+
+STRICT RULES:
+- Do not add new routes.
+- Do not add new tabs.
+- Do not add hero text.
+- Do not add CTA buttons.
+- Do not invent new layout ideas.
+- Match the attached design direction much more closely.
+
+FINAL QA:
+Do not stop until all of these are true:
+- header looks clean and balanced
+- logos and favicon match the attached design
+- tabs look like the design
+- colour system matches the design
+- meme coin bubble field has much better density
+- tables are flush and aligned
+- `/` is Meme Coins only
+- `/nfts` is NFTs only
+- no old logo remains
+- no random creative deviations remain

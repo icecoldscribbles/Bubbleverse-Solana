@@ -186,7 +186,7 @@ export function Navbar() {
             ) : (
               <button
                 onClick={() => { bumpWalletInputFocus(); inputRef.current?.focus(); }}
-                className="h-9 sm:h-11 px-3 sm:px-6 rounded-full bg-[#16ff9d] hover:bg-[#13e58c] text-[#041128] font-bold text-[12px] sm:text-sm tracking-tight transition-all shadow-[0_0_20px_rgba(22,255,157,0.35)] hover:shadow-[0_0_28px_rgba(22,255,157,0.55)] whitespace-nowrap"
+                className="h-9 sm:h-11 px-3 sm:px-6 rounded-full bg-gradient-to-r from-[#16ff9d] via-[#3df0c4] to-[#f645de] text-[#041128] font-bold text-[12px] sm:text-sm tracking-tight transition-all shadow-[0_0_22px_rgba(22,255,157,0.35)] hover:shadow-[0_0_32px_rgba(246,69,222,0.45)] hover:brightness-110 whitespace-nowrap"
               >
                 <span className="hidden xs:inline sm:inline">connect wallet</span>
                 <span className="inline xs:hidden sm:hidden">connect</span>

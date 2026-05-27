@@ -112,7 +112,7 @@ export default function HomePage() {
   }, [coins, filter, watchlist]);
 
   const bubbleCollections = useMemo(
-    () => visible.slice(0, 50).map((c) => memeCoinToCollection(c, metric, timeKey)),
+    () => visible.slice(0, 90).map((c) => memeCoinToCollection(c, metric, timeKey)),
     [visible, metric, timeKey],
   );
 

@@ -1,0 +1,387 @@
+STOP improvising and match the attached BubbleVerse design references much more closely.
+
+The current build is still visually wrong:
+- header is ugly and unbalanced
+- spacing is messy
+- colours are off
+- tabs/icons/logo do not match the design
+- favicon/logo consistency is wrong
+- the meme coin bubble field is too empty
+- the overall app does not look like the attached design direction
+
+IMPORTANT:
+Treat the attached screenshots as the visual source of truth.
+Do NOT redesign creatively.
+Do NOT invent alternate layouts.
+Do NOT add extra buttons/tabs/features not present in the approved structure.
+
+==================================================
+APP STRUCTURE TO KEEP
+==================================================
+
+Keep this exact structure:
+- `/` = Meme Coins
+- `/nfts` = NFTs
+
+Do NOT add:
+- Tokens tab
+- NFT/Tokens toggle
+- CoinGecko SPL token route
+- extra hero wording
+- marketing section
+
+This should be a clean market dashboard, not a landing page.
+
+==================================================
+1. MATCH THE HEADER / TOP BAR TO THE DESIGN
+==================================================
+
+The current header is too messy and visually unbalanced.
+Rebuild it so it matches the attached BubbleVerse design much more closely.
+
+Header requirements:
+- dark navy background
+- updated BubbleVerse logo on the left
+- compact logo icon + wordmark exactly in the style of the attached design
+- centered or visually balanced search bar
+- connect wallet button on the right
+- settings icon and menu icon aligned cleanly
+- thin neon accent divider line below header (cyan to pink / green to pink depending on attached design reference)
+- even spacing and vertical alignment
+
+Header layout rules:
+- use one clean horizontal row
+- do not overcrowd
+- logo area width should be controlled
+- search bar should not be too long or too short
+- right-side actions should align neatly
+- everything should sit on the same baseline
+- remove the current awkward spacing
+
+Suggested desktop layout:
+- left: logo
+- center: search bar
+- right: connect wallet + settings + menu
+
+Suggested mobile layout:
+- left: logo
+- center/right: compact search icon or short search field
+- right: connect wallet button and menu icon
+- keep it clean and not cramped
+
+==================================================
+2. USE THE ATTACHED LOGO / ICON STYLE EVERYWHERE
+==================================================
+
+Update logos and icons across the whole site so they match the attached design.
+
+This includes:
+- main navbar logo
+- favicon
+- browser/app icon
+- mobile header logo
+- any loading/placeholders if applicable
+
+Requirements:
+- use the attached BubbleVerse icon/wordmark style
+- remove any old/inconsistent logo versions
+- keep icon proportions correct
+- do not stretch the logo
+- keep it crisp on dark background
+
+The favicon should visually match the attached square icon.
+
+==================================================
+3. FIX THE COLOUR SYSTEM TO MATCH THE DESIGN
+==================================================
+
+The current colours are off and inconsistent.
+
+Use the attached design as the colour reference.
+
+Target style:
+- dark deep navy / almost-black background
+- subtle navy gradient sections
+- bright neon accent colours
+- primary accent = mint / cyan / teal
+- secondary accent = pink / magenta / purple glow
+- subtle glow around active pills and bubbles
+- cleaner contrast overall
+
+Apply the colour system consistently to:
+- header
+- tabs
+- filters
+- active buttons
+- bubble glows
+- tables
+- icons
+- accent divider lines
+
+Do not use random mismatched colours.
+Do not overdo glow.
+Keep it premium and clean.
+
+==================================================
+4. CLEAN UP THE NAV TABS / FILTER TABS
+==================================================
+
+The tabs still do not feel like the design.
+
+Rebuild the tabs to match the design system:
+Main nav tabs:
+- Meme Coins
+- NFTs
+- Portfolio
+- Watchlist
+- About
+
+Filter tabs / chips should look clean and compact.
+
+Style requirements:
+- rounded pill buttons
+- subtle dark background
+- thin border or soft glow
+- active state clearly highlighted
+- spacing between pills should be consistent
+- no awkward oversized pill shapes
+- no misalignment
+
+Desktop:
+- clean horizontal layout
+- good spacing
+- not too tall
+
+Mobile:
+- do not cram too many tabs in one messy line
+- allow horizontal scroll if needed
+- keep pill styling consistent
+
+==================================================
+5. MEME COIN BUBBLE FIELD NEEDS MORE BUBBLES
+==================================================
+
+The meme coin page is too empty right now.
+Increase the bubble count and density so it feels alive and closer to the reference experience.
+
+Target bubble count:
+- Desktop: 70–110 visible bubbles
+- Tablet: 45–75 visible bubbles
+- Mobile: 25–45 visible bubbles
+
+Requirements:
+- add more small and medium bubbles
+- do not rely on just a few large bubbles
+- spread bubbles across the whole field
+- reduce large empty spaces
+- keep smooth animation
+- no freezing/sticking/clumping
+
+Bubble sizing:
+- keep large bubbles for major movers
+- cap maximum size so no bubble dominates too much
+- use more medium/small bubbles to fill the scene
+
+Bubble content:
+- correct meme coin logos only
+- symbol
+- % change
+- price only if enough room
+
+Do not use broken logos.
+Use fallback initials only if logo is missing.
+
+==================================================
+6. MATCH BUBBLE FIELD STYLE TO THE DESIGN
+==================================================
+
+The bubble section should feel closer to the attached design:
+- full-width
+- clean dark background
+- subtle gradient glow
+- bubbles evenly distributed
+- premium neon edge glows
+- readable labels
+- not too sparse
+- not cartoonishly oversized
+
+Keep it elegant, clean, and balanced.
+
+==================================================
+7. RESTORE TABLE / COLUMNS TO A FULL-WIDTH CLEAN LAYOUT
+==================================================
+
+The tables/columns still need to be flush and clean.
+
+Rebuild the table sections to look like a polished dashboard:
+- full width
+- clean container padding
+- headers aligned exactly with row cells
+- no cramped/narrow centered layout
+- consistent row height
+- neat spacing
+- professional alignment
+
+For `/` Meme Coins page:
+Columns:
+# | Token | Symbol | Price | 1H % | 24H % | 7D % | Volume | Market Cap | Liquidity | Trade
+
+For `/nfts` page:
+Columns:
+# | Collection Name | Floor Price | Mkt Cap | Top Offer | Volume | Change
+
+Important:
+- header and rows must use the same exact grid
+- make columns flush and aligned
+- no weird gaps
+- no clipped values
+- no uneven spacing
+
+==================================================
+8. MAKE THE WHOLE UI LOOK LIKE ONE COHESIVE SYSTEM
+==================================================
+
+Right now the app looks patched together.
+It needs to feel like one design system.
+
+Make these consistent across the app:
+- border radius
+- button height
+- tab styling
+- icon sizes
+- spacing scale
+- typography
+- glow intensity
+- panel background colours
+- table styling
+- bubble glow style
+
+The app should feel like:
+“a polished BubbleVerse product”
+not:
+“a rough prototype with mixed styles”
+
+==================================================
+9. NFT PAGE SHOULD MATCH THE SAME SYSTEM
+==================================================
+
+The NFT page should follow the same cleaned-up design system as the Meme Coins page:
+- same header
+- same logo
+- same search bar style
+- same nav tabs
+- same colour palette
+- same table styling
+- same spacing
+- same overall polish
+
+No hero wording.
+No large landing-page copy.
+Keep it clean like a market dashboard.
+
+==================================================
+10. FAVICON / ICON CONSISTENCY
+==================================================
+
+Make sure the favicon and app icon match the attached BubbleVerse icon.
+Do not leave default or old icons in place.
+
+==================================================
+11. RESPONSIVENESS
+==================================================
+
+Check desktop + tablet + mobile.
+
+Desktop:
+- balanced header
+- search bar aligned
+- filters aligned
+- bubble field dense and full
+- tables full width
+
+Mobile:
+- no crushed header
+- logo still looks correct
+- connect wallet/menu don’t collide
+- tabs remain usable
+- bubble field still feels full enough
+- table/card fallback remains clean
+
+==================================================
+12. DO NOT CHANGE THE CORE PRODUCT STRUCTURE
+==================================================
+
+Do NOT:
+- add new routes
+- add new tabs
+- add hero wording
+- add CTA buttons over bubbles
+- add random sections
+- add Tokens page
+- change `/` and `/nfts` structure
+
+Only fix:
+- header
+- logo/icon consistency
+- colours
+- spacing
+- tabs
+- bubble density
+- table alignment
+- overall polish
+
+==================================================
+13. FINAL QA CHECKLIST
+==================================================
+
+Do not mark complete until ALL of these are true:
+
+HEADER / NAV
+- Header looks balanced and clean
+- Header matches attached design much more closely
+- Search bar, logo, wallet button, icons are aligned
+- Tabs are clean and not messy
+
+LOGO / ICONS
+- Updated logo is used everywhere
+- Favicon matches the design icon
+- No old logo remains
+
+COLOUR / STYLE
+- Colour palette matches the attached design
+- Accents and glows are consistent
+- UI feels cohesive
+
+MEME COINS
+- More bubbles are visible
+- Bubble field no longer looks empty
+- Logos are correct
+- Density is much better
+
+TABLES
+- Tables are flush and aligned
+- Full-width clean layout restored
+- Correct columns on each page
+
+RESPONSIVE
+- Mobile header looks clean
+- No broken alignment
+- Tabs are usable
+- No ugly spacing issues
+
+OVERALL
+- App looks closer to the attached design
+- No random creative deviations
+- No console errors
+
+==================================================
+14. DELIVERABLE
+==================================================
+
+After fixing, provide:
+1. files changed
+2. what was changed in the header
+3. what was changed in the logo/favicon
+4. what was changed in the colour system
+5. how bubble density was increased
+6. what was fixed in the tables

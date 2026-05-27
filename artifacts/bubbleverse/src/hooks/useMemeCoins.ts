@@ -7,7 +7,7 @@ async function fetchMemeCoins(sortBy: string, limit: number): Promise<MemeCoinsR
   return res.json() as Promise<MemeCoinsResponse>;
 }
 
-export function useMemeCoins(sortBy: string = "volume", limit: number = 50) {
+export function useMemeCoins(sortBy: string = "volume", limit: number = 100) {
   return useQuery({
     queryKey: ["memecoins", sortBy, limit],
     queryFn: () => fetchMemeCoins(sortBy, limit),

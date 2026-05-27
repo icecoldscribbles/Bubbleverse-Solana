@@ -265,8 +265,8 @@ export default function AppPage() {
       </section>
 
       {/* Stats ribbon */}
-      <div className="px-3 sm:px-6">
-        <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-4 py-2 border-t border-b border-white/[0.05] text-[12px] text-white/55">
+      <div className="px-4 sm:px-6 lg:px-8">
+        <div className="w-full flex items-center justify-between gap-4 py-2 border-t border-b border-white/[0.05] text-[12px] text-white/55">
           <span>
             Total 24h Volume:{" "}
             <span className="text-white/85 font-semibold">

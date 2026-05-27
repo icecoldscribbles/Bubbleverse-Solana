@@ -28,8 +28,8 @@ export function FilterRow({ onRefresh, isRefreshing }: Props) {
   const tf = (timeframe === "day" || timeframe === "week" || timeframe === "month" || timeframe === "year") ? timeframe : "day";
 
   return (
-    <div className="w-full bg-[#041128] px-3 sm:px-6 pt-4 pb-3">
-      <div className="max-w-[1440px] mx-auto">
+    <div className="w-full bg-[#041128] px-4 sm:px-6 lg:px-8 pt-4 pb-3">
+      <div className="w-full">
         <div className="flex items-center gap-2 flex-wrap">
           {TIMEFRAMES.map((t) => (
             <button key={t.value} onClick={() => setTimeframe(t.value)} className={pillClass(tf === t.value)}>

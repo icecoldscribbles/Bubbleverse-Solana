@@ -11,8 +11,8 @@ const TABS: Array<{ label: string; href: string; matches: (p: string) => boolean
 export function NavTabs() {
   const [location] = useLocation();
   return (
-    <nav className="px-3 sm:px-6 pt-3">
-      <div className="max-w-[1440px] mx-auto flex items-center gap-1 sm:gap-2 overflow-x-auto scrollbar-hide">
+    <nav className="px-4 sm:px-6 lg:px-8 pt-2">
+      <div className="w-full flex items-center gap-1 sm:gap-1.5 overflow-x-auto scrollbar-hide">
         {TABS.map((tab) => {
           const active = tab.matches(location);
           return (
@@ -20,9 +20,9 @@ export function NavTabs() {
               key={tab.href}
               href={tab.href}
               className={
-                "shrink-0 px-3.5 sm:px-4 py-2 rounded-full text-[13px] font-semibold transition-all whitespace-nowrap " +
+                "shrink-0 px-3 sm:px-3.5 py-1.5 rounded-full text-[12px] sm:text-[13px] font-semibold transition-all whitespace-nowrap " +
                 (active
-                  ? "bg-[#16ff9d] text-[#041128] shadow-[0_0_22px_rgba(22,255,157,0.35)]"
+                  ? "bg-[#16ff9d] text-[#041128] shadow-[0_0_18px_rgba(22,255,157,0.35)]"
                   : "text-white/60 hover:text-white hover:bg-white/[0.05] border border-white/[0.06]")
               }
             >

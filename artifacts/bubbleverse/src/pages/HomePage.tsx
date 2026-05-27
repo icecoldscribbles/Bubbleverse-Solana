@@ -125,12 +125,12 @@ export default function HomePage() {
       <Navbar />
 
       {/* Spacer for fixed header */}
-      <div className="h-[75px] sm:h-[83px]" />
+      <div className="h-[72px] sm:h-[75px]" />
 
       <NavTabs />
 
       {/* Filter strip */}
-      <section className="px-4 sm:px-6 lg:px-8 pt-4">
+      <section className="px-4 sm:px-6 lg:px-8 pt-2">
         <div className="w-full flex flex-wrap items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-1.5 flex-wrap">
             {FILTERS.map((f) => (
@@ -204,10 +204,10 @@ export default function HomePage() {
           the filter row and the table below. */}
       <section
         id="meme-bubbles"
-        className="relative w-full overflow-hidden"
+        className="relative w-full overflow-hidden mt-2"
         style={{
-          height: "calc(100vh - 158px)",
-          minHeight: 540,
+          height: "calc(100vh - 180px)",
+          minHeight: 560,
           backgroundColor: "#041128",
           backgroundImage: [
             "radial-gradient(ellipse 55% 45% at 18% 28%, rgba(22,255,157,0.08) 0%, transparent 70%)",

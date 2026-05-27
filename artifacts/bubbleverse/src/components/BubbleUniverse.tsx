@@ -313,7 +313,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       // Scale the base radius down a touch as we render more bubbles so a
       // dense full-screen hero doesn't have one mega bubble eating the
       // whole viewport. Min/max caps live below at line ~332.
-      const densityFactor = collections.length > 40 ? 0.14 : collections.length > 25 ? 0.15 : 0.165;
+      const densityFactor = collections.length > 60 ? 0.105 : collections.length > 40 ? 0.13 : collections.length > 25 ? 0.15 : 0.165;
       const BASE   = Math.min(w, h) * densityFactor;
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
@@ -336,8 +336,8 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         // with 100× the volume of the median doesn't end up 10× the radius —
         // it ends up ~5×. This prevents BONK/FARTCOIN/TRUMP from visually
         // dominating and keeps the whole field readable.
-        const MIN_R = 34;
-        const MAX_R = Math.min(118, Math.min(w, h) * 0.13);
+        const MIN_R = collections.length > 60 ? 22 : collections.length > 40 ? 26 : 30;
+        const MAX_R = Math.min(collections.length > 60 ? 80 : 100, Math.min(w, h) * 0.11);
         const ratio = val > 0 ? Math.pow(val / maxVal, 0.38) : 0;
         let r = val > 0 ? BASE * ratio : MIN_R;
         r = Math.max(MIN_R, Math.min(MAX_R, r));

@@ -1,0 +1,226 @@
+STOP. The last instruction did not change the header or layout enough.
+
+Do not say it is complete until the visible UI actually changes.
+
+The current header is still wrong:
+- too much empty vertical space
+- nav/filter rows are ugly and unbalanced
+- logo is not matching the attached design properly
+- spacing does not match the Figma/design
+- search bar is awkwardly positioned
+- wallet/settings/menu area is not balanced
+- filters look messy
+- bubble field still looks too empty
+
+This is now a HARD REBUILD of the top UI/header/filter area and bubble density.
+
+DO NOT change routes.
+Keep:
+- `/` = Meme Coins
+- `/nfts` = NFTs
+
+DO NOT add:
+- Tokens tab
+- NFT/Token toggle
+- hero text
+- CTA buttons
+- marketing sections
+
+==================================================
+1. REBUILD HEADER FROM SCRATCH
+==================================================
+
+Replace the current header implementation.
+
+Header must be one clean horizontal bar, like the attached BubbleVerse design.
+
+Desktop header spec:
+- height: 72px max
+- background: deep navy
+- logo left
+- search bar centered
+- connect wallet + settings + menu right
+- thin neon divider line directly underneath
+- no giant empty vertical padding
+- no awkward floating rows
+- all items vertically centered
+
+Layout:
+left section:
+- BubbleVerse logo/icon + wordmark
+- exact attached logo style
+- do not stretch
+- consistent size
+
+center section:
+- search bar
+- width around 520px–640px on desktop
+- height around 44px–48px
+- rounded pill
+- subtle dark navy fill
+- thin border
+- search icon left
+- placeholder: “search chain, collection name...”
+
+right section:
+- connect wallet button
+- settings icon
+- menu icon
+- aligned on same baseline
+- consistent gap
+
+Remove any old header spacing or wrappers causing the current messy look.
+
+==================================================
+2. REBUILD NAV + FILTER ROWS
+==================================================
+
+Below the header, create a clean compact controls area.
+
+Controls area should NOT be huge.
+It should be compact and aligned.
+
+Row 1:
+Meme Coins | NFTs | Portfolio | Watchlist | About
+
+Row 2:
+Trending | Top Gainers | Top Losers | Highest Volume | Watchlist | 1H | 6H | 24H | 7D | Size | Volume | Market Cap | Liquidity | refresh
+
+Rules:
+- pill buttons only
+- same height
+- same radius
+- same spacing
+- active state mint/green
+- inactive dark navy with subtle border
+- no ugly oversized pills
+- no random spacing
+- no wrapping on desktop unless screen is too small
+- on mobile, allow horizontal scroll
+
+Controls area max height:
+- around 110px total below header
+- not the huge empty band currently shown
+
+==================================================
+3. MAKE BUBBLE FIELD START DIRECTLY BELOW CONTROLS
+==================================================
+
+The bubble field should start immediately after the filters.
+
+No giant blank gap.
+
+Layout:
+Header: 72px
+Controls: about 100–110px
+Bubble field: calc(100vh - header - controls)
+
+The current screenshot has too much dead space.
+Remove it.
+
+==================================================
+4. INCREASE MEME COIN BUBBLE COUNT
+==================================================
+
+The meme coin field is still too empty.
+
+Increase bubble count now:
+- Desktop: minimum 80 visible bubbles
+- Preferred: 90–110 visible bubbles
+- Tablet: 50–75
+- Mobile: 30–45
+
+Use more small and medium bubbles.
+Do not only show 15–25 bubbles.
+
+If live API returns too few results:
+- supplement with verified Solana meme coin fallback list
+- do not leave the screen empty
+- merge API data with fallback tokens if needed
+- label fallback data internally, but keep UI clean
+
+Solana meme coin examples:
+BONK, WIF, POPCAT, MEW, BOME, MUMU, PONKE, SLERF, MYRO, GIGA, FWOG, GOAT, ACT, CHILLGUY, RETARDIO, LOCKIN, SIGMA, FARTCOIN, MOODENG, CATANA, WEN, MANEKI, MICHI, SC, MOTHER, BILLY, SAMO, TREMPCOIN, BODEN, PUPS, USEDCAR, HOBBES, HARAMBE, HARAMBEAI, PEANUT, LUCE, ZEREBRO, AI16Z, ELIZA, ARC, GRIFT, UFD, RIF, PNUT, SLERF, ANALOS, MYRO, NOS, JUP if Solana token, MOBILE if Solana token.
+
+Only use Solana tokens.
+No NFTs on Meme Coins page.
+
+==================================================
+5. BUBBLE DENSITY RULES
+==================================================
+
+Bubble field must look full like CryptoBubbles.
+
+Rules:
+- reduce empty gaps
+- distribute bubbles across entire width and height
+- cap max bubble size so one token does not dominate
+- increase small/medium bubble count
+- keep movement smooth
+- no clumping
+- no freezing
+- no huge empty areas
+
+Current screen looks empty. Fix that.
+
+==================================================
+6. LOGO / FAVICON MUST MATCH ATTACHED DESIGN
+==================================================
+
+Find every logo/icon reference in the project and replace with the attached BubbleVerse design.
+
+Update:
+- navbar logo
+- favicon
+- app icon
+- mobile logo
+- any old placeholder logo
+- loading logo if present
+
+Do not leave old logos anywhere.
+
+==================================================
+7. TABLE MUST BE FULL-WIDTH AND FLUSH
+==================================================
+
+The table still needs to be clean and aligned.
+
+Rebuild table with CSS grid.
+
+Meme coin table columns:
+# | Token | Symbol | Price | 1H % | 24H % | 7D % | Volume | Market Cap | Liquidity | Trade
+
+NFT table columns:
+# | Collection Name | Floor Price | Mkt Cap | Top Offer | Volume | Change
+
+Rules:
+- header and rows use the exact same grid-template-columns
+- table width: 100%
+- page padding: 24px–32px
+- no weird offsets
+- no cramped layout
+- no clipped columns
+- no centered narrow table
+- rows and headers line up exactly
+
+==================================================
+8. FINAL VISIBLE ACCEPTANCE TEST
+==================================================
+
+Before saying complete, compare the UI to the attached screenshots.
+
+The build is NOT complete unless:
+- header visibly changed
+- header is compact and balanced
+- logo/favicons updated
+- controls are compact and aligned
+- huge blank gap is removed
+- meme coin field has at least 80 bubbles on desktop
+- bubble field looks full, not empty
+- table is full-width and columns are flush
+- no new features/routes/toggles were added
+
+If you cannot achieve this by editing existing components, replace the existing Header, Controls, BubbleField, and Table components with clean new implementations.
+
+Do not just make tiny CSS tweaks.
+Actually rebuild the broken UI sections.

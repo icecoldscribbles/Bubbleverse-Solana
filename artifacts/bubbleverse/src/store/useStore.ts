@@ -1,20 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { NFTCollection, PortfolioCollection } from '@/lib/types';
+import { NFTCollection } from '@/lib/types';
 
-export type AppMode = 'market' | 'portfolio';
-export type AssetMode = 'nft' | 'token';
 export type Timeframe = 'day' | 'week' | 'month' | 'year';
 
 interface StoreState {
-  // ── App mode ──────────────────────────────────────────────────────────────
-  appMode: AppMode;
-  setAppMode: (mode: AppMode) => void;
-
-  // ── Asset mode (NFT vs Token) ─────────────────────────────────────────────
-  assetMode: AssetMode;
-  setAssetMode: (mode: AssetMode) => void;
-
   // ── Collection selection ──────────────────────────────────────────────────
   selectedCollection: NFTCollection | null;
   setSelectedCollection: (collection: NFTCollection | null) => void;
@@ -66,33 +56,11 @@ interface StoreState {
 
   reduceMotion: boolean;
   setReduceMotion: (v: boolean) => void;
-
-  // ── Wallet lookup (address-based, no wallet-adapter) ─────────────────────
-  // The wallet address the user has typed/pasted and submitted for lookup
-  searchedWalletAddress: string | null;
-  setSearchedWalletAddress: (addr: string | null) => void;
-
-  // Bumping this tick tells Navbar to focus its wallet search input
-  walletInputFocusTick: number;
-  bumpWalletInputFocus: () => void;
-
-  // Portfolio data (not persisted — refetched on each lookup)
-  portfolioCollections: PortfolioCollection[];
-  setPortfolioCollections: (cols: PortfolioCollection[]) => void;
-
-  portfolioLoading: boolean;
-  setPortfolioLoading: (v: boolean) => void;
 }
 
 export const useStore = create<StoreState>()(
   persist(
     (set, get) => ({
-      appMode: 'market',
-      setAppMode: (appMode) => set({ appMode }),
-
-      assetMode: 'nft',
-      setAssetMode: (assetMode) => set({ assetMode }),
-
       selectedCollection: null,
       setSelectedCollection: (collection) => set({ selectedCollection: collection }),
 
@@ -141,18 +109,6 @@ export const useStore = create<StoreState>()(
 
       reduceMotion: false,
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
-
-      searchedWalletAddress: null,
-      setSearchedWalletAddress: (searchedWalletAddress) => set({ searchedWalletAddress }),
-
-      walletInputFocusTick: 0,
-      bumpWalletInputFocus: () => set((s) => ({ walletInputFocusTick: s.walletInputFocusTick + 1 })),
-
-      portfolioCollections: [],
-      setPortfolioCollections: (portfolioCollections) => set({ portfolioCollections }),
-
-      portfolioLoading: false,
-      setPortfolioLoading: (portfolioLoading) => set({ portfolioLoading }),
     }),
     {
       name: 'bubbleverse-storage',
@@ -162,8 +118,6 @@ export const useStore = create<StoreState>()(
         hideZeroMovements: state.hideZeroMovements,
         tableCollapsed: state.tableCollapsed,
         reduceMotion: state.reduceMotion,
-        appMode: state.appMode,
-        assetMode: state.assetMode,
       }),
     }
   )

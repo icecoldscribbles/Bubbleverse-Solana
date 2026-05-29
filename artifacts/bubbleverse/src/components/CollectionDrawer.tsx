@@ -1,12 +1,9 @@
 import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
-import { NftDetailPopup } from './NftDetailPopup';
-import { BadgeCheck, Star, X, ExternalLink, TrendingUp, TrendingDown, Minus, Package } from 'lucide-react';
+import { BadgeCheck, Star, X, ExternalLink, TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { formatFloor, formatPercent, formatVolume, formatNumber, changeTextColor } from '@/lib/format';
-import { useMemo, useState } from 'react';
-import { WalletNft } from '@/lib/types';
 
 const StatBox = ({ label, value }: { label: string; value: React.ReactNode }) => (
   <div className="flex flex-col items-center justify-center bg-[#0a1c3e] rounded-lg p-3 gap-1 border border-white/[0.06]">
@@ -15,65 +12,12 @@ const StatBox = ({ label, value }: { label: string; value: React.ReactNode }) =>
   </div>
 );
 
-function NftGrid({ nfts, onNftClick }: { nfts: WalletNft[]; onNftClick: (n: WalletNft) => void }) {
-  return (
-    <div className="px-5 pb-4">
-      <div className="flex items-center gap-2 mb-3">
-        <Package className="w-3.5 h-3.5 text-white/40" />
-        <span className="text-[11px] font-semibold text-white/40 uppercase tracking-widest">
-          Your NFTs ({nfts.length})
-        </span>
-      </div>
-      <div className="grid grid-cols-3 gap-2 max-h-[200px] overflow-y-auto" style={{ scrollbarWidth: 'thin', scrollbarColor: 'rgba(255,255,255,0.08) transparent' }}>
-        {nfts.map((nft) => (
-          <button
-            key={nft.mint}
-            onClick={() => onNftClick(nft)}
-            className="group relative rounded-lg overflow-hidden border border-white/[0.08] hover:border-[#16ff9d]/40 transition-all bg-[#0a1c3e] aspect-square"
-            title={nft.name}
-          >
-            {nft.image ? (
-              <img
-                src={nft.image}
-                alt={nft.name}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#16ff9d]/10 to-[#f645de]/10">
-                <span className="text-white/20 text-xs font-bold">{nft.name.slice(0, 2)}</span>
-              </div>
-            )}
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-1 opacity-0 group-hover:opacity-100 transition-opacity">
-              <p className="text-[9px] text-white truncate text-center font-medium">{nft.name}</p>
-            </div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export function CollectionDrawer() {
   const {
     selectedCollection: collection,
     setSelectedCollection,
     isWatched, addToWatchlist, removeFromWatchlist,
-    appMode,
-    portfolioCollections,
   } = useStore();
-
-  const [selectedNft, setSelectedNft] = useState<WalletNft | null>(null);
-
-  // Find matching portfolio collection for NFT grid
-  const portfolioEntry = useMemo(() => {
-    if (!collection || appMode !== 'portfolio') return null;
-    return portfolioCollections.find(
-      (pc) =>
-        (pc.collectionAddress && pc.collectionAddress === collection.id) ||
-        pc.collectionName.toLowerCase() === collection.name.toLowerCase()
-    ) ?? null;
-  }, [collection, appMode, portfolioCollections]);
 
   if (!collection) return null;
 
@@ -150,12 +94,6 @@ export function CollectionDrawer() {
                     {collection.name}
                     {collection.verified && <BadgeCheck className="w-4 h-4 text-[#16ff9d] shrink-0" />}
                   </h2>
-                  {appMode === 'portfolio' && collection.ownedNftCount && (
-                    <div className="mt-1 flex items-center gap-1.5 text-xs text-white/50">
-                      <Package className="w-3 h-3" />
-                      <span>{collection.ownedNftCount} owned</span>
-                    </div>
-                  )}
                   <div className="flex items-center gap-2 mt-1.5">
                     <span className="text-sm font-bold text-white">
                       {formatFloor(collection.floorPrice, curr)}
@@ -180,23 +118,6 @@ export function CollectionDrawer() {
                   <StatBox label="Listed"    value={collection.listedCount?.toLocaleString() ?? '—'} />
                 </div>
 
-                {/* Portfolio est value */}
-                {appMode === 'portfolio' && collection.ownedNftCount && collection.floorPrice && (
-                  <div className="px-5 pb-3">
-                    <div className="flex items-center justify-between p-3 bg-[#0a1c3e] rounded-xl border border-white/[0.06]">
-                      <span className="text-xs text-white/40 uppercase tracking-widest font-medium">Est. Portfolio Value</span>
-                      <span className="text-sm font-bold text-[#16ff9d]">
-                        {formatFloor(collection.ownedNftCount * collection.floorPrice, curr)}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* NFT Grid — portfolio mode only */}
-                {appMode === 'portfolio' && portfolioEntry && portfolioEntry.nfts.length > 0 && (
-                  <NftGrid nfts={portfolioEntry.nfts} onNftClick={setSelectedNft} />
-                )}
-
                 {/* CTA */}
                 <div className="px-5 pb-5">
                   <Button
@@ -212,9 +133,6 @@ export function CollectionDrawer() {
           </>
         )}
       </AnimatePresence>
-
-      {/* NFT Detail popup — z-index above the drawer */}
-      <NftDetailPopup nft={selectedNft} onClose={() => setSelectedNft(null)} />
     </>
   );
 }

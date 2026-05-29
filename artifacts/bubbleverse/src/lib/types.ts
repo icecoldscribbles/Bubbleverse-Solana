@@ -52,39 +52,4 @@ export interface NFTCollection {
   bubbleScore: number | null;
   topOffer?: number | null;
   dataSource: DataSource;
-  // Portfolio mode — only set when displaying a wallet's owned collection
-  ownedNftCount?: number;
-}
-
-// ── Wallet / Portfolio types ───────────────────────────────────────────────────
-
-export interface WalletNft {
-  mint: string;
-  name: string;
-  image: string | null;
-  collectionName: string | null;
-  collectionAddress: string | null;
-  symbol: string | null;
-  owner: string;
-  compressed: boolean;
-  marketplaceUrl: string | null;
-}
-
-export type MarketSource = "tensor" | "coingecko" | "magiceden" | "orbis" | "none";
-
-export interface PortfolioCollection {
-  collectionName: string;
-  collectionAddress: string | null;
-  symbol: string | null;
-  image: string | null;
-  ownedCount: number;
-  nfts: WalletNft[];
-  floorPriceSol: number | null;
-  floorChange24hPercent: number | null;
-  volume24hSol: number | null;
-  marketplaceUrl: string | null;
-  dataSources: {
-    wallet: "helius" | "orbis_rpc";
-    market: MarketSource;
-  };
 }

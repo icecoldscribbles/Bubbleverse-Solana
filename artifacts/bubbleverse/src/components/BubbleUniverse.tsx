@@ -106,13 +106,11 @@ const BubbleNode = React.memo(function BubbleNode({
   isSelected,
   handlers,
   timeframe,
-  isPortfolio,
 }: {
   bubble: PhysicsBubble;
   isSelected: boolean;
   handlers: BubbleHandlers;
   timeframe: string;
-  isPortfolio: boolean;
 }) {
   const { collection, radius, color, glowColor } = bubble;
 
@@ -127,7 +125,6 @@ const BubbleNode = React.memo(function BubbleNode({
   const showName     = r > 36;
   const showChange   = r > 36;
   const showFloor    = r > 60;
-  const showOwned    = isPortfolio && r > 44 && (collection.ownedNftCount ?? 0) > 0;
   const showVerified = r > 52 && collection.verified;
   const avatarSize   = r > 60 ? 'lg' : r > 38 ? 'md' : 'sm';
   const isUsd = (collection.floorCurrency ?? '').toUpperCase() === 'USD';
@@ -198,20 +195,6 @@ const BubbleNode = React.memo(function BubbleNode({
               : collection.name}
           </span>
         )}
-        {showOwned && (
-          <span
-            className="flex items-center gap-0.5 leading-none"
-            style={{
-              fontSize: Math.max(8, Math.min(11, r / 7)),
-              color: '#16ff9d',
-              textShadow: '0 0 6px rgba(22,255,157,0.6)',
-              marginTop: 1,
-            }}
-          >
-            <Package style={{ width: Math.max(7, Math.min(9, r / 8)), height: Math.max(7, Math.min(9, r / 8)) }} />
-            {collection.ownedNftCount}
-          </span>
-        )}
         {showChange && (
           <span
             className="font-black leading-none"
@@ -255,9 +238,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   const handlersRef = useRef<Map<string, BubbleHandlers>>(new Map());
 
   const [renderedIds, setRenderedIds] = useState<string[]>([]);
-  const { sizeMetric, timeframe, selectedCollection, setSelectedCollection, appMode, reduceMotion } = useStore();
-
-  const isPortfolio = appMode === 'portfolio';
+  const { sizeMetric, timeframe, selectedCollection, setSelectedCollection, reduceMotion } = useStore();
 
   // Keep refs in sync so physics tick always sees current value
   const selectedCollectionRef = useRef(selectedCollection);
@@ -296,13 +277,8 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const { w, h } = dimRef.current;
       if (!w || !h) return false;
 
-      const isPercentMetric = !isPortfolio && (sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h');
+      const isPercentMetric = sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h';
       const rawVals = collections.map((c) => {
-        if (isPortfolio) {
-          const owned = c.ownedNftCount ?? 1;
-          const floor = c.floorPrice ?? 0;
-          return Math.max(owned, owned * floor);
-        }
         if (isPercentMetric) {
           return Math.abs(getChangeForTimeframe(c, timeframe) ?? 0);
         }
@@ -362,19 +338,11 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
         const chg = getChangeForTimeframe(c, timeframe) ?? 0;
         let glowColor: string; let color: string;
 
-        if (isPortfolio) {
-          if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.38)'; }
-          else if (chg > 0)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.22)'; }
-          else if (chg < -5) { glowColor = '#f645de'; color = 'rgba(246,69,222,0.38)'; }
-          else if (chg < 0)  { glowColor = '#f645de'; color = 'rgba(246,69,222,0.22)'; }
-          else               { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.30)'; }
-        } else {
-          if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.48)'; }
-          else if (chg > 0)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.28)'; }
-          else if (chg < -5) { glowColor = '#f645de'; color = 'rgba(246,69,222,0.48)'; }
-          else if (chg < 0)  { glowColor = '#f645de'; color = 'rgba(246,69,222,0.28)'; }
-          else               { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.22)'; }
-        }
+        if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.48)'; }
+        else if (chg > 0)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.28)'; }
+        else if (chg < -5) { glowColor = '#f645de'; color = 'rgba(246,69,222,0.48)'; }
+        else if (chg < 0)  { glowColor = '#f645de'; color = 'rgba(246,69,222,0.28)'; }
+        else               { glowColor = '#6193ea'; color = 'rgba(97,147,234,0.22)'; }
 
         const prev   = prevMap.get(c.id);
         const margin = r + 2;
@@ -491,7 +459,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       rafId = requestAnimationFrame(() => { doBuild(); });
     }
     return () => { if (rafId !== null) cancelAnimationFrame(rafId); };
-  }, [collections, sizeMetric, timeframe, measure, setSelectedCollection, isPortfolio]);
+  }, [collections, sizeMetric, timeframe, measure, setSelectedCollection]);
 
   // ── Physics loop ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -727,7 +695,6 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
             isSelected={selectedCollection?.id === b.id}
             handlers={handlers}
             timeframe={timeframe}
-            isPortfolio={isPortfolio}
           />
         );
       })}

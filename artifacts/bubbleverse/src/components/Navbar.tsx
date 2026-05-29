@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { Link } from "wouter";
 import { useStore } from "@/store/useStore";
 import { Search, Settings, Menu, X } from "lucide-react";
@@ -12,6 +12,12 @@ export function Navbar() {
   } = useStore();
 
   const [inputValue, setInputValue] = useState(searchQuery);
+
+  // Keep the visible input in sync when searchQuery is cleared/changed elsewhere
+  // (e.g. the "Exit wallet" button in AppPage calls setSearchQuery("")).
+  useEffect(() => {
+    setInputValue(searchQuery);
+  }, [searchQuery]);
 
   const handleInputChange = useCallback((value: string) => {
     setInputValue(value);
@@ -42,7 +48,7 @@ export function Navbar() {
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#6193ea] group-focus-within:text-[#16ff9d] transition-colors pointer-events-none" />
               <input
                 type="text"
-                placeholder="search NFT collection name…"
+                placeholder="Search NFT collection or paste a wallet address…"
                 value={inputValue}
                 onChange={(e) => handleInputChange(e.target.value)}
                 className="w-full bg-[#0c1f40] rounded-full border border-white/[0.08] text-white placeholder:text-[#6193ea] placeholder:text-[13px] pl-11 pr-10 h-9 sm:h-10 text-[13px] focus:outline-none focus:border-[#16ff9d]/40 focus:ring-2 focus:ring-[#16ff9d]/15 transition-all"

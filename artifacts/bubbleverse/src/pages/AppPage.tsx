@@ -11,7 +11,9 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
 import { NFTCollection, DataSource } from "@/lib/types";
-import { AlertTriangle, WifiOff, RefreshCw } from "lucide-react";
+import { useWalletNfts } from "@/hooks/useWalletNfts";
+import { isValidSolanaAddress, shortenAddress } from "@/lib/solana";
+import { AlertTriangle, WifiOff, RefreshCw, Wallet, X } from "lucide-react";
 
 type ApiDataSource = DataSource | "unavailable" | string;
 
@@ -23,8 +25,13 @@ async function fetchCollections(limit: number): Promise<{ collections: NFTCollec
 
 export default function AppPage() {
   const {
-    sortBy, searchQuery, watchlistOnly, watchlist, hideZeroMovements,
+    sortBy, searchQuery, watchlistOnly, watchlist, hideZeroMovements, setSearchQuery,
   } = useStore();
+
+  // When the search box holds a valid Solana address, switch to wallet mode:
+  // show the NFTs owned by that wallet instead of the trending market.
+  const trimmedQuery = searchQuery.trim();
+  const walletMode = isValidSolanaAddress(trimmedQuery);
 
   const { data: nftData, isLoading: isLoadingNft, isFetching: isFetchingNft, refetch: refetchNft } = useQuery({
     queryKey: ["collections", "trending"],
@@ -32,8 +39,23 @@ export default function AppPage() {
     refetchInterval: 60_000, staleTime: 55_000, placeholderData: keepPreviousData,
   });
 
+  const {
+    data: walletData,
+    isLoading: isLoadingWallet,
+    isFetching: isFetchingWallet,
+    refetch: refetchWallet,
+  } = useWalletNfts(trimmedQuery);
+
   // ── Filtered collections (search / watchlist / hide-zero) ───────────────────
+  // In wallet mode the source list is the wallet's NFTs (no name filtering); in
+  // market mode it's the trending list filtered by the search text.
   const filteredNfts = useMemo((): NFTCollection[] => {
+    if (walletMode) {
+      return (walletData?.collections ?? []).filter(c => {
+        if (watchlistOnly && !watchlist.includes(c.slug)) return false;
+        return true;
+      });
+    }
     const raw = nftData?.collections ?? [];
     return raw.filter(c => {
       if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase()) && !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
@@ -41,7 +63,7 @@ export default function AppPage() {
       if (hideZeroMovements && c.floorChange24h === 0) return false;
       return true;
     });
-  }, [nftData?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements]);
+  }, [walletMode, walletData?.collections, nftData?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements]);
 
   const sortedNfts = useMemo(() => {
     const nullLast = (av: number | null, bv: number | null, desc = true): number => {
@@ -62,12 +84,22 @@ export default function AppPage() {
     return sortedNfts.slice(0, 45);
   }, [sortedNfts]);
 
-  const isLoadingBubbles = isLoadingNft;
-  const marketUnavailable = !isLoadingNft && nftData?.source === "unavailable";
+  const isLoadingBubbles = walletMode ? isLoadingWallet : isLoadingNft;
+  const marketUnavailable = !walletMode && !isLoadingNft && nftData?.source === "unavailable";
 
-  const handleRefresh = useCallback(() => { refetchNft(); }, [refetchNft]);
+  // Wallet-mode states
+  const walletNoKey = walletMode && walletData?.source === "no-key";
+  const walletError = walletMode && walletData?.source === "error";
+  const walletEmpty = walletMode && walletData?.source === "helius" && (walletData?.total ?? 0) === 0;
+  const walletMsg = walletData?.error;
 
-  const isRefreshing = isFetchingNft;
+  const handleRefresh = useCallback(() => {
+    if (walletMode) refetchWallet(); else refetchNft();
+  }, [walletMode, refetchWallet, refetchNft]);
+
+  const clearWallet = useCallback(() => { setSearchQuery(""); }, [setSearchQuery]);
+
+  const isRefreshing = walletMode ? isFetchingWallet : isFetchingNft;
 
   return (
     <div className="bg-[#041128] min-h-screen">
@@ -79,6 +111,31 @@ export default function AppPage() {
       <NavTabs />
 
       <FilterRow onRefresh={handleRefresh} isRefreshing={isRefreshing} />
+
+      {/* Wallet lookup banner */}
+      {walletMode && (
+        <div className="px-4 sm:px-6 lg:px-8 pt-2">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-[#0c1f40] border border-[#16ff9d]/25 px-4 py-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Wallet className="w-4 h-4 text-[#16ff9d] shrink-0" />
+              <span className="text-white/85 text-[13px] font-semibold truncate">
+                Wallet portfolio · <span className="font-mono">{shortenAddress(trimmedQuery, 6)}</span>
+              </span>
+              {walletData?.source === "helius" && (
+                <span className="text-white/45 text-[12px] hidden sm:inline">
+                  {walletData.total} NFT{walletData.total === 1 ? "" : "s"} · {sortedNfts.length} collection{sortedNfts.length === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={clearWallet}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/60 text-[12px] hover:text-white hover:bg-white/10 transition-all shrink-0"
+            >
+              <X className="w-3 h-3" /> Exit wallet
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Full-screen NFT bubble field — no hero copy, no overlays, no CTAs. */}
       <section
@@ -117,6 +174,38 @@ export default function AppPage() {
                 </button>
               </div>
             </div>
+          ) : walletNoKey ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center max-w-sm px-4">
+                <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
+                  <Wallet className="w-7 h-7 text-white/30" />
+                </div>
+                <div className="text-white/60 text-sm font-semibold mb-1">Wallet lookup not configured</div>
+                <div className="text-white/40 text-xs">{walletMsg ?? "A Helius API key is required to look up wallet NFTs."}</div>
+              </div>
+            </div>
+          ) : walletError ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center max-w-sm px-4">
+                <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
+                  <AlertTriangle className="w-7 h-7 text-[#f5a623]" />
+                </div>
+                <div className="text-white/60 text-sm font-semibold mb-1">Couldn't load this wallet</div>
+                <div className="text-white/40 text-xs mb-3">{walletMsg ?? "Please try again."}</div>
+                <button onClick={() => refetchWallet()} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/60 text-xs hover:text-white">
+                  <RefreshCw className="w-3 h-3" /> Retry
+                </button>
+              </div>
+            </div>
+          ) : walletEmpty ? (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center max-w-sm px-4">
+                <div className="w-16 h-16 rounded-full bg-white/[0.04] border border-white/10 flex items-center justify-center mx-auto mb-4">
+                  <Wallet className="w-7 h-7 text-white/30" />
+                </div>
+                <div className="text-white/60 text-sm font-semibold">No NFTs found for this wallet.</div>
+              </div>
+            </div>
           ) : bubbleCollections.length === 0 ? (
             <div className="absolute inset-0 flex items-center justify-center text-white/40 text-sm">
               <div className="flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-[#f5a623]" /> No NFT collections match your filters.</div>
@@ -134,9 +223,10 @@ export default function AppPage() {
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="w-full flex items-center justify-between gap-4 py-2 border-t border-b border-white/[0.05] text-[12px] text-white/55">
           <span>
-            Total 24h Volume:{" "}
+            {walletMode ? "Total NFTs:" : "Total 24h Volume:"}{" "}
             <span className="text-white/85 font-semibold">
               {(() => {
+                if (walletMode) return `${walletData?.total ?? 0}`;
                 const sum = (nftData?.collections ?? []).reduce((a, c) => a + (c.volume24h ?? 0), 0);
                 return `${sum >= 1000 ? `${(sum / 1000).toFixed(2)}K` : sum.toFixed(2)} SOL`;
               })()}
@@ -150,7 +240,7 @@ export default function AppPage() {
       </div>
 
       <div id="nft-table" />
-      <NftTable collections={sortedNfts} isLoading={isLoadingNft} />
+      <NftTable collections={sortedNfts} isLoading={isLoadingBubbles} />
 
       <AppFooter />
 

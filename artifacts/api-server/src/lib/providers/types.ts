@@ -14,6 +14,7 @@ export type DataSource =
   | "coingecko"
   | "orbis"
   | "magiceden"
+  | "helius"
   | "mock"
   | "unavailable";
 
@@ -51,6 +52,7 @@ export interface NFTCollection {
   };
   bubbleScore:  number | null;
   topOffer?:    number | null;
+  ownedNftCount?: number;            // only set for wallet-lookup (Helius) collections
   dataSource:   DataSource;
 }
 

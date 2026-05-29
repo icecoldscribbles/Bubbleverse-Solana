@@ -17,7 +17,6 @@ import type { NFTCollection, NFTProvider } from "./types.js";
 // ──────────────────────────────────────────────────────────────────────────────
 
 const ORBIS_BASE    = "https://www.orbisonsol.io/api/mp-public";
-const ORBIS_RPC     = "https://www.orbisonsol.io/api/helius-proxy";
 const LIST_TTL      = 60_000;       // 60 s — full collection list
 const SINGLE_TTL    = 5 * 60_000;  // 5 min — per-collection detail
 
@@ -206,70 +205,8 @@ async function fetchSingleCollection(
   }
 }
 
-// ── getAssetsByOwner via Orbis Helius proxy ────────────────────────────────────
-// Uses the same ORBIS_API_KEY — no separate HELIUS_API_KEY needed.
-
-export interface HeliusAsset {
-  id:           string;
-  content?:     {
-    metadata?: {
-      name?:        string;
-      symbol?:      string;
-      collection?:  { name?: string; family?: string };
-    };
-    links?: { image?: string };
-  };
-  grouping?:    Array<{
-    group_key:  string;
-    group_value: string;
-    collection_metadata?: { name?: string; symbol?: string; image?: string };
-  }>;
-  compression?: { compressed?: boolean };
-  ownership?:   { owner?: string };
-  burnt?:       boolean;
-}
-
-export async function fetchWalletAssets(
-  apiKey:  string,
-  wallet:  string,
-): Promise<HeliusAsset[]> {
-  const res = await fetch(ORBIS_RPC, {
-    method:  "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "X-API-Key":    apiKey,
-    },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id:      1,
-      method:  "getAssetsByOwner",
-      params:  {
-        ownerAddress:   wallet,
-        page:           1,
-        limit:          1000,
-        displayOptions: {
-          showCollectionMetadata: true,
-          showFungible:           false,
-          showNativeBalance:      false,
-        },
-      },
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-
-  if (!res.ok) throw new Error(`Orbis RPC ${res.status}`);
-
-  const json = (await res.json()) as {
-    result?: { items?: HeliusAsset[]; total?: number };
-    error?:  { message?: string };
-  };
-
-  if (json.error) throw new Error(`Orbis RPC error: ${json.error.message}`);
-  return json.result?.items ?? [];
-}
-
-// Export the cached collection list so the wallet route can cross-reference it
-export function getCachedCollections(): NFTCollection[] {
+// Cached collection list, used as a fallback when a live fetch fails.
+function getCachedCollections(): NFTCollection[] {
   return cget<NFTCollection[]>("orbis:collections") ?? [];
 }
 

@@ -36,7 +36,7 @@ We make no warranty regarding the accuracy, completeness or timeliness of the da
   },
   {
     title: "Privacy Policy",
-    body: `Bubbleverse respects your privacy. We do not collect personally identifiable information unless you voluntarily provide it. Wallet addresses used to connect to the platform are stored locally in your browser and are never transmitted to our servers.
+    body: `Bubbleverse respects your privacy. We do not collect personally identifiable information unless you voluntarily provide it. Your preferences, such as your watchlist, are stored locally in your browser and are never transmitted to our servers.
 
 We use anonymous analytics to understand how users interact with the platform. This data is aggregated and never shared with third parties. You may opt out of analytics at any time via the Settings panel.`
   },

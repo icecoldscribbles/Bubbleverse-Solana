@@ -11,11 +11,16 @@ interface MagicEdenLinkable {
 }
 
 export function getMagicEdenBuyUrl(collection: MagicEdenLinkable): string {
+  // Buy/Trade links must always point to Magic Eden. Only honour a provided
+  // marketplaceUrl when it is actually a magiceden.io link; otherwise fall
+  // through to building one from the slug/name.
   if (collection.marketplaceUrl) {
     try {
       const url = new URL(collection.marketplaceUrl);
-      url.searchParams.set('ref', REF_TAG);
-      return url.toString();
+      if (url.hostname === 'magiceden.io' || url.hostname.endsWith('.magiceden.io')) {
+        url.searchParams.set('ref', REF_TAG);
+        return url.toString();
+      }
     } catch {
       // fall through
     }

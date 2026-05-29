@@ -16,12 +16,9 @@ function Router() {
   return (
     <Switch>
       <Route path="/"           component={NftsPage} />
-      {/* Legacy routes from the old multi-market build now collapse to the
-          single NFT-only home. */}
+      {/* Legacy paths collapse to the single NFT-only home. */}
       <Route path="/nfts">{() => <Redirect to="/" />}</Route>
-      <Route path="/meme-coins">{() => <Redirect to="/" />}</Route>
       <Route path="/app">{() => <Redirect to="/" />}</Route>
-      <Route path="/portfolio">{() => <Redirect to="/" />}</Route>
       <Route path="/trending"   component={TrendingPage} />
       <Route path="/watchlist"  component={WatchlistPage} />
       <Route path="/about"      component={AboutPage} />

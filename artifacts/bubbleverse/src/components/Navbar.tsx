@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect } from "react";
 import { Link } from "wouter";
 import { useStore } from "@/store/useStore";
 import { Search, Settings, Menu, X } from "lucide-react";
-import { BvLogo } from "@/components/BvLogo";
+import { BubbleVerseLogo } from "@/components/BubbleVerseLogo";
 
 export function Navbar() {
   const {
@@ -36,9 +36,8 @@ export function Navbar() {
 
           {/* Logo + wordmark */}
           <Link href="/" className="flex items-center gap-2 shrink-0 cursor-pointer group">
-            <BvLogo size={32} className="sm:!w-[38px] sm:!h-[38px] transition-transform group-hover:scale-[1.04]" />
-            <span className="text-white font-black text-[15px] sm:text-[20px] tracking-tight select-none lowercase">
-              bubbleverse
+            <span className="transition-transform group-hover:scale-[1.04]">
+              <BubbleVerseLogo variant="full" size={30} glow className="sm:[&_svg]:!w-auto" />
             </span>
           </Link>
 

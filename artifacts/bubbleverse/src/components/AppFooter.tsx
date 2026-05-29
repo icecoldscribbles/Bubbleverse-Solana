@@ -1,5 +1,5 @@
 import { Link } from 'wouter';
-import { BvLogo } from '@/components/BvLogo';
+import { BubbleVerseLogo } from '@/components/BubbleVerseLogo';
 
 const COL_A = [
   { label: 'Contact Us',  href: '/contact'    },
@@ -34,10 +34,7 @@ export function AppFooter() {
         </nav>
 
         <div className="col-span-2 sm:col-span-1 flex flex-col items-start sm:items-end gap-2 sm:text-right">
-          <div className="flex items-center gap-2">
-            <BvLogo size={22} />
-            <span className="text-white font-black text-[14px] tracking-tight lowercase">bubbleverse</span>
-          </div>
+          <BubbleVerseLogo variant="full" size={22} />
           <p className="text-[11px] text-white/35 leading-relaxed max-w-[260px]">
             See Solana NFT market insights as an easy metric to help with your market decision. Not Financial Advice.
             Available on website &amp; android app.

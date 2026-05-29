@@ -1,0 +1,82 @@
+Use the attached screenshot as the visual source of truth for BubbleVerse branding.
+
+I need the BubbleVerse logo, wordmark, and favicon to match that reference consistently across the whole website.
+
+Branding goal:
+Match the attached BubbleVerse branding exactly in style:
+- dark navy header/background
+- icon on the left
+- white “bubbleverse” wordmark
+- teal + pink icon colours
+- clean spacing and alignment
+- simple, crisp, modern look
+
+Please update the whole app so this branding is applied consistently everywhere.
+
+Apply this across the full website:
+- top header / navbar
+- logo component
+- favicon
+- browser tab icon
+- mobile header if there is one
+- sidebar/header variants if there are multiple layouts
+- loading screens if logo appears there
+- empty states if logo appears there
+- auth/connect screens if logo appears there
+- footer branding if used
+- metadata / document title icon setup if needed
+
+Implementation instructions:
+
+1. Find all places where the BubbleVerse logo, icon, wordmark, or favicon are being used.
+   Search for:
+   - logo
+   - favicon
+   - brand
+   - header
+   - navbar
+   - icon
+   - bubbleverse
+   - app icon
+   - site metadata
+
+2. Create one reusable brand/logo component if needed, so the same branding is used everywhere.
+   Example:
+   - `BubbleVerseLogo`
+   - supports icon-only, wordmark-only, and full lockup variants
+
+3. Replace inconsistent or old versions of the logo with the new branding based on the attached screenshot.
+
+4. Update favicon/app icon setup so the browser tab icon matches the same BubbleVerse mark.
+
+5. Keep the visual treatment consistent:
+   - white wordmark
+   - correct teal/pink icon
+   - no random colour variations
+   - no stretched or distorted logos
+   - no different logo versions in different sections
+   - clean spacing between icon and wordmark
+   - vertically aligned correctly
+
+6. Preserve the current NFT-only product scope.
+   Do not add:
+   - tokens
+   - memecoins
+   - RWA
+   - redesign of unrelated sections
+   - new features
+
+This task is only to standardise BubbleVerse branding and favicon across the entire website.
+
+7. After updating, check:
+   - desktop header
+   - mobile/responsive header
+   - browser tab favicon
+   - any alternate layouts/routes
+   - any reused branding components
+
+8. In the summary, tell me:
+   - what files/components were changed
+   - where the old logo/favicons were replaced
+   - whether favicon/browser tab icon is now updated
+   - whether the logo is now consistent across the whole website

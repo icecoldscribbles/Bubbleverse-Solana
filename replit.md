@@ -1,5 +1,10 @@
 # Workspace
 
+## User preferences
+
+- **BubbleVerse scope is permanently NFT-only.** The "Figma redesign + Trending Tokens (SPL)" plan (T001–T009) is rejected for good. Do NOT propose or add: tokens, memecoins, RWA, a full redesign, multi-market tabs, market cap, a "listed" tab, or any unfinished/broken extra sections. Do not ask again about adding tokens or redesigning.
+- In-scope only: Solana NFT bubble dashboard, NFT collection list, Top Movers / Gainers / Losers, wallet-address lookup for Solana NFT holdings, Orbis as primary data source with Magic Eden as fallback, smooth CryptoBubbles-style motion, bubble size based only on absolute 24h % movement, correct logos/floor/24h/volume, and Buy/Trade links.
+
 ## Overview
 
 pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.

@@ -10,8 +10,6 @@ export type NFTChain =
   | "other";
 
 export type DataSource =
-  | "tensor"
-  | "coingecko"
   | "orbis"
   | "magiceden"
   | "helius"

@@ -68,16 +68,9 @@ router.get("/collections/:slug", async (req, res) => {
 // ── Data source status ─────────────────────────────────────────────────────────
 router.get("/status/data-source", (_req, res) => {
   const { source } = createProvider();
-  const tensorKeyPresent = !!(
-    process.env.TENSOR_API_KEY ??
-    process.env.VITE_TENSOR_API_KEY ??
-    process.env.NEXT_PUBLIC_TENSOR_API_KEY
-  );
   res.json({
     source,
-    tensorKeyPresent,
-    coingeckoKeyPresent: !!process.env.COINGECKO_API_KEY,
-    orbisKeyPresent:     !!process.env.ORBIS_API_KEY,
+    orbisKeyPresent: !!process.env.ORBIS_API_KEY,
   });
 });
 

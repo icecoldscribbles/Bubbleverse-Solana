@@ -5,7 +5,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NftsPage from "@/pages/NftsPage";
 import TrendingPage from "@/pages/TrendingPage";
 import WatchlistPage from "@/pages/WatchlistPage";
-import PortfolioPage from "@/pages/PortfolioPage";
 import AboutPage from "@/pages/AboutPage";
 import ContactPage from "@/pages/ContactPage";
 import PaperworksPage from "@/pages/PaperworksPage";
@@ -22,9 +21,9 @@ function Router() {
       <Route path="/nfts">{() => <Redirect to="/" />}</Route>
       <Route path="/meme-coins">{() => <Redirect to="/" />}</Route>
       <Route path="/app">{() => <Redirect to="/" />}</Route>
+      <Route path="/portfolio">{() => <Redirect to="/" />}</Route>
       <Route path="/trending"   component={TrendingPage} />
       <Route path="/watchlist"  component={WatchlistPage} />
-      <Route path="/portfolio"  component={PortfolioPage} />
       <Route path="/about"      component={AboutPage} />
       <Route path="/contact"    component={ContactPage} />
       <Route path="/paperworks" component={PaperworksPage} />

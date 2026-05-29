@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, LayoutGrid, Wallet, Star, Settings, FileText, Info, Shield, Lock } from 'lucide-react';
+import { X, LayoutGrid, Star, Settings, FileText, Info, Shield, Lock } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useEffect } from 'react';
 import { useStore } from '@/store/useStore';
@@ -50,8 +50,6 @@ function LinkItem({ icon, label, href, onClick }: { icon: React.ReactNode; label
 export function MenuPanel() {
   const {
     menuOpen, setMenuOpen,
-    appMode, setAppMode,
-    searchedWalletAddress, bumpWalletInputFocus,
     settingsOpen, setSettingsOpen,
     watchlistOnly, setWatchlistOnly,
   } = useStore();
@@ -68,23 +66,11 @@ export function MenuPanel() {
   const close = () => setMenuOpen(false);
 
   const handleMarketView = () => {
-    setAppMode('market');
     setWatchlistOnly(false);
     close();
   };
 
-  const handlePortfolioView = () => {
-    if (!searchedWalletAddress) {
-      close();
-      bumpWalletInputFocus();
-    } else {
-      setAppMode('portfolio');
-      close();
-    }
-  };
-
   const handleWatchlist = () => {
-    setAppMode('market');
     setWatchlistOnly(true);
     close();
   };
@@ -130,15 +116,9 @@ export function MenuPanel() {
                 <div className="text-[10px] text-white/25 uppercase tracking-widest font-medium px-1 py-2">Views</div>
                 <MenuItem
                   icon={<LayoutGrid />}
-                  label="Market View"
+                  label="NFT Market"
                   onClick={handleMarketView}
-                  active={appMode === 'market' && location === '/app' && !watchlistOnly}
-                />
-                <MenuItem
-                  icon={<Wallet />}
-                  label="Portfolio View"
-                  onClick={handlePortfolioView}
-                  active={appMode === 'portfolio'}
+                  active={location === '/' && !watchlistOnly}
                 />
                 <MenuItem
                   icon={<Star />}

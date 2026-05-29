@@ -2,7 +2,6 @@ import { Link, useLocation } from "wouter";
 
 const TABS: Array<{ label: string; href: string; matches: (p: string) => boolean }> = [
   { label: "NFTs",       href: "/",          matches: (p) => p === "/" || p === "/nfts" || p === "/app" },
-  { label: "Portfolio",  href: "/portfolio", matches: (p) => p.startsWith("/portfolio") },
   { label: "Watchlist",  href: "/watchlist", matches: (p) => p.startsWith("/watchlist") },
   { label: "About",      href: "/about",     matches: (p) => p.startsWith("/about") },
 ];

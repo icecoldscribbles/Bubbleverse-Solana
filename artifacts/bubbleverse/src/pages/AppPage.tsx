@@ -1,5 +1,5 @@
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { useMemo, useEffect, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import { Navbar } from "@/components/Navbar";
 import { NavTabs } from "@/components/NavTabs";
 import { FilterRow } from "@/components/FilterRow";
@@ -10,22 +10,10 @@ import { AppFooter } from "@/components/AppFooter";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
 import { useStore } from "@/store/useStore";
-import { NFTCollection, DataSource, PortfolioCollection } from "@/lib/types";
-import { RefreshCw, AlertTriangle, WifiOff } from "lucide-react";
+import { NFTCollection, DataSource } from "@/lib/types";
+import { AlertTriangle, WifiOff, RefreshCw } from "lucide-react";
 
 type ApiDataSource = DataSource | "unavailable" | string;
-
-type AppConfig = {
-  heliusKeyPresent: boolean;
-  heliusRpcPresent: boolean;
-  rpcUrl: string | null;
-};
-
-async function fetchAppConfig(): Promise<AppConfig> {
-  const res = await fetch("/api/config");
-  if (!res.ok) return { heliusKeyPresent: false, heliusRpcPresent: false, rpcUrl: null };
-  return res.json() as Promise<AppConfig>;
-}
 
 async function fetchCollections(limit: number): Promise<{ collections: NFTCollection[]; source: ApiDataSource }> {
   const res = await fetch(`/api/collections/trending?limit=${limit}`);
@@ -33,45 +21,10 @@ async function fetchCollections(limit: number): Promise<{ collections: NFTCollec
   return res.json() as Promise<{ collections: NFTCollection[]; source: ApiDataSource }>;
 }
 
-async function fetchWalletNfts(address: string): Promise<{
-  collections: PortfolioCollection[];
-  source: string;
-  total: number;
-}> {
-  const res = await fetch(`/api/wallet-nfts?wallet=${encodeURIComponent(address)}`);
-  if (!res.ok) throw new Error(`API ${res.status}`);
-  return res.json() as Promise<{ collections: PortfolioCollection[]; source: string; total: number }>;
-}
-
-function portfolioToCollection(pc: PortfolioCollection): NFTCollection {
-  const id = pc.collectionAddress ?? pc.collectionName.toLowerCase().replace(/\s+/g, '-');
-  const estValue = pc.ownedCount * (pc.floorPriceSol ?? 0);
-  const ms = pc.dataSources.market;
-  const dataSource: DataSource =
-    ms === "tensor" ? "tensor" : ms === "coingecko" ? "coingecko" : ms === "magiceden" ? "magiceden" : ms === "orbis" ? "orbis" : "mock";
-  return {
-    id, slug: id, symbol: pc.symbol, collectionAddress: pc.collectionAddress,
-    name: pc.collectionName, chain: "solana", image: pc.image, banner: null, description: null,
-    floorPrice: pc.floorPriceSol, floorCurrency: "SOL",
-    floorChange1h: null, floorChange24h: pc.floorChange24hPercent, floorChange7d: null, floorChange30d: null,
-    volume24h: pc.volume24hSol, volume7d: null, volume30d: null,
-    sales24h: null, listedCount: null, totalSupply: null, holders: null,
-    marketCapEstimate: estValue > 0 ? estValue : null,
-    verified: ms !== "none", marketplaceUrl: pc.marketplaceUrl, marketplaces: { magicEden: pc.marketplaceUrl },
-    bubbleScore: null, topOffer: null, dataSource, ownedNftCount: pc.ownedCount,
-  };
-}
-
 export default function AppPage() {
   const {
     sortBy, searchQuery, watchlistOnly, watchlist, hideZeroMovements,
-    searchedWalletAddress, appMode,
-    portfolioCollections, setPortfolioCollections, portfolioLoading, setPortfolioLoading,
   } = useStore();
-
-  const { data: appConfig } = useQuery({
-    queryKey: ["app-config"], queryFn: fetchAppConfig, staleTime: Infinity, refetchOnWindowFocus: false,
-  });
 
   const { data: nftData, isLoading: isLoadingNft, isFetching: isFetchingNft, refetch: refetchNft } = useQuery({
     queryKey: ["collections", "trending"],
@@ -79,28 +32,8 @@ export default function AppPage() {
     refetchInterval: 60_000, staleTime: 55_000, placeholderData: keepPreviousData,
   });
 
-  const portfolioQuery = useQuery({
-    queryKey: ["wallet-nfts", searchedWalletAddress],
-    queryFn: () => fetchWalletNfts(searchedWalletAddress!),
-    enabled: !!searchedWalletAddress && appMode === "portfolio",
-    staleTime: 3 * 60_000, refetchInterval: false,
-  });
-
-  useEffect(() => {
-    if (portfolioQuery.data?.collections) setPortfolioCollections(portfolioQuery.data.collections);
-    setPortfolioLoading(portfolioQuery.isLoading || portfolioQuery.isFetching);
-  }, [portfolioQuery.data, portfolioQuery.isLoading, portfolioQuery.isFetching, setPortfolioCollections, setPortfolioLoading]);
-
-  const refetchPortfolio = useCallback(() => { portfolioQuery.refetch(); }, [portfolioQuery]);
-
-  // ── Filtered collections (NFTs only — search/watchlist/etc) ─────────────────
+  // ── Filtered collections (search / watchlist / hide-zero) ───────────────────
   const filteredNfts = useMemo((): NFTCollection[] => {
-    if (appMode === "portfolio") {
-      const synth = portfolioCollections.map(portfolioToCollection);
-      if (!searchQuery) return synth;
-      const q = searchQuery.toLowerCase();
-      return synth.filter(c => c.name.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q));
-    }
     const raw = nftData?.collections ?? [];
     return raw.filter(c => {
       if (searchQuery && !c.name.toLowerCase().includes(searchQuery.toLowerCase()) && !c.slug.toLowerCase().includes(searchQuery.toLowerCase())) return false;
@@ -108,12 +41,9 @@ export default function AppPage() {
       if (hideZeroMovements && c.floorChange24h === 0) return false;
       return true;
     });
-  }, [appMode, portfolioCollections, nftData?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements]);
+  }, [nftData?.collections, searchQuery, watchlistOnly, watchlist, hideZeroMovements]);
 
   const sortedNfts = useMemo(() => {
-    if (appMode === "portfolio") {
-      return [...filteredNfts].sort((a, b) => ((b.ownedNftCount ?? 0) * (b.floorPrice ?? 0)) - ((a.ownedNftCount ?? 0) * (a.floorPrice ?? 0)));
-    }
     const nullLast = (av: number | null, bv: number | null, desc = true): number => {
       if (av == null && bv == null) return 0;
       if (av == null) return 1;
@@ -125,25 +55,19 @@ export default function AppPage() {
     else if (sortBy === "losers")     { return arr.filter(c => (c.floorChange24h ?? 0) < 0).sort((a, b) => nullLast(a.floorChange24h, b.floorChange24h, false)); }
     else if (sortBy === "floorPrice") { return arr.sort((a, b) => nullLast(a.floorPrice, b.floorPrice, true)); }
     else                              { return arr.sort((a, b) => nullLast(a.volume24h, b.volume24h, true)); }
-  }, [filteredNfts, sortBy, appMode]);
+  }, [filteredNfts, sortBy]);
 
   // ── Bubble canvas data — NFT only (35–50 main movers on desktop) ────────────
   const bubbleCollections = useMemo((): NFTCollection[] => {
     return sortedNfts.slice(0, 45);
   }, [sortedNfts]);
 
-  const isPortfolio = appMode === "portfolio";
-  const isLoadingBubbles = isPortfolio ? portfolioLoading : isLoadingNft;
-  const marketUnavailable = !isPortfolio && !isLoadingNft && nftData?.source === "unavailable";
+  const isLoadingBubbles = isLoadingNft;
+  const marketUnavailable = !isLoadingNft && nftData?.source === "unavailable";
 
-  const handleRefresh = useCallback(() => {
-    if (isPortfolio) refetchPortfolio();
-    else refetchNft();
-  }, [isPortfolio, refetchPortfolio, refetchNft]);
+  const handleRefresh = useCallback(() => { refetchNft(); }, [refetchNft]);
 
-  const isRefreshing = isPortfolio ? portfolioLoading : isFetchingNft;
-
-  const showWalletPrompt = isPortfolio && !searchedWalletAddress;
+  const isRefreshing = isFetchingNft;
 
   return (
     <div className="bg-[#041128] min-h-screen">
@@ -191,13 +115,6 @@ export default function AppPage() {
                 <button onClick={() => refetchNft()} className="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-white/60 text-xs hover:text-white">
                   <RefreshCw className="w-3 h-3" /> Retry
                 </button>
-              </div>
-            </div>
-          ) : showWalletPrompt ? (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center max-w-xs px-4">
-                <div className="text-4xl mb-3">🎒</div>
-                <div className="text-white/70 text-sm font-semibold mb-1">Paste a Solana wallet to view portfolio</div>
               </div>
             </div>
           ) : bubbleCollections.length === 0 ? (

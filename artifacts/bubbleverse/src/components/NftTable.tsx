@@ -17,7 +17,6 @@ interface Props {
 const COLS = [
   { key: 'name',       label: 'Collection Name', align: 'left'  as const },
   { key: 'floorPrice', label: 'Floor Price',     align: 'right' as const },
-  { key: 'marketCap',  label: 'Mkt Cap',         align: 'right' as const },
   { key: 'topOffer',   label: 'Top Offer',       align: 'right' as const },
   { key: 'volume',     label: 'Volume',          align: 'right' as const },
   { key: 'change',     label: 'Change',          align: 'right' as const },
@@ -40,7 +39,6 @@ export function NftTable({ collections, isLoading }: Props) {
       let av = 0, bv = 0;
       switch (sortCol) {
         case 'floorPrice': av = num(a.floorPrice); bv = num(b.floorPrice); break;
-        case 'marketCap':  av = num(a.marketCapEstimate); bv = num(b.marketCapEstimate); break;
         case 'topOffer':   av = num(a.topOffer);   bv = num(b.topOffer);   break;
         case 'volume':     av = num(getVolumeForTimeframe(a, timeframe)); bv = num(getVolumeForTimeframe(b, timeframe)); break;
         case 'change':     av = num(getChangeForTimeframe(a, timeframe)); bv = num(getChangeForTimeframe(b, timeframe)); break;
@@ -117,7 +115,6 @@ export function NftTable({ collections, isLoading }: Props) {
                           </div>
                         </td>
                         <td className="px-3 py-3 text-right text-white/85 font-medium tabular-nums">{formatFloor(col.floorPrice, col.floorCurrency)}</td>
-                        <td className="px-3 py-3 text-right text-white/75 tabular-nums">{formatVolume(col.marketCapEstimate, col.floorCurrency)}</td>
                         <td className="px-3 py-3 text-right text-white/65 tabular-nums">{col.topOffer ? formatFloor(col.topOffer, col.floorCurrency) : '—'}</td>
                         <td className="px-3 py-3 text-right text-white/75 tabular-nums">{formatVolume(vol, col.floorCurrency)}</td>
                         <td className={`px-3 py-3 text-right font-semibold tabular-nums ${cc}`}>{chg != null ? formatPercent(chg) : '—'}</td>

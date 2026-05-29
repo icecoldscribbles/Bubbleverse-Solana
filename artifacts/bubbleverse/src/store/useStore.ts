@@ -22,8 +22,6 @@ interface StoreState {
   timeframe: string;
   setTimeframe: (timeframe: string) => void;
 
-  sizeMetric: string;
-  setSizeMetric: (sizeMetric: string) => void;
 
   searchQuery: string;
   setSearchQuery: (query: string) => void;
@@ -77,8 +75,6 @@ export const useStore = create<StoreState>()(
       timeframe: '24h',
       setTimeframe: (timeframe) => set({ timeframe }),
 
-      sizeMetric: 'volume24h',
-      setSizeMetric: (sizeMetric) => set({ sizeMetric }),
 
       searchQuery: '',
       setSearchQuery: (searchQuery) => set({ searchQuery }),

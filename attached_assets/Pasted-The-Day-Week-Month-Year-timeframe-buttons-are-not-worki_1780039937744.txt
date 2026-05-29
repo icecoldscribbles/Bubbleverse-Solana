@@ -1,0 +1,129 @@
+The Day / Week / Month / Year timeframe buttons are not working.
+
+When I click Day, Week, Month, or Year, the UI highlights the selected button, but the bubble data does not actually change.
+
+Please audit and fix the timeframe filter logic across the NFT-only BubbleVerse app.
+
+Expected behaviour:
+- Day = show 24h / 1 day NFT collection movement
+- Week = show 7 day NFT collection movement
+- Month = show 30 day NFT collection movement
+- Year = show 1 year movement, only if the API supports it
+- If Year is not supported by the API, either hide Year or show a clean “Year data unavailable” state
+
+The selected timeframe must affect:
+- main bubble view
+- Top Movers
+- Gainers
+- Losers
+- collection list
+- % change displayed on bubbles
+- bubble size calculation
+- bubble colour/styling
+- sorting/ranking logic
+
+Important:
+Changing timeframe must not just update the active button style.
+It must update the underlying data field used by the app.
+
+Please search the codebase for:
+- Day
+- Week
+- Month
+- Year
+- timeframe
+- selectedTimeframe
+- activeTimeframe
+- period
+- change24h
+- change7d
+- change30d
+- change1y
+- percentChange
+- BubbleTabs
+- TimeframeTabs
+- TopMovers
+- Gainers
+- Losers
+- BubbleChart
+- BubbleCanvas
+
+Implementation requirements:
+
+1. Create one shared timeframe state.
+
+Example:
+selectedTimeframe = "day" | "week" | "month" | "year"
+
+2. Map timeframe to the correct percentage field.
+
+Example:
+day -> change24hPercent
+week -> change7dPercent
+month -> change30dPercent
+year -> change1yPercent
+
+3. If Orbis uses different field names, normalize them into the BubbleVerse internal format.
+
+Internal NFT collection object should support:
+
+{
+  name,
+  image,
+  floorPriceSol,
+  volume24hSol,
+  change24hPercent,
+  change7dPercent,
+  change30dPercent,
+  change1yPercent
+}
+
+4. When selectedTimeframe changes, recalculate:
+- visible % change
+- bubble size
+- bubble colour
+- Top Movers sorting
+- Gainers filtering
+- Losers filtering
+- collection list sorting
+
+5. Bubble size must use the selected timeframe’s absolute % movement.
+
+Example:
+If Week is selected, bubble size = abs(change7dPercent)
+If Month is selected, bubble size = abs(change30dPercent)
+If Day is selected, bubble size = abs(change24hPercent)
+
+Do not keep using 24h movement when Week/Month/Year is selected.
+
+6. The displayed % text on the bubble must also change.
+
+Example:
+Day selected: show +4.72%
+Week selected: show the 7d %
+Month selected: show the 30d %
+Year selected: show the 1y %
+
+7. Add fallback handling:
+- if a collection is missing the selected timeframe change, show “—”
+- do not crash
+- do not use random numbers
+- do not silently keep showing 24h data unless clearly labelled
+
+8. Make sure the API request uses the selected timeframe if Orbis supports timeframe parameters.
+If Orbis returns all timeframes in one response, then filter/map client-side.
+
+9. Test all buttons:
+- click Day, bubbles update
+- click Week, bubbles update
+- click Month, bubbles update
+- click Year, bubbles update or clean unavailable state appears
+- Top Movers/Gainers/Losers all change based on the selected timeframe
+- bubble sizes re-normalize based on the selected timeframe
+
+Do not add tokens.
+Do not add memecoins.
+Do not redesign the app.
+Do not change the NFT-only scope.
+
+Only fix the Day / Week / Month / Year timeframe logic so it actually changes the data, sorting, displayed percentages, bubble colours, and bubble sizes.

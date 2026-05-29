@@ -1,0 +1,72 @@
+The BubbleVerse logo is still wrong.
+
+Do not approximate the logo with random CSS circles or a recreated wordmark.
+
+Use the attached screenshot as the exact brand reference and rebuild the logo to match it much more closely.
+
+Current issue:
+- the icon shape/spacing is wrong
+- the green and pink bubbles are not positioned like the reference
+- the wordmark is too generic
+- the spacing between icon and text is wrong
+- the logo does not look like the attached BubbleVerse logo
+
+Required result:
+The header logo must match the attached reference as closely as possible.
+
+Logo details:
+- dark navy background
+- left icon with two bubble shapes
+- large mint/green bubble at top-left
+- smaller pink/magenta bubble below it
+- white lowercase “bubbleverse” wordmark
+- clean bold rounded modern font
+- correct spacing between icon and wordmark
+- vertically aligned like the reference
+- no distorted scaling
+- no random alternate logo versions
+
+Important:
+Create one reusable logo component and use it everywhere.
+
+Suggested implementation:
+1. Create a proper `BubbleVerseLogo` component.
+2. Make the icon using precise SVG shapes, not loose CSS divs.
+3. Use the same component in the header, footer, loading screen, and anywhere else the logo appears.
+4. Create an icon-only variant for favicon/app icon.
+5. Replace every old logo/favicon reference across the app.
+
+The logo should have variants:
+- full logo: icon + “bubbleverse”
+- icon only: for favicon/mobile/small spaces
+- wordmark only if needed
+
+Use this styling direction:
+- wordmark color: white
+- icon green: bright mint/teal
+- icon pink: bright magenta/pink
+- background: deep navy
+- font: rounded, bold, lowercase, similar to the reference
+- letter spacing: slightly wide, but not excessive
+
+Search the full codebase for:
+- logo
+- favicon
+- brand
+- bubbleverse
+- header
+- navbar
+- app icon
+- public/favicon
+- index.html
+- manifest
+
+Fix all of them.
+
+Do not change NFT functionality.
+Do not add tokens.
+Do not redesign the rest of the app.
+
+Only fix the BubbleVerse logo and favicon so they match the attached reference much more closely across the whole website.
+
+After finishing, show me what files changed and confirm the same logo component is used everywhere.

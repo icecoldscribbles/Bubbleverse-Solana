@@ -2,7 +2,6 @@ import { Switch, Route, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import HomePage from "@/pages/HomePage";
 import NftsPage from "@/pages/NftsPage";
 import TrendingPage from "@/pages/TrendingPage";
 import WatchlistPage from "@/pages/WatchlistPage";
@@ -17,10 +16,12 @@ const queryClient = new QueryClient();
 function Router() {
   return (
     <Switch>
-      <Route path="/"           component={HomePage} />
-      <Route path="/meme-coins" component={HomePage} />
-      <Route path="/nfts"       component={NftsPage} />
-      <Route path="/app">{() => <Redirect to="/nfts" />}</Route>
+      <Route path="/"           component={NftsPage} />
+      {/* Legacy routes from the old multi-market build now collapse to the
+          single NFT-only home. */}
+      <Route path="/nfts">{() => <Redirect to="/" />}</Route>
+      <Route path="/meme-coins">{() => <Redirect to="/" />}</Route>
+      <Route path="/app">{() => <Redirect to="/" />}</Route>
       <Route path="/trending"   component={TrendingPage} />
       <Route path="/watchlist"  component={WatchlistPage} />
       <Route path="/portfolio"  component={PortfolioPage} />

@@ -1,6 +1,6 @@
 import { useStore } from "@/store/useStore";
 import type { Timeframe } from "@/store/useStore";
-import { Bookmark, Plus, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 interface Props {
   onRefresh?: () => void;
@@ -14,6 +14,13 @@ const TIMEFRAMES: Array<{ value: Timeframe; label: string }> = [
   { value: "year",  label: "Year"  },
 ];
 
+const SORTS: Array<{ value: string; label: string }> = [
+  { value: "volume24h", label: "Top Movers" },
+  { value: "gainers",   label: "Gainers"    },
+  { value: "losers",    label: "Losers"     },
+  { value: "floorPrice", label: "Floor Price" },
+];
+
 function pillClass(active: boolean): string {
   return [
     "h-9 px-4 rounded-[6px] text-[14px] font-medium select-none cursor-pointer transition-all",
@@ -24,41 +31,35 @@ function pillClass(active: boolean): string {
 }
 
 export function FilterRow({ onRefresh, isRefreshing }: Props) {
-  const { timeframe, setTimeframe } = useStore();
+  const { timeframe, setTimeframe, sortBy, setSortBy } = useStore();
   const tf = (timeframe === "day" || timeframe === "week" || timeframe === "month" || timeframe === "year") ? timeframe : "day";
 
   return (
-    <div className="w-full bg-[#041128] px-4 sm:px-6 lg:px-8 pt-4 pb-3">
-      <div className="w-full">
-        <div className="flex items-center gap-2 flex-wrap">
-          {TIMEFRAMES.map((t) => (
-            <button key={t.value} onClick={() => setTimeframe(t.value)} className={pillClass(tf === t.value)}>
-              {t.label}
-            </button>
-          ))}
-
-          <button
-            title="Add filter"
-            className="h-9 w-9 flex items-center justify-center rounded-[6px] bg-[#071d43]/60 border border-white/[0.05] text-white/55 hover:text-white hover:border-white/15 transition-all"
-          >
-            <Plus className="w-4 h-4" />
+    <div className="w-full bg-[#041128] px-4 sm:px-6 lg:px-8 pt-3 pb-3">
+      <div className="w-full flex items-center gap-2 flex-wrap">
+        {SORTS.map((s) => (
+          <button key={s.value} onClick={() => setSortBy(s.value)} className={pillClass(sortBy === s.value)}>
+            {s.label}
           </button>
+        ))}
 
-          <div className="flex-1" />
+        <div className="h-6 w-px bg-white/10 mx-1 hidden sm:block" />
 
-          <button
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            title="Refresh"
-            className="h-9 w-9 flex items-center justify-center rounded-[6px] bg-[#071d43]/60 border border-white/[0.05] text-white/55 hover:text-white hover:border-white/15 transition-all disabled:opacity-40"
-          >
-            <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+        {TIMEFRAMES.map((t) => (
+          <button key={t.value} onClick={() => setTimeframe(t.value)} className={pillClass(tf === t.value)}>
+            {t.label}
           </button>
-        </div>
+        ))}
 
-        <button className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-white/55 hover:text-white transition-colors">
-          <Bookmark className="w-3.5 h-3.5" />
-          Saved Filter
+        <div className="flex-1" />
+
+        <button
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          title="Refresh"
+          className="h-9 w-9 flex items-center justify-center rounded-[6px] bg-[#071d43]/60 border border-white/[0.05] text-white/55 hover:text-white hover:border-white/15 transition-all disabled:opacity-40"
+        >
+          <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
         </button>
       </div>
     </div>

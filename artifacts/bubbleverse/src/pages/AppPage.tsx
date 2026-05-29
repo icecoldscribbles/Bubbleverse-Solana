@@ -9,10 +9,8 @@ import { NftTable } from "@/components/NftTable";
 import { AppFooter } from "@/components/AppFooter";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { MenuPanel } from "@/components/MenuPanel";
-import { useTokenData } from "@/hooks/useTokenData";
 import { useStore } from "@/store/useStore";
 import { NFTCollection, DataSource, PortfolioCollection } from "@/lib/types";
-import type { TokenAsset } from "@/lib/token-types";
 import { RefreshCw, AlertTriangle, WifiOff } from "lucide-react";
 
 type ApiDataSource = DataSource | "unavailable" | string;
@@ -45,41 +43,6 @@ async function fetchWalletNfts(address: string): Promise<{
   return res.json() as Promise<{ collections: PortfolioCollection[]; source: string; total: number }>;
 }
 
-/** Synthesize an NFTCollection from a token so BubbleUniverse can render it unchanged. */
-function tokenToCollection(t: TokenAsset): NFTCollection {
-  return {
-    id: `token-${t.id}`,
-    slug: t.id,
-    symbol: t.symbol,
-    collectionAddress: null,
-    name: `$${t.symbol}`,
-    chain: "solana",
-    image: t.image,
-    banner: null,
-    description: null,
-    floorPrice: t.priceUsd,
-    floorCurrency: "USD",
-    floorChange1h: null,
-    floorChange24h: t.change24hPercent,
-    floorChange7d: null,
-    floorChange30d: null,
-    volume24h: t.volume24hUsd,
-    volume7d: null,
-    volume30d: null,
-    sales24h: null,
-    listedCount: null,
-    totalSupply: null,
-    holders: null,
-    marketCapEstimate: t.marketCapUsd,
-    verified: true,
-    marketplaceUrl: `https://www.coingecko.com/en/coins/${t.id}`,
-    marketplaces: {},
-    bubbleScore: null,
-    topOffer: null,
-    dataSource: t.source === "coingecko" ? "coingecko" : "mock",
-  };
-}
-
 function portfolioToCollection(pc: PortfolioCollection): NFTCollection {
   const id = pc.collectionAddress ?? pc.collectionName.toLowerCase().replace(/\s+/g, '-');
   const estValue = pc.ownedCount * (pc.floorPriceSol ?? 0);
@@ -101,8 +64,8 @@ function portfolioToCollection(pc: PortfolioCollection): NFTCollection {
 
 export default function AppPage() {
   const {
-    sortBy, timeframe, searchQuery, watchlistOnly, watchlist, hideZeroMovements,
-    searchedWalletAddress, appMode, setAppMode, assetMode,
+    sortBy, searchQuery, watchlistOnly, watchlist, hideZeroMovements,
+    searchedWalletAddress, appMode,
     portfolioCollections, setPortfolioCollections, portfolioLoading, setPortfolioLoading,
   } = useStore();
 
@@ -115,8 +78,6 @@ export default function AppPage() {
     queryFn: () => fetchCollections(150),
     refetchInterval: 60_000, staleTime: 55_000, placeholderData: keepPreviousData,
   });
-
-  const tokenQuery = useTokenData(50);
 
   const portfolioQuery = useQuery({
     queryKey: ["wallet-nfts", searchedWalletAddress],
@@ -166,42 +127,30 @@ export default function AppPage() {
     else                              { return arr.sort((a, b) => nullLast(a.volume24h, b.volume24h, true)); }
   }, [filteredNfts, sortBy, appMode]);
 
-  // ── Token data + filter (by search) ─────────────────────────────────────────
-  const filteredTokens = useMemo((): TokenAsset[] => {
-    const all = tokenQuery.data?.tokens ?? [];
-    if (!searchQuery) return all;
-    const q = searchQuery.toLowerCase();
-    return all.filter(t => t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q));
-  }, [tokenQuery.data, searchQuery]);
-
-  // ── Bubble canvas data: depends on assetMode ────────────────────────────────
+  // ── Bubble canvas data — NFT only (35–50 main movers on desktop) ────────────
   const bubbleCollections = useMemo((): NFTCollection[] => {
-    if (assetMode === "token") return filteredTokens.slice(0, 30).map(tokenToCollection);
-    return sortedNfts.slice(0, 40);
-  }, [assetMode, filteredTokens, sortedNfts]);
+    return sortedNfts.slice(0, 45);
+  }, [sortedNfts]);
 
   const isPortfolio = appMode === "portfolio";
-  const isLoadingBubbles = assetMode === "token" ? tokenQuery.isLoading : (isPortfolio ? portfolioLoading : isLoadingNft);
-  const marketUnavailable = !isPortfolio && assetMode === "nft" && !isLoadingNft && nftData?.source === "unavailable";
+  const isLoadingBubbles = isPortfolio ? portfolioLoading : isLoadingNft;
+  const marketUnavailable = !isPortfolio && !isLoadingNft && nftData?.source === "unavailable";
 
   const handleRefresh = useCallback(() => {
-    if (assetMode === "token") tokenQuery.refetch();
-    else if (isPortfolio) refetchPortfolio();
+    if (isPortfolio) refetchPortfolio();
     else refetchNft();
-  }, [assetMode, isPortfolio, refetchPortfolio, refetchNft, tokenQuery]);
+  }, [isPortfolio, refetchPortfolio, refetchNft]);
 
-  const isRefreshing = assetMode === "token" ? tokenQuery.isFetching : (isPortfolio ? portfolioLoading : isFetchingNft);
+  const isRefreshing = isPortfolio ? portfolioLoading : isFetchingNft;
 
-  // This page is NFT-only. Token mode is intentionally not surfaced here per the
-  // unified BubbleVerse contract — meme coin tokens live at `/`.
   const showWalletPrompt = isPortfolio && !searchedWalletAddress;
 
   return (
     <div className="bg-[#041128] min-h-screen">
       <Navbar />
 
-      {/* Spacer for fixed header (72-80px + 3px gradient) */}
-      <div className="h-[75px] sm:h-[83px]" />
+      {/* Spacer for fixed header */}
+      <div className="h-[64px] sm:h-[68px]" />
 
       <NavTabs />
 

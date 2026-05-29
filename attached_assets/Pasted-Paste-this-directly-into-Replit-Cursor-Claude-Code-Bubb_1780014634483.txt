@@ -1,0 +1,247 @@
+Paste this directly into Replit/Cursor/Claude Code:
+
+---
+
+## BubbleVerse Emergency Rollback Prompt — NFT Only
+
+You need to stop adding new features and restore BubbleVerse back to the clean NFT-only MVP.
+
+The current build has become messy and broken because we tried to expand too fast into memecoins, tokens, RWA, multi-market tabs, wallet tools, and extra sections. I want all of that removed or disabled for now.
+
+### Goal
+
+Restore BubbleVerse to a simple, clean, working MVP:
+
+**BubbleVerse = CryptoBubbles-style visual dashboard for Solana NFT collections only.**
+
+No tokens.
+No memecoins.
+No RWA.
+No multi-market dashboard.
+No unfinished wallet portfolio tools.
+No broken tabs.
+No fake extra sections.
+
+---
+
+# 1. Roll back the product scope
+
+Inspect the current project and remove/disable everything that was added after the original NFT-only version.
+
+Remove:
+
+* token sections
+* memecoin sections
+* RWA sections
+* coin market pages
+* multi-market navigation
+* broken market tabs
+* “listed” tab
+* market cap column
+* unused analytics widgets
+* unfinished wallet portfolio sections
+* fake/placeholder sections
+* duplicate navigation items
+* any dead buttons or dead filters
+
+If a feature is incomplete, broken, or not part of the NFT-only MVP, remove it from the UI and route structure.
+
+Do not leave hidden broken logic connected to the app.
+
+---
+
+# 2. Keep only the NFT MVP structure
+
+The app should only have:
+
+1. Clean BubbleVerse header
+2. Solana NFT bubble visualization
+3. NFT collection list / side panel
+4. NFT filters:
+
+   * Top Movers
+   * Gainers
+   * Losers
+5. Collection search if already working
+6. Buy / Trade button linking to Magic Eden or Tensor
+7. Minimal footer if it does not clutter the page
+
+Wallet connect can stay only if it does not break the app.
+If wallet connect is unstable, temporarily disable it and leave a clean placeholder button.
+
+---
+
+# 3. Restore the original visual design
+
+Restore the app to the earlier clean BubbleVerse design.
+
+Design requirements:
+
+* dark background
+* clean crypto dashboard feel
+* purple/blue BubbleVerse branding
+* correct BubbleVerse logo
+* correct favicon
+* balanced header
+* flush columns
+* clean spacing
+* no oversized messy text
+* no cluttered tabs
+* NFT logos inside bubbles
+* NFT logos inside list rows
+* smooth layout on desktop
+* no clipped cards or cut-off sections
+
+Do not redesign the whole app.
+Do not invent a new style.
+Restore and clean the original NFT-only design.
+
+---
+
+# 4. Restore proper NFT bubble behaviour
+
+The bubbles must behave like a CryptoBubbles-style visualizer.
+
+They should:
+
+* move constantly
+* float naturally
+* gently collide/bounce
+* not freeze
+* not clump together
+* not stack in one corner
+* not overlap badly
+* fill most of the screen
+* leave only a small amount of dark space
+* resize based on NFT market movement
+
+Bubble sizing rules:
+
+* biggest gainers should be the largest green bubbles
+* biggest losers should be the largest red bubbles
+* smaller movers should be smaller bubbles
+* neutral collections should be medium/small
+
+Do not make the bubbles static.
+
+---
+
+# 5. NFT data rules
+
+Use only Solana NFT collection data.
+
+Each NFT collection should show:
+
+* collection logo
+* collection name
+* floor price
+* 24h % change
+* volume if available
+
+Do not show market cap.
+Do not show token price.
+Do not show memecoin data.
+Do not mix NFT data with coin data.
+
+If the live API is broken, create a clean fallback/demo NFT dataset so the app still works visually. Put fallback data in one clearly named file, for example:
+
+`src/data/fallbackNftCollections.ts`
+
+The UI should work even if the API fails.
+
+---
+
+# 6. Fix data/logo issues
+
+Audit the API and image logic.
+
+Make sure:
+
+* each NFT bubble uses the correct collection image
+* each row uses the correct collection image
+* names match the correct logos
+* floor prices are mapped correctly
+* % changes are mapped correctly
+* broken images use a clean fallback icon
+* missing API fields do not crash the app
+
+Do not hallucinate fake logos.
+
+If an image URL is missing, use a neutral fallback BubbleVerse placeholder.
+
+---
+
+# 7. Clean the codebase
+
+Before editing, inspect the full project structure.
+
+Then:
+
+1. Identify files/components related to tokens, memecoins, RWA, multi-market pages, or broken wallet tools.
+2. Remove them from routes, navigation, imports, and rendering.
+3. Keep only NFT-related components.
+4. Delete unused imports.
+5. Fix TypeScript/JavaScript errors.
+6. Fix console errors.
+7. Make sure the app builds and runs.
+8. Open the app in the browser and visually check the UI.
+
+Do not stop after editing one file.
+This needs a full app cleanup.
+
+---
+
+# 8. Do not expand scope
+
+Very important:
+
+Do not add new features.
+Do not add new pages.
+Do not add new tabs.
+Do not add memecoins back in.
+Do not add tokens back in.
+Do not rebuild the app from scratch unless absolutely necessary.
+Do not make creative product changes.
+
+The goal is restoration, not expansion.
+
+---
+
+# 9. Final expected result
+
+The final app should be:
+
+**A clean, working NFT-only BubbleVerse MVP for Solana NFT collections.**
+
+It should feel like:
+
+**CryptoBubbles, but for Solana NFTs.**
+
+It should have:
+
+* clean header
+* clean NFT-only tabs
+* moving bubbles
+* correct NFT logos
+* correct NFT data
+* NFT collection list
+* Buy / Trade links
+* no broken extra markets
+* no clutter
+* no unfinished features
+
+When finished, give me a concise summary of:
+
+1. what you removed
+2. what you restored
+3. what files you changed
+4. any remaining issues
+5. how to run/test it
+
+---
+
+## Critical instruction
+
+If you find broken or unfinished features, remove them instead of trying to patch them.
+
+Only keep what supports the clean NFT-only MVP.

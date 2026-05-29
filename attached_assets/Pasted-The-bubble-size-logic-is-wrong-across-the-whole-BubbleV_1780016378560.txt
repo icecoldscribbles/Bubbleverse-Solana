@@ -1,0 +1,132 @@
+The bubble size logic is wrong across the whole BubbleVerse app.
+
+Please fix the bubble sizing globally across every NFT bubble section, tab, filter, and view.
+
+This must apply to:
+- Top Movers
+- Gainers
+- Losers
+- Trending / main bubble view
+- any NFT collection bubble grid/view
+- any reusable BubbleChart, BubbleMap, BubbleCanvas, BubbleUniverse, BubbleNode, or similar component
+
+The rule is simple:
+
+Bubble size must correlate directly to the absolute 24h percentage movement.
+
+Use:
+
+abs(change24hPercent)
+
+as the main and only sizing input.
+
+Do not use:
+- floor price
+- volume
+- rank
+- collection popularity
+- random size
+- hardcoded size
+- mixed scoring
+- fallback weighting
+
+For this NFT-only MVP, bubble size must be 100% based on 24h percentage movement only.
+
+Expected behaviour:
+- larger absolute % move = larger bubble
+- smaller absolute % move = smaller bubble
+- positive movers = green style
+- negative movers = purple/red/pink style
+- near-flat movers = smaller bubbles
+
+Examples:
+- +4.72% should be larger than -2.08%
+- -2.08% should be larger than -0.98%
+- -0.98% should be larger than -0.03%
+- Mad Lads at -0.98% should be smaller than Famous Foxes at -2.06%
+- SMB Gen 2 at -0.03% should be much smaller than larger movers
+- Okay Bears at +4.72% should be one of the largest visible bubbles
+
+Implementation instructions:
+
+1. Search the entire codebase for all bubble size/radius/diameter calculations.
+   Look for terms like:
+   - radius
+   - size
+   - bubbleSize
+   - diameter
+   - scale
+   - marketScore
+   - volumeScore
+   - floorScore
+   - rankScore
+   - random
+   - Math.random
+   - getBubbleSize
+   - calculateBubbleSize
+   - BubbleChart
+   - BubbleCanvas
+   - BubbleNode
+   - BubbleUniverse
+
+2. Replace all inconsistent sizing logic with one shared utility function.
+
+Create or update a shared utility, for example:
+
+getBubbleRadius(change24hPercent, visibleCollections)
+
+3. The sizing function should:
+   - take the collection’s 24h percentage change
+   - use absolute value
+   - normalize it against the currently visible dataset
+   - clamp the radius between a clean minimum and maximum
+   - return a consistent bubble radius
+
+Suggested logic:
+
+- minRadius: 38px
+- maxRadius: 150px
+- movement = abs(change24hPercent)
+- maxMovement = highest abs(change24hPercent) in the visible dataset
+- minMovement = lowest abs(change24hPercent) in the visible dataset
+- normalized = (movement - minMovement) / (maxMovement - minMovement)
+- radius = minRadius + normalized * (maxRadius - minRadius)
+- if maxMovement equals minMovement, use a default medium radius
+
+Use the same function everywhere.
+
+4. Make sure every tab passes the correct visible dataset into the sizing function.
+
+Important:
+Each tab should size bubbles relative to the collections currently visible in that tab.
+
+So:
+- Gainers should normalize against visible gainers
+- Losers should normalize against visible losers
+- Top Movers should normalize against visible top movers
+- Main view should normalize against all currently visible NFT collections
+
+5. Remove any old logic that sizes by volume, floor price, rank, or random values.
+
+This includes fallback/demo data too.  
+Fallback data should still use the same percentage-based sizing logic.
+
+6. Do a visual QA pass after the fix.
+
+Check:
+- every NFT bubble tab
+- every filter
+- every responsive screen size
+- the main bubble canvas
+- the side/list view if it has mini bubbles
+
+Confirm that the highest absolute 24h % movers are visually the largest bubbles in every section.
+
+Do not change product scope.
+Do not add tokens.
+Do not add memecoins.
+Do not add RWA.
+Do not redesign the app.
+Do not add new pages.
+
+Only fix bubble sizing globally across all NFT bubble sections/tabs/views.

@@ -4,6 +4,7 @@ import { useStore } from '@/store/useStore';
 import { CollectionAvatar } from './CollectionAvatar';
 import { BadgeCheck, Package } from 'lucide-react';
 import { formatPercent, formatFloor, formatUsd, getChangeForTimeframe } from '@/lib/format';
+import { getBubbleRadius } from '@/lib/bubble-size';
 
 // ─── Physics constants ────────────────────────────────────────────────────────
 const MIN_SPEED        = 0.06;
@@ -238,7 +239,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
   const handlersRef = useRef<Map<string, BubbleHandlers>>(new Map());
 
   const [renderedIds, setRenderedIds] = useState<string[]>([]);
-  const { sizeMetric, timeframe, selectedCollection, setSelectedCollection, reduceMotion } = useStore();
+  const { timeframe, selectedCollection, setSelectedCollection, reduceMotion } = useStore();
 
   // Keep refs in sync so physics tick always sees current value
   const selectedCollectionRef = useRef(selectedCollection);
@@ -277,30 +278,19 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       const { w, h } = dimRef.current;
       if (!w || !h) return false;
 
-      const isPercentMetric = sizeMetric === 'floorChange' || sizeMetric === 'floorChange24h';
-      const rawVals = collections.map((c) => {
-        if (isPercentMetric) {
-          return Math.abs(getChangeForTimeframe(c, timeframe) ?? 0);
-        }
-        // Defensive: if the requested sizeMetric field is missing on this
-        // collection (e.g. HomePage left store.sizeMetric="marketCapEstimate"
-        // and we're now rendering NFTs that don't have that field), fall back
-        // to a known size signal so bubbles never collapse to min-radius.
-        const rec = (c as unknown) as Record<string, number | null | undefined>;
-        const primary = rec[sizeMetric];
-        const fallback =
-          rec.marketCapEstimate ?? rec.volume24h ?? rec.floorPrice ?? 0;
-        return Math.max(0, (primary ?? fallback) ?? 0);
-      });
-      const maxVal = Math.max(...rawVals, 1);
-      // Scale the base radius down a touch as we render more bubbles so a
-      // dense full-screen hero doesn't have one mega bubble eating the
-      // whole viewport. Min/max caps live below at line ~332.
-      // Looser density: bubbles should breathe. We target 45–65 bubbles on
-      // desktop, so the >60 branch is rare and even then we keep the base
-      // radius generous instead of cramming everything together.
-      const densityFactor = collections.length > 55 ? 0.135 : collections.length > 35 ? 0.16 : collections.length > 20 ? 0.18 : 0.20;
-      const BASE   = Math.min(w, h) * densityFactor;
+      // ── Bubble sizing ───────────────────────────────────────────────────────
+      // Size is driven 100% by ABSOLUTE % movement for the active timeframe,
+      // normalized against the currently-visible collections (so each tab —
+      // Top Movers / Gainers / Losers / Floor Price — scales relative to what
+      // it actually shows). No floor price, volume, rank, or random input.
+      const changes = collections.map((c) => getChangeForTimeframe(c, timeframe) ?? 0);
+
+      // Responsive radius bounds (max clamped so a bubble never overflows the box).
+      const isDesktop = w >= 1024;
+      const isTablet  = w >= 640;
+      const MIN_R = isDesktop ? 38 : isTablet ? 30 : 24;
+      const MAX_R = Math.min(isDesktop ? 150 : isTablet ? 110 : 88, Math.min(w, h) * 0.24);
+
       const prevMap = new Map(bubblesRef.current.map((b) => [b.id, b]));
 
       const n = collections.length;
@@ -317,25 +307,9 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       }
 
       const next: PhysicsBubble[] = collections.map((c, i) => {
-        const val = rawVals[i];
-        // Use a compressed exponent (~0.38) instead of sqrt(0.5) so a token
-        // with 100× the volume of the median doesn't end up 10× the radius —
-        // it ends up ~5×. This prevents BONK/FARTCOIN/TRUMP from visually
-        // dominating and keeps the whole field readable.
-        // Responsive sizing per spec:
-        //   desktop (w ≥ 1024): min 28, max 115
-        //   tablet  (w ≥ 640):  min 24, max  90
-        //   mobile  (w <  640): min 20, max  72
-        const isDesktop = w >= 1024;
-        const isTablet  = w >= 640;
-        const MIN_R = isDesktop ? 28 : isTablet ? 24 : 20;
-        const MAX_R_CAP = isDesktop ? 115 : isTablet ? 90 : 72;
-        const MAX_R = Math.min(MAX_R_CAP, Math.min(w, h) * 0.14);
-        const ratio = val > 0 ? Math.pow(val / maxVal, 0.38) : 0;
-        let r = val > 0 ? BASE * ratio : MIN_R;
-        r = Math.max(MIN_R, Math.min(MAX_R, r));
+        const r = getBubbleRadius(changes[i], changes, { minRadius: MIN_R, maxRadius: MAX_R });
 
-        const chg = getChangeForTimeframe(c, timeframe) ?? 0;
+        const chg = changes[i];
         let glowColor: string; let color: string;
 
         if      (chg > 5)  { glowColor = '#16ff9d'; color = 'rgba(22,255,157,0.48)'; }
@@ -459,7 +433,7 @@ export function BubbleUniverse({ collections }: BubbleUniverseProps) {
       rafId = requestAnimationFrame(() => { doBuild(); });
     }
     return () => { if (rafId !== null) cancelAnimationFrame(rafId); };
-  }, [collections, sizeMetric, timeframe, measure, setSelectedCollection]);
+  }, [collections, timeframe, measure, setSelectedCollection]);
 
   // ── Physics loop ──────────────────────────────────────────────────────────
   useEffect(() => {

@@ -1,0 +1,82 @@
+The wallet address lookup is not working.
+
+Please audit and fix the wallet address search/lookup feature across BubbleVerse.
+
+Important:
+BubbleVerse has two different data needs:
+
+1. NFT market bubble data:
+- collection floor price
+- 24h movement
+- volume
+- collection image/logo
+This comes from NFT marketplace/data APIs.
+
+2. Wallet address lookup:
+- user pastes or connects a Solana wallet
+- app fetches NFTs owned by that wallet
+- app displays the wallet’s NFT portfolio as bubbles
+This requires a Solana wallet/NFT ownership lookup through an RPC or NFT indexer API.
+
+Please check whether the current search bar is:
+- only a UI component
+- searching collection names
+- searching wallet addresses
+- connected to a real wallet NFT lookup function
+
+If wallet lookup is not implemented, implement it cleanly.
+
+Preferred approach:
+Use an NFT indexer API such as Helius DAS API, SimpleHash, Shyft, or another existing Solana NFT ownership endpoint.
+
+Do not rely only on a basic Solana RPC unless the app can correctly parse NFT token accounts, metadata, images, and collection grouping.
+
+Wallet lookup behaviour should be:
+
+1. User pastes a Solana wallet address.
+2. Validate that the address is a valid Solana public key.
+3. Fetch NFTs owned by the wallet.
+4. Extract:
+   - NFT name
+   - image
+   - collection name
+   - collection floor price if available
+   - collection 24h change if available
+5. Display the wallet’s NFTs/collections as bubbles.
+6. If floor or 24h data is not available for a wallet NFT, show a clean fallback state instead of breaking.
+7. If the wallet has no NFTs, show: “No NFTs found for this wallet.”
+8. If the API/RPC fails, show a clear error message.
+
+Check the environment variables:
+- confirm the required API/RPC key exists
+- confirm it is being loaded correctly
+- confirm client-side variables use the correct prefix if needed
+- do not expose secret keys in frontend code unless the provider key is safe for browser use
+
+Please search the codebase for:
+- wallet lookup
+- address search
+- search input
+- publicKey
+- getAssetsByOwner
+- getTokenAccountsByOwner
+- Helius
+- RPC
+- DAS
+- owner
+- wallet NFTs
+- portfolio
+
+Fix the full flow, not just the UI.
+
+Also confirm in your final summary:
+1. whether wallet lookup was previously implemented or only visual
+2. whether it uses RPC or an indexer API
+3. what endpoint/function it now uses
+4. what env variables are required
+5. how I can test it with a wallet address
+
+Do not add tokens.
+Do not add memecoins.
+Do not redesign the app.
+Only fix Solana NFT wallet address lookup for the NFT-only MVP.

@@ -1,15 +1,9 @@
-import { useEffect } from "react";
 import AppPage from "./AppPage";
-import { useStore } from "@/store/useStore";
 
 /**
- * NFT home view (the only market). Sizes bubbles by on-chain NFT volume.
+ * NFT home view (the only market). Bubble size is driven entirely by absolute
+ * 24h % movement — see lib/bubble-size.ts.
  */
 export default function NftsPage() {
-  const setSizeMetric = useStore((s) => s.setSizeMetric);
-  useEffect(() => {
-    setSizeMetric("volume24h");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // mount-only
   return <AppPage />;
 }

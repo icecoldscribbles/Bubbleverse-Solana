@@ -1,15 +1,22 @@
 ---
-name: BubbleUniverse sizing key
-description: How BubbleUniverse picks the field that drives bubble size, and why per-page metric toggles must mutate the global store.
+name: BubbleUniverse sizing
+description: How NFT bubble radius is computed in BubbleVerse.
 ---
 
-`BubbleUniverse` does not take a `sizeBy` prop. It reads `store.sizeMetric` (a string) and indexes each collection by that key: `collection[sizeMetric]`.
+Bubble size is driven **100% by absolute % movement** for the active timeframe —
+nothing else (no floor price, volume, rank, popularity, random, or mixed scoring).
 
-**Why:** Originally NFT-only, so the metric was a global setting persisted in the store (`floorChange24h`, `volume24h`, etc).
+**Why:** The user explicitly required, for the NFT-only MVP, that larger absolute
+% move ⇒ larger bubble, consistently across every tab/filter/view.
 
-**How to apply:** Any page that introduces its own size toggle (e.g. HomePage's Volume / MCap / Liquidity for meme coins) MUST:
-1. Pre-bake the chosen metric value into a known field on each synthesized collection (we reuse `marketCapEstimate`).
-2. Force `store.sizeMetric` to that field name on mount and whenever the toggle changes.
-3. Any *other* page that shares BubbleUniverse must reset `store.sizeMetric` on its own mount to a value that makes sense for its data (NftsPage resets to `"volume24h"`).
-
-Forgetting step 2 leaves bubble sizes driven by whatever the previously-visited page left in the store — a silent bug with no console warning. If you ever refactor this, the cleaner fix is to add an optional `sizeBy` prop to BubbleUniverse and have it override the store value.
+**How to apply:**
+- The single source of truth is `getBubbleRadius(change, visibleChanges, {minRadius, maxRadius})`
+  in `artifacts/bubbleverse/src/lib/bubble-size.ts`. Use it everywhere bubbles are sized.
+- It uses min-max linear normalization over the absolute % changes of the *currently
+  visible* collections, so each tab (Top Movers / Gainers / Losers / Floor Price / main)
+  scales relative to what it shows. If all movers are equal, it returns a medium radius.
+- `BubbleUniverse` derives the change per collection via `getChangeForTimeframe(c, timeframe)`
+  and passes the whole `changes` array as the normalization set. It no longer reads
+  `store.sizeMetric` at all (the old behavior). Responsive bounds: desktop 38/150,
+  tablet 30/110, mobile 24/88, with max also clamped to `min(w,h)*0.24` so bubbles
+  never overflow the container.

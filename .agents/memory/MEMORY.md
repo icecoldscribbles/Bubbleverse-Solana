@@ -1,3 +1,3 @@
-- [BubbleUniverse sizing key](bubbleuniverse-sizing.md) — BubbleUniverse reads bubble-size field name from `store.sizeMetric`, not props; per-page toggles must sync the store or be silently ignored.
+- [BubbleUniverse sizing](bubbleuniverse-sizing.md) — bubble size is 100% abs(% change for active timeframe) via shared getBubbleRadius, normalized against the visible set passed in; sizeMetric is NOT used.
 - [Solana meme coin mint allowlist](solana-meme-mints.md) — meme coin trade links use a hardcoded canonical mint allowlist (never trust pair.baseToken.address); Dexscreener `/tokens/{addresses}` caps at ~30 addresses per call.
 - [NFT-only scope guard](nft-only-scope.md) — BubbleVerse is intentionally NFT-only; user rejected tokens/memecoins/RWA/wallet/portfolio/redesign multiple times. Do not re-add.
